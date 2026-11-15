@@ -182,7 +182,8 @@ def test_large_profile_every_chunk_processed_and_oldest_newest_cited(fake_api, t
                                  "--yes"])
     assert result.exit_code == 0, result.output
     files = sorted(findings_dir(tmp_path).glob("chunk_*.json"))
-    assert len(files) == len(fake_api.llm.calls) > 10
+    extraction_calls = [c for c in fake_api.llm.calls if c["output_type"] == "ExtractionResult"]
+    assert len(files) == len(extraction_calls) > 10
     sources = json.loads((tmp_path / "data/people/example-founder/sources/linkedin.json").read_text())
     assert len(sources) == 350
     cited, chunk_sources_seen = set(), []
@@ -215,8 +216,8 @@ def test_findings_saved_with_required_fields_and_bad_ones_flagged(fake_api, tmp_
     assert "150 findings passed, 2 failed" in result.output
     assert "1 dropped: cited ID doesn't exist" in result.output
     assert "1 dropped: quote not in the cited source" in result.output
-    runs = list((tmp_path / "data/people/example-founder/runs").glob("*/extraction.json"))
-    assert len(runs) == 1 and json.loads(runs[0].read_text())["passed"] == 150
+    runs = list((tmp_path / "data/people/example-founder/runs").glob("*/run.json"))
+    assert len(runs) == 1 and json.loads(runs[0].read_text())["extraction"]["passed"] == 150
 
 
 def test_failed_chunk_is_reported_and_others_kept(fake_api, tmp_path):
@@ -288,8 +289,8 @@ def _msg(stop_reason="end_turn", model="claude-sonnet-5-5", iterations=None, con
 def test_requests_use_server_side_fallback():
     from resonance.extract import FALLBACK_BETA, AnthropicLLM
     client = _StubClient(_msg())
-    reply = AnthropicLLM(client).extract(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
-                                         effort="high")
+    reply = AnthropicLLM(client).call(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
+                                      effort="high", output_type=ExtractionResult)
     assert client.kwargs["fallbacks"] == "default" and client.kwargs["betas"] == [FALLBACK_BETA]
     assert client.kwargs["model"] == "claude-sonnet-5-5"
     assert reply.error is None and not reply.fell_back
@@ -301,8 +302,8 @@ def test_fallback_reply_is_priced_per_model_and_flagged():
     iterations = [_Obj(type="message", model="claude-sonnet-5-5", input_tokens=1000, output_tokens=40),
                   _Obj(type="fallback_message", model="claude-sonnet-5", input_tokens=1000, output_tokens=500)]
     msg = _msg(model="claude-sonnet-5", iterations=iterations, content=[_Obj(type="fallback")])
-    reply = AnthropicLLM(_StubClient(msg)).extract(model="claude-sonnet-5-5", system="s", user="u",
-                                                   max_tokens=100, effort="high")
+    reply = AnthropicLLM(_StubClient(msg)).call(model="claude-sonnet-5-5", system="s", user="u",
+                                                max_tokens=100, effort="high", output_type=ExtractionResult)
     assert reply.fell_back and reply.served_by == "claude-sonnet-5" and reply.error is None
     assert (reply.input_tokens, reply.output_tokens) == (2000, 540)
     assert reply.cost("claude-sonnet-5-5") == pytest.approx(
@@ -311,8 +312,8 @@ def test_fallback_reply_is_priced_per_model_and_flagged():
 
 def test_refusal_not_covered_by_fallback_is_an_error():
     from resonance.extract import AnthropicLLM
-    reply = AnthropicLLM(_StubClient(_msg(stop_reason="refusal", category="general_harms"))).extract(
-        model="claude-sonnet-5-5", system="s", user="u", max_tokens=100, effort="high")
+    reply = AnthropicLLM(_StubClient(_msg(stop_reason="refusal", category="general_harms"))).call(
+        model="claude-sonnet-5-5", system="s", user="u", max_tokens=100, effort="high", output_type=ExtractionResult)
     assert reply.result is None and "declined" in reply.error and "general_harms" in reply.error
 
 
@@ -342,5 +343,5 @@ def test_partly_cited_finding_survives_through_the_cli(fake_api, tmp_path):
     trimmed = [fd for fd in data["findings"] if fd["dropped_citations"]]
     assert len(trimmed) == 1 and trimmed[0]["source_ids"] == ["P1"]
     assert trimmed[0]["dropped_citations"][0]["problem"] == "P2: quote not found in this source"
-    run = json.loads(next((tmp_path / "data/people/example-founder/runs").glob("*/extraction.json")).read_text())
-    assert run["dropped_citations"] == 1 and run["findings_with_dropped_citations"] == 1
+    run = json.loads(next((tmp_path / "data/people/example-founder/runs").glob("*/run.json")).read_text())
+    assert run["extraction"]["dropped_citations"] == 1 and run["extraction"]["findings_with_dropped_citations"] == 1

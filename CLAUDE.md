@@ -37,8 +37,10 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
 - `resonance/chunking.py`: splits sources into token-sized chunks of whole posts, oldest first.
 - `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
-- `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. A citation holds up if its ID exists, was in its chunk, and its quote is in that source's own text. Citations that don't hold up are dropped (kept on file, never passed on), and a finding fails only if none hold up. The owner chose this on 2026-11-15; check before changing it.
-- `resonance/prompts/`: prompt text files. Keep them domain-neutral.
+- `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. A citation holds up if its ID exists, was in its chunk, and its quote is in that source's own text. Citations that don't hold up are dropped (kept on file, never passed on), and a finding fails only if none hold up. The owner chose this on 2026-11-15; check before changing it. `check_profile` / `check_match` apply the same rule to what Opus writes: only IDs from checked findings stay, and a claim with none left is removed.
+- `resonance/synth.py`: the Opus steps (profile, then match and drafts) and their cost estimate.
+- `resonance/report.py`: renders `report.md` (Profile, Match, Drafts, Sources, Citation check).
+- `resonance/prompts/`: prompt text files. Keep them domain-neutral. Draft strategies, channel and word limit live in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.
 - `tests/`: `conftest.py` has the fake Social Fetch and the fake Claude (`FakeLLM`). Add new API shapes there.

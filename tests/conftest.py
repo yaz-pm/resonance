@@ -10,7 +10,8 @@ import pytest
 
 from resonance import cli
 from resonance.extract import ModelReply
-from resonance.models import Citation, ExtractedFinding, ExtractionResult
+from resonance.models import (Citation, Draft, ExtractedFinding, ExtractionResult, Gap, LeadAngle, MatchResult,
+                              Overlap, Profile, ProfilePoint)
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
 
@@ -96,12 +97,18 @@ class FakeLLM:
         self.extra: list[ExtractedFinding] = []  # added to every chunk's reply
         self.fail_chunks: set[int] = set()  # chunk numbers that come back with an error
         self.fallback_chunks: set[int] = set()  # chunks the main model declines and the fallback finishes
+        self.fail_steps: set[str] = set()  # "profile" and/or "match" come back with an error
+        self.profile_extra: list[tuple[str, ProfilePoint]] = []  # (section, point) added to the profile
+        self.match_edit = None  # function(MatchResult) -> MatchResult, to inject problems
 
-    def extract(self, *, model, system, user, max_tokens, effort):
-        self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens})
+    def call(self, *, model, system, user, max_tokens, effort, output_type):
+        self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens,
+                           "output_type": output_type.__name__})
+        if output_type is not ExtractionResult:
+            return self.synthesize(model=model, user=user, output_type=output_type)
         number = int(re.search(r"This is batch (\d+) of", user).group(1))
         if number in self.fail_chunks:
-            return ModelReply(None, 1000, 0, "refusal", "the model declined this chunk (category: None)")
+            return ModelReply(None, 1000, 0, "refusal", "the model declined (category: None)")
         findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}",
                                      citations=[Citation(source_id=sid, quote=text.strip()[:60])])
                     for sid, text in SOURCE_RE.findall(user)]
@@ -127,3 +134,43 @@ def fake_api(monkeypatch, tmp_path):
     monkeypatch.setenv("RESONANCE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.chdir(tmp_path)  # so no real .env is picked up
     return fake
+
+
+SECTION_OF = {"value": "values", "hiring_signal": "hiring_signals", "pet_peeve": "pet_peeves",
+              "recurring_story": "recurring_stories", "writing_style": "writing_style"}
+
+
+def _between(text: str, tag: str) -> str:
+    return text.split(f"<{tag}>\n", 1)[1].split(f"\n</{tag}>", 1)[0]
+
+
+def _synthesize(self, *, model, user, output_type):
+    step = "profile" if output_type is Profile else "match"
+    if step in self.fail_steps:
+        return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")
+    if output_type is Profile:
+        sections = {name: [] for name in Profile.model_fields}
+        for line in _between(user, "findings").splitlines():
+            f = json.loads(line)
+            sections[SECTION_OF[f["category"]]].append(
+                ProfilePoint(text=f["claim"], source_ids=[c["id"] for c in f["citations"]]))
+        for name, point in self.profile_extra:
+            sections[name].append(point)
+        result = Profile(**sections)
+    else:
+        profile = Profile.model_validate_json(_between(user, "profile"))
+        points = [p for name in Profile.model_fields for p in getattr(profile, name)]
+        strategies = re.findall(r"^\d+\. ([^:]+):", _between(user, "draft_settings"), re.M)
+        result = MatchResult(
+            overlaps=[Overlap(their_side=p.text, your_side="Something true from the about-me file.",
+                              source_ids=p.source_ids) for p in points[:3]],
+            gap=Gap(gap="A gap.", how_to_handle="Name it plainly."),
+            lead_angle=LeadAngle(angle="Lead with the shared belief.", source_ids=points[0].source_ids),
+            drafts=[Draft(strategy=s, subject=f"Subject for {s}", body=f"A short body for {s}.") for s in strategies])
+        if self.match_edit:
+            result = self.match_edit(result)
+    return ModelReply(result, input_tokens=len(user) // 4, output_tokens=3000, stop_reason="end_turn",
+                      served_by=model)
+
+
+FakeLLM.synthesize = _synthesize

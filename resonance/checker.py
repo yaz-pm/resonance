@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import dataclass, field
 
-from .models import CheckedCitation, Citation, ExtractedFinding, Finding, Source
+from .models import (CheckedCitation, Citation, Draft, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
+                     Overlap, Profile, ProfilePoint, Source)
 
 _TRANSLATE = str.maketrans({
     "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
@@ -79,3 +81,99 @@ def check_findings(findings: list[ExtractedFinding], chunk: int, sources: dict[s
 def passed(findings: list[Finding]) -> list[Finding]:
     """The findings later steps may use."""
     return [f for f in findings if f.status == "passed"]
+
+
+# --- final pass over the report (YAS-8) ------------------------------------------------------
+#
+# The same rule as extraction, applied to what Opus wrote: a citation stays only if it names a
+# source that a checked finding quoted. Others are dropped and listed. A profile point or overlap
+# left with no citation is removed, so every claim in the report carries a checked citation.
+
+INLINE_IDS = re.compile(r"\s*\[(?:[PS]\d+)(?:\s*,\s*[PS]\d+)*\]")
+
+
+@dataclass
+class ReportCheck:
+    citations_kept: int = 0
+    dropped: list[str] = field(default_factory=list)  # "where: ID (reason)"
+    removed: list[str] = field(default_factory=list)  # claims removed because no citation held up
+    inline_ids_removed: int = 0  # bracketed IDs found inside text, where they don't belong
+    warnings: list[str] = field(default_factory=list)  # draft limits and strategy names
+
+
+def _keep_ids(ids: list[str], where: str, verified: set[str], sources: dict[str, Source],
+              check: ReportCheck) -> list[str]:
+    kept: list[str] = []
+    for sid in ids:
+        if sid in kept:
+            continue
+        if sid in verified:
+            kept.append(sid)
+        else:
+            reason = "not backed by a checked finding" if sid in sources else "no such source"
+            check.dropped.append(f"{where}: {sid} ({reason})")
+    check.citations_kept += len(kept)
+    return kept
+
+
+def _strip_inline(text: str, check: ReportCheck) -> str:
+    found = INLINE_IDS.findall(text)
+    check.inline_ids_removed += len(found)
+    return INLINE_IDS.sub("", text) if found else text
+
+
+def check_profile(profile: Profile, verified: set[str], sources: dict[str, Source],
+                  check: ReportCheck) -> Profile:
+    sections = {}
+    for name in Profile.model_fields:
+        points = []
+        for i, p in enumerate(getattr(profile, name), 1):
+            text = _strip_inline(p.text, check)
+            ids = _keep_ids(p.source_ids, f"profile {name} #{i}", verified, sources, check)
+            if ids:
+                points.append(ProfilePoint(text=text, source_ids=ids))
+            else:
+                check.removed.append(f"profile {name}: {text}")
+        sections[name] = points
+    return Profile(**sections)
+
+
+def check_match(match: MatchResult, verified: set[str], sources: dict[str, Source], check: ReportCheck,
+                max_words: int, strategies: list[str]) -> MatchResult:
+    overlaps = []
+    for i, o in enumerate(match.overlaps, 1):
+        ids = _keep_ids(o.source_ids, f"overlap #{i}", verified, sources, check)
+        o = Overlap(their_side=_strip_inline(o.their_side, check),
+                    your_side=_strip_inline(o.your_side, check), source_ids=ids)
+        if ids:
+            overlaps.append(o)
+        else:
+            check.removed.append(f"overlap: {o.their_side}")
+    lead_ids = _keep_ids(match.lead_angle.source_ids, "lead angle", verified, sources, check)
+    if not lead_ids:
+        check.warnings.append("The lead angle has no checked citation; treat it as a suggestion.")
+    lead = LeadAngle(angle=_strip_inline(match.lead_angle.angle, check), source_ids=lead_ids)
+    gap = Gap(gap=_strip_inline(match.gap.gap, check), how_to_handle=_strip_inline(match.gap.how_to_handle, check))
+    drafts = []
+    for d in match.drafts:
+        body = _strip_inline(d.body, check)
+        words = len(body.split())
+        if words > max_words:
+            check.warnings.append(f"Draft '{d.strategy}' is {words} words, over the {max_words}-word limit.")
+        drafts.append(Draft(strategy=d.strategy, subject=_strip_inline(d.subject, check), body=body))
+    names = [d.strategy for d in drafts]
+    if [n.lower() for n in names] != [s.lower() for s in strategies]:
+        check.warnings.append(f"Draft strategies came back as {names}, expected {strategies}.")
+    if len(overlaps) != 3:
+        check.warnings.append(f"{len(overlaps)} overlaps after the check, not 3.")
+    return MatchResult(overlaps=overlaps, gap=gap, lead_angle=lead, drafts=drafts)
+
+
+def check_report(profile: Profile, match: MatchResult | None, verified: set[str],
+                 sources: dict[str, Source], max_words: int, strategies: list[str]
+                 ) -> tuple[Profile, MatchResult | None, ReportCheck]:
+    check = ReportCheck()
+    profile = check_profile(profile, verified, sources, check)
+    if match is not None:
+        match = check_match(match, verified, sources, check, max_words, strategies)
+    return profile, match, check

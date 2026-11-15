@@ -41,9 +41,14 @@ Useful flags:
 
 Everything for a person is saved under `data/people/<handle>/`, which is gitignored. Posts get stable IDs (`P1`, `P2`, …), pasted text gets `S1`, `S2`, …, and every Social Fetch call is logged with its credit cost in `fetch_log.jsonl`.
 
-After the sources are saved, `run` splits them into chunks, shows the estimated model cost and asks before going on (`--yes` skips the question). Claude Sonnet 5.5 extracts cited findings from each chunk, and a citation checker sets aside any finding whose source ID or quote doesn't hold up. Findings are saved to `data/people/<slug>/findings/chunk_NN.json`. Use `--chunk-tokens` to change the chunk size (default 20,000).
+After the sources are saved, `run` shows one estimate for all the model calls and asks before going on (`--yes` skips the question). Then:
 
-The profile, match and drafts step comes next (YAS-8).
+1. **Extraction:** Claude Sonnet 5.5 reads the sources in chunks (`--chunk-tokens`, default 20,000) and returns findings, each citing posts with an exact quote from each. A citation checker drops any citation whose quote isn't in its post. Findings are saved to `data/people/<slug>/findings/chunk_NN.json`.
+2. **Profile:** Claude Opus 5.5 merges the checked findings into a profile: values, what they look for in people, pet peeves, recurring stories and writing style.
+3. **Match and drafts:** Opus compares the profile with your `about_me.md` and the `--goal`, then writes the three strongest overlaps, your biggest gap, a lead angle, and three email drafts of 150 words or fewer (shared belief, proof of work, direct and brief). This step is skipped if `--goal` or `about_me.md` is missing.
+4. **Report:** the checker runs again on everything Opus wrote, so every claim in the report cites a checked post. `report.md` has five parts: Profile, Match, Drafts, Sources and Citation check.
+
+Each run is saved in `data/people/<slug>/runs/<timestamp>/` with `report.md`, a snapshot of `about_me.md`, `profile.json`, `match.json` and `run.json` (goal, models, tokens and actual cost). The command prints the report's path, the citation summary and the actual cost.
 
 ## Tests
 ```bash

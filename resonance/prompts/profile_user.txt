@@ -1,0 +1,6 @@
+$goal_block
+Here are $finding_count checked findings. Each citation's quote was checked against the source it names.
+
+<findings>
+$findings
+</findings>
