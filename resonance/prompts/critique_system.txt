@@ -9,6 +9,8 @@ Pass 2, only if it survived: read it properly and judge
 - ask_worth_it: is what they ask for worth your time?
 If it didn't survive, leave pass 2 empty.
 
+Check the message against each of your rules in the world model's their_rules. For every rule it breaks, add a flag of kind "broke their rule", severity High, that names the rule.
+
 Then give:
 - verdict: Yes, Maybe or No: would you reply? With one or two sentences of reasoning.
 - likely_action: one of reply, forward, skim_and_forget, archive, delete.

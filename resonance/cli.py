@@ -18,7 +18,7 @@ from . import config, pricing
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
-from .critic import CriticResult, estimate_critic, run_critic
+from .critic import CriticResult, build_world, estimate_critic, rules_block, run_critic, word_limit
 from .chunking import estimate_tokens
 from .models import Person, Profile, Source, WorldModel
 from .report import ExtractionStats, first_quotes, render
@@ -312,36 +312,44 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     quotes = first_quotes(passed)
     (run_dir / "quotes.json").write_text(json.dumps(quotes, indent=2, ensure_ascii=False))
 
-    # 3. Match and drafts
-    match, ok = None, True
+    # 3. Their world model and rules, before any draft is written (YAS-15)
+    match, ok, critic = None, True, None
+    profile_ids = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
+    if not skip and not no_critic:
+        critic = _world_step(store, llm, run_dir, run_dir.name, profile, person, profile_ids, by_id, check)
+        ok = not critic.error
+    world = critic.world if critic else None
+
+    # 4. Match and drafts, following their rules
     if skip:
         record["match"] = {"skipped": skip}
     else:
         match_step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
-                           lambda: write_match(llm, profile, about_me, goal, person.name))
+                           lambda: write_match(llm, profile, about_me, goal, person.name,
+                                               rules_block=rules_block(world), max_words=word_limit(world)))
         record["match"] = match_step.record()
         if match_step.error:
             typer.secho(f"Match and drafts: failed: {match_step.error}", fg="red", err=True)
             skip, ok = f"the model call failed ({match_step.error})", False
         else:
-            match = check_match(match_step.result, verified, by_id, check, config.DRAFT_MAX_WORDS,
+            match = check_match(match_step.result, verified, by_id, check, word_limit(world),
                                 [n for n, _ in config.DRAFT_STRATEGIES])
             (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
 
-    # 4. Persona critic
-    critic, critic_note = None, None
+    # 5. Persona critic
+    critic_note = None
     if no_critic:
         critic_note = "--no-critic was given"
-    elif match is None:
-        critic_note = "there are no drafts to read"
-    else:
-        critic = _critic_step(store, llm, run_dir, run_dir.name, profile, match, about_me, person,
-                              {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids},
-                              by_id, check)
+    elif critic is not None:
+        if match is not None:
+            critic = _critic_step(critic, store, llm, run_dir, run_dir.name, profile, match, about_me, person,
+                                  profile_ids, by_id, check)
+            ok = ok and not critic.error
         record["critic"] = critic.record()
-        ok = ok and not critic.error
+    if match is None and not no_critic:
+        critic, critic_note = None, "there are no drafts to read"
 
-    # 5. Report
+    # 6. Report
     record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
                        "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
                        "warnings": check.warnings}
@@ -383,24 +391,60 @@ def _echo_critic_estimate(est, reused: bool = False) -> None:
                f"About ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}. Skip it with --no-critic.")
 
 
-def _critic_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile, match, about_me: str,
-                 person: Person, verified: set[str], by_id: dict[str, Source], check: ReportCheck) -> CriticResult:
-    """Run the critic, reusing the profile's saved world model, and save what it wrote."""
+def _critic_print(what: str, call) -> StepResult:
+    return _step(f"{what} with {config.CRITIC_MODEL}...", call)
+
+
+def _world_reusable(path: Path) -> bool:
+    """True if a saved world model exists and has the person's rules (YAS-15)."""
+    try:
+        return "their_rules" in json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+
+
+def _load_world(path: Path) -> WorldModel | None:
+    """The profile's saved world model, or None if there's none, it can't be read, or it predates
+    the person's rules (YAS-15), in which case it is rebuilt."""
+    if not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if "their_rules" not in raw:
+            typer.echo("  The saved world model has no rules section yet; building a new one.")
+            return None
+        return WorldModel.model_validate(raw)
+    except ValueError:
+        typer.secho(f"  The saved world model in {path} can't be read; building a new one.", fg="yellow")
+        return None
+
+
+def _world_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile, person: Person,
+                verified: set[str], by_id: dict[str, Source], check: ReportCheck) -> CriticResult:
+    """Build or reuse the world model before the drafts, so the writer gets the person's rules, and save it."""
     world_path = store.world_model_path(origin)
-    world = None
-    if world_path.is_file():
-        try:
-            world = WorldModel.model_validate_json(world_path.read_text(encoding="utf-8"))
-        except ValueError:
-            typer.secho(f"  The saved world model in {world_path} can't be read; building a new one.", fg="yellow")
-    critic = run_critic(llm, profile=profile, drafts=match.drafts, about_me=about_me, person_name=person.name,
-                        verified=verified, sources=by_id, check=check, world=world,
-                        step=lambda what, call: _step(f"{what} with {config.CRITIC_MODEL}...", call))
+    critic = build_world(llm, profile, person.name, _load_world(world_path), verified, by_id, check, _critic_print)
     if critic.world is not None:
         if not critic.world_reused:
             world_path.parent.mkdir(parents=True, exist_ok=True)
             world_path.write_text(critic.world.model_dump_json(indent=2))
         (run_dir / "world_model.json").write_text(critic.world.model_dump_json(indent=2))
+        n = len(critic.world.their_rules)
+        typer.echo(f"Their rules: {n} found; word limit {word_limit(critic.world)}. The drafts must follow them.")
+    if critic.error:
+        typer.secho(f"Persona critic: failed: {critic.error}. Drafts are written without their rules.",
+                    fg="red", err=True)
+    return critic
+
+
+def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile,
+                 match, about_me: str, person: Person, verified: set[str], by_id: dict[str, Source],
+                 check: ReportCheck) -> CriticResult:
+    """Run the gut pass, full read and rewrite loop, then save and print what it found."""
+    if critic.error or critic.world is None:
+        return critic
+    critic = run_critic(llm, critic, profile=profile, drafts=match.drafts, about_me=about_me, person_name=person.name,
+                        verified=verified, sources=by_id, check=check, step=_critic_print)
     if critic.gut is not None:
         saved = {"world_model_from": origin, "world_model": "reused" if critic.world_reused else "built",
                  "gut_pass": critic.gut.model_dump(), "picked": critic.picked + 1 if critic.picked is not None else None,
@@ -573,12 +617,12 @@ def draft(
     crit_est = None
     if not no_critic:
         size = estimate_tokens(profile.model_dump_json(indent=1))
-        crit_est = estimate_critic((size, size), about_me, build_world=not world_path.exists())
+        crit_est = estimate_critic((size, size), about_me, build_world=not _world_reusable(world_path))
     typer.echo(f"Using the profile from run {origin} ({len(verified)} cited posts). No fetching or extraction.")
     typer.echo("\nAbout to run the model:")
     typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
     if crit_est:
-        _echo_critic_estimate(crit_est, reused=world_path.exists())
+        _echo_critic_estimate(crit_est, reused=_world_reusable(world_path))
         typer.echo(f"  Estimated cost: about ${est.typical_cost + crit_est.typical_cost:.2f}, at most "
                    f"${est.max_cost + crit_est.max_cost:.2f} (if every call used its full output limit).")
     typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
@@ -612,19 +656,25 @@ def draft(
 
     check = ReportCheck()
     profile = check_profile(profile, verified, by_id, check)  # keeps everything; counts its citations
+    critic = None if no_critic else _world_step(store, llm, run_dir, origin, profile, who, verified, by_id, check)
+    world = critic.world if critic else None
     step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
-                 lambda: write_match(llm, profile, about_me, goal, who.name))
+                 lambda: write_match(llm, profile, about_me, goal, who.name,
+                                     rules_block=rules_block(world), max_words=word_limit(world)))
     record["match"] = step.record()
-    ok = not step.error
+    ok = not step.error and not (critic and critic.error)
     if step.error:
         typer.secho(f"Match and drafts: failed: {step.error}. No report written.", fg="red", err=True)
+        if critic is not None:
+            record["critic"] = critic.record()
     else:
-        match = check_match(step.result, verified, by_id, check, config.DRAFT_MAX_WORDS,
+        match = check_match(step.result, verified, by_id, check, word_limit(world),
                             [n for n, _ in config.DRAFT_STRATEGIES])
         (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
-        critic, critic_note = None, ("--no-critic was given" if no_critic else None)
-        if not no_critic:
-            critic = _critic_step(store, llm, run_dir, origin, profile, match, about_me, who, verified, by_id, check)
+        critic_note = "--no-critic was given" if no_critic else None
+        if critic is not None:
+            critic = _critic_step(critic, store, llm, run_dir, origin, profile, match, about_me, who, verified,
+                                  by_id, check)
             record["critic"] = critic.record()
             ok = ok and not critic.error
         report = render(

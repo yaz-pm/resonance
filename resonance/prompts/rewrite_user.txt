@@ -2,7 +2,7 @@ $name_block<writer_description>
 $about_me
 </writer_description>
 
-<draft_settings>
+$rules_block<draft_settings>
 Channel: $channel. A subject line and a body of at most $max_words words.
 </draft_settings>
 

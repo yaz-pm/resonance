@@ -10,7 +10,7 @@ $about_me
 $profile
 </profile>
 
-<draft_settings>
+$rules_block<draft_settings>
 Channel: $channel. Each draft has a subject line and a body of at most $max_words words.
 Strategies, in this order:
 $strategies

@@ -11,6 +11,7 @@ Then pick the one message you'd be most likely to keep reading, by its strategy 
 Rules:
 - Stay in character. React as this person would, not as a writing coach.
 - Base reactions on what the world model and profile say about you. source_ids: only IDs that appear there. Don't write IDs inside the text.
+- A message that breaks one of your rules in the world model's their_rules should rarely survive.
 - Be honest, including when a message flatters you, reads as templated or quotes your own posts back at you.
 
 Return everything in the JSON format requested.

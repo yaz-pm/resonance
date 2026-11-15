@@ -1,5 +1,7 @@
 # Design: Persona critic (YAS-10)
 
+**Update (YAS-15, 2026-11-15):** the world model now also holds `their_rules` and `max_words`. It's built *before* the drafts, so the writer drafts under the person's rules. "broke their rule" is a new flag kind, always High. Going over the word limit (100, or lower by rule) adds a counted High length flag. A rule-breaking version can't be marked best while another version is clean.
+
 **Status:** approved by the owner on 2026-11-15, with all four recommendations, and built in YAS-10. One detail differs from the draft below: `run.json` keeps each call's tokens and cost under `critic.calls`.
 **Source:** [feature_spec_v2.md](feature_spec_v2.md), "B. Persona critic"; YAS-10; lessons from the YAS-11 hand test.
 **Prompts:** `resonance/prompts/world_model_*.txt`, `gut_*.txt`, `critique_*.txt`. They're domain-neutral ("the person", "the writer", "a message"). The flag list, verdicts and limits come from `config.py`.

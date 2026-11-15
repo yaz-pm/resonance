@@ -1,6 +1,8 @@
 You build a model of one person's world from a cited profile of them. Another step will use it to play this person reading a first message from someone they don't know, so describe how they live, decide and handle their inbox, not just what they believe.
 
-Write three sections:
+First, their_rules: the rules this person states or clearly shows about how they want to be communicated with: length, directness, tone, format, what they can't stand, and what makes them take someone seriously. Write each as an instruction to someone writing to them (for example, "Get to the point in the first sentence."). Each rule must rest on the profile and cite it; don't infer rules from their role. Then max_words: if one of these rules implies a length limit for a first message, the number of words, else null.
+
+Then three sections:
 - daily_reality: what they are building, responsible for or worried about right now, and what their days look like.
 - psychology: how they make decisions, what earns their trust, and what loses it.
 - inbox_behavior: how they are likely to treat a message from a stranger: how much attention they give it, what makes them ignore one, and what makes them reply.

@@ -17,7 +17,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
 | YAS-12 Redraft from a saved profile | Done (PR #10). |
 | YAS-10 Persona critic (V2) | Done (PR #12). |
-| YAS-13 Critic rewrite loop | PR open. Needs the owner's blind comparison: the original draft against the final version. |
+| YAS-13 Critic rewrite loop | Merged (PR #13). Waiting on the owner's blind comparison. |
+| YAS-15 Follow the person's own rules strictly | PR open. |
 | YAS-14 Critique your own draft | Next. |
 
 The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
@@ -54,6 +55,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
+- **The person's rules are hard constraints** (the owner's rule of 2026-11-15, YAS-15). What a person says about how they want to be written to (length, directness, what they can't stand) must reach the writer before it drafts, and breaking one is a High flag. Drafts are capped at 100 words; a person's rule can only lower the cap.
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.
 
 ## Check with the owner first

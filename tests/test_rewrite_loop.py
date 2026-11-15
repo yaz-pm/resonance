@@ -134,7 +134,7 @@ def test_the_writer_gets_only_the_top_changes(fake_api, tmp_path, about_me):
     assert "Reason 3." in changes and "Reason 4." not in changes and "Reason 5." not in changes
     first = next(c for c in fake_api.llm.calls if c["output_type"] == "Draft")
     assert first["model"] == config.SYNTH_MODEL and ABOUT in first["user"]
-    assert "at most 150 words" in first["user"] and '<message strategy="Proof of work">' in first["user"]
+    assert "at most 100 words" in first["user"] and '<message strategy="Proof of work">' in first["user"]
 
 
 def test_rewrites_keep_the_strategy_and_long_ones_are_flagged(fake_api, tmp_path, about_me):
@@ -146,7 +146,7 @@ def test_rewrites_keep_the_strategy_and_long_ones_are_flagged(fake_api, tmp_path
     assert all(v["draft"]["strategy"] == "Proof of work" for v in saved["versions"])
     warnings = json.loads((d / "run.json").read_text())["check"]["warnings"]
     assert any("Rewrite 1 came back as strategy 'Something else'" in w for w in warnings)
-    assert any("Rewrite 1 is 160 words, over the 150-word limit." in w for w in warnings)
+    assert any("Rewrite 1 is 160 words, over the 100-word limit." in w for w in warnings)
 
 
 def test_confirm_first_changes_are_applied_and_highlighted(fake_api, tmp_path, about_me):

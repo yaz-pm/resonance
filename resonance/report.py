@@ -143,7 +143,8 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     return "\n".join(out)
 
 
-WORLD_TITLES = {"daily_reality": "Daily reality", "psychology": "How they decide",
+WORLD_TITLES = {"their_rules": "Their rules (every draft and rewrite must follow these)",
+                "daily_reality": "Daily reality", "psychology": "How they decide",
                 "inbox_behavior": "Their inbox"}
 VIBES = {"spam": "spam", "bot": "bot", "human": "human", "gets_me": "gets me"}
 ACTIONS = {"reply": "reply", "forward": "forward it", "skim_and_forget": "skim and forget",
@@ -168,6 +169,12 @@ def critique_section(critic, match: MatchResult | None, name: str, note: str | N
             points = getattr(critic.world, key)
             out += [f"- {p.text}" + (" _(unknown: inferred from role)_" if p.inferred else _cite(p.source_ids))
                     for p in points] or ["_Nothing with enough evidence._"]
+            if key == "their_rules":
+                from . import config
+                from .critic import word_limit
+                set_by = ("set by their rules" if word_limit(critic.world) < config.DRAFT_MAX_WORDS
+                          else "the default ceiling")
+                out.append(f"- **Word limit:** {word_limit(critic.world)} words for the body ({set_by}).")
             out.append("")
     gut: GutPass | None = critic.gut
     if gut is not None and match is not None:

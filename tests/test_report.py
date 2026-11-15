@@ -96,11 +96,12 @@ def test_three_drafts_one_per_strategy_with_subject_and_word_count(fake_api, tmp
 def test_synthesis_uses_opus_with_the_checked_findings(fake_api, tmp_path, about_me):
     full_run(fake_api)
     synth = [c for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"]
-    assert [c["output_type"] for c in synth] == ["Profile", "MatchResult", "WorldModel", "GutPass", "Critique",
+    # the world model comes before the drafts, so the writer gets the person's rules (YAS-15)
+    assert [c["output_type"] for c in synth] == ["Profile", "WorldModel", "MatchResult", "GutPass", "Critique",
                                                  "Draft", "Critique", "Draft", "Critique"]
     assert all(c["model"] == "claude-opus-5-5" for c in synth)
     assert '"id": "P1"' in synth[0]["user"] and GOAL in synth[0]["user"]
-    assert ABOUT in synth[1]["user"] and GOAL in synth[1]["user"]
+    assert ABOUT in synth[2]["user"] and GOAL in synth[2]["user"]
 
 
 # --- the final citation pass -------------------------------------------------------------
@@ -132,7 +133,7 @@ def test_ids_written_into_text_and_draft_problems_are_caught(fake_api, tmp_path,
     report = (run_dir(tmp_path) / "report.md").read_text()
     assert "[P1]" not in section(report, "Drafts")
     assert "1 IDs written inside text were removed" in report
-    assert "over the 150-word limit" in result.output
+    assert "over the 100-word limit" in result.output
     assert "Draft strategies came back as" in result.output
 
 
@@ -211,7 +212,7 @@ def test_synthesis_prompts_are_domain_neutral_and_settings_come_from_config():
     profile = Profile(background=[], values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
                       recurring_stories=[], writing_style=[])
     prompt = build_match_prompt(profile, ABOUT, GOAL)
-    assert GOAL in prompt and ABOUT in prompt and "Channel: email" in prompt and "at most 150 words" in prompt
+    assert GOAL in prompt and ABOUT in prompt and "Channel: email" in prompt and "at most 100 words" in prompt
     assert [s for s in STRATEGIES if s in prompt] == STRATEGIES
     assert prompt.index("Shared belief") < prompt.index("Proof of work") < prompt.index("Direct and brief")
 

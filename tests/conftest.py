@@ -175,6 +175,8 @@ def _critic_reply(self, *, model, user, output_type):
     ids = [p.source_ids[0] for name in Profile.model_fields for p in getattr(profile, name)]
     if output_type is WorldModel:
         result = WorldModel(
+            their_rules=[WorldPoint(text="Get to the point in the first sentence.", source_ids=ids[:1])],
+            max_words=None,
             daily_reality=[WorldPoint(text="Runs a busy company.", source_ids=ids[:1])],
             psychology=[WorldPoint(text="Decides on proof.", source_ids=ids[1:2])],
             inbox_behavior=[WorldPoint(text="Skims stranger emails fast.", source_ids=[], inferred=True)])

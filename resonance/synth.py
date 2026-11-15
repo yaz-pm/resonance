@@ -74,11 +74,13 @@ def strategies_text() -> str:
     return "\n".join(f"{i}. {name}: {desc}" for i, (name, desc) in enumerate(config.DRAFT_STRATEGIES, 1))
 
 
-def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: str | None = None) -> str:
+def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: str | None = None,
+                       rules_block: str = "", max_words: int = config.DRAFT_MAX_WORDS) -> str:
+    """`rules_block` holds the person's own rules (YAS-15), hard constraints for every draft."""
     name_block = f"<person_name>\n{person_name.strip()}\n</person_name>\n\n" if person_name and person_name.strip() else ""
     return Template(load_prompt("match_user.txt")).substitute(
         name_block=name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),
-        channel=config.DRAFT_CHANNEL, max_words=config.DRAFT_MAX_WORDS, strategies=strategies_text())
+        rules_block=rules_block, channel=config.DRAFT_CHANNEL, max_words=max_words, strategies=strategies_text())
 
 
 # --- calls ----------------------------------------------------------------------------------
@@ -92,9 +94,10 @@ def write_profile(llm: LLM, findings: list[Finding], sources: dict[str, Source],
 
 
 def write_match(llm: LLM, profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                model: str = config.SYNTH_MODEL) -> StepResult:
+                model: str = config.SYNTH_MODEL, rules_block: str = "",
+                max_words: int = config.DRAFT_MAX_WORDS) -> StepResult:
     reply = llm.call(model=model, system=load_prompt("match_system.txt"),
-                     user=build_match_prompt(profile, about_me, goal, person_name),
+                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block, max_words),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=MatchResult)
     return StepResult.from_reply("match", reply, model)
 

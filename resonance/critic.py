@@ -21,11 +21,37 @@ from . import config, pricing
 from .checker import ReportCheck, _keep_ids, _strip_inline, normalize
 from .chunking import estimate_tokens
 from .extract import LLM, load_prompt
-from .models import (Change, CloseItem, CloseRead, Critique, Draft, GutPass, GutRead, Profile, Source, WorldModel,
-                     WorldPoint)
+from .models import (Change, CloseItem, CloseRead, Critique, Draft, Flag, GutPass, GutRead, Profile, Source,
+                     WorldModel, WorldPoint)
 from .synth import StepResult
 
-WORLD_SECTIONS = ["daily_reality", "psychology", "inbox_behavior"]
+WORLD_SECTIONS = ["their_rules", "daily_reality", "psychology", "inbox_behavior"]
+RULE_FLAG = "broke their rule"
+
+
+# --- the person's rules (YAS-15) --------------------------------------------------------------
+
+def word_limit(world: WorldModel | None) -> int:
+    """The body's word limit: the default ceiling, or lower if one of the person's rules says so."""
+    if world is None or not world.max_words:
+        return config.DRAFT_MAX_WORDS
+    return min(config.DRAFT_MAX_WORDS, max(world.max_words, config.RULE_MIN_WORDS))
+
+
+def rules_block(world: WorldModel | None) -> str:
+    """The person's rules as hard constraints for the writer, or "" when there are none."""
+    if world is None or not world.their_rules:
+        return ""
+    rules = "\n".join(f"- {r.text}" for r in world.their_rules)
+    return (f"<their_rules>\nThe person's own rules for being written to. Follow every one strictly.\n{rules}\n"
+            f"Word limit for the body: {word_limit(world)} words.\n</their_rules>\n\n")
+
+
+def _rule_ids(world: WorldModel | None) -> list[str]:
+    ids: list[str] = []
+    for r in (world.their_rules if world else []):
+        ids += [i for i in r.source_ids if i not in ids]
+    return ids
 
 
 # --- prompts --------------------------------------------------------------------------------
@@ -73,11 +99,12 @@ def changes_text(changes: list[Change]) -> str:
                        for i, c in enumerate(changes, 1))
 
 
-def build_rewrite_prompt(draft: Draft, changes: list[Change], about_me: str, person_name: str | None) -> str:
+def build_rewrite_prompt(draft: Draft, changes: list[Change], about_me: str, person_name: str | None,
+                         world: WorldModel | None = None) -> str:
     return Template(load_prompt("rewrite_user.txt")).substitute(
-        name_block=_name_block(person_name), about_me=about_me.strip(), channel=config.DRAFT_CHANNEL,
-        max_words=config.DRAFT_MAX_WORDS, strategy=draft.strategy, message=message_text(draft),
-        changes=changes_text(changes))
+        name_block=_name_block(person_name), about_me=about_me.strip(), rules_block=rules_block(world),
+        channel=config.DRAFT_CHANNEL, max_words=word_limit(world), strategy=draft.strategy,
+        message=message_text(draft), changes=changes_text(changes))
 
 
 # --- calls ----------------------------------------------------------------------------------
@@ -105,10 +132,11 @@ def write_critique(llm: LLM, world: WorldModel, profile: Profile, draft: Draft, 
                  build_critique_prompt(world, profile, draft, about_me, person_name), Critique)
 
 
-def write_rewrite(llm: LLM, draft: Draft, changes: list[Change], about_me: str, person_name: str | None) -> StepResult:
+def write_rewrite(llm: LLM, draft: Draft, changes: list[Change], about_me: str, person_name: str | None,
+                  world: WorldModel | None = None) -> StepResult:
     """The writer, not the critic: the same Opus model as the drafts step, with its own prompt."""
     reply = llm.call(model=config.SYNTH_MODEL, system=load_prompt("rewrite_system.txt"),
-                     user=build_rewrite_prompt(draft, changes, about_me, person_name),
+                     user=build_rewrite_prompt(draft, changes, about_me, person_name, world),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=Draft)
     return StepResult.from_reply("rewrite", reply, config.SYNTH_MODEL)
 
@@ -125,12 +153,13 @@ def check_world_model(world: WorldModel, verified: set[str], sources: dict[str, 
             ids = _keep_ids(p.source_ids, f"world model {name} #{i}", verified, sources, check)
             if ids:
                 points.append(WorldPoint(text=text, source_ids=ids, inferred=False))
-            elif p.inferred:
+            elif p.inferred and name != "their_rules":  # a rule must rest on their own words
                 points.append(WorldPoint(text=text, source_ids=[], inferred=True))
             else:
                 check.removed.append(f"world model {name}: {text}")
         sections[name] = points
-    return WorldModel(**sections)
+    max_words = world.max_words if sections["their_rules"] and world.max_words and world.max_words > 0 else None
+    return WorldModel(**sections, max_words=max_words)
 
 
 def pick_draft(gut: GutPass, drafts: list[Draft], check: ReportCheck) -> int:
@@ -172,7 +201,24 @@ def _in_draft(text: str, draft: Draft) -> bool:
 
 
 def check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict[str, Source],
-                   check: ReportCheck) -> Critique:
+                   check: ReportCheck, world: WorldModel | None = None) -> Critique:
+    """Apply the citation rules, force broken-rule flags to High, and add a High length flag when the
+    body is over the word limit (counted here, not judged by the model)."""
+    c = _check_critique(c, draft, verified, sources, check)
+    flags = [f.model_copy(update={"severity": "High"}) if f.kind == RULE_FLAG else f for f in c.flags]
+    words, limit = len(draft.body.split()), word_limit(world)
+    if words > limit:
+        flags.append(Flag(kind="length", location="whole message", severity="High",
+                          issue=f"{words} words, over their {limit}-word limit (counted).", source_ids=_rule_ids(world)))
+    return c.model_copy(update={"flags": flags})
+
+
+def breaks_rules(c: Critique | None) -> bool:
+    return c is not None and any(f.severity == "High" and f.kind in (RULE_FLAG, "length") for f in c.flags)
+
+
+def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict[str, Source],
+                    check: ReportCheck) -> Critique:
     close = None
     if c.close_read is not None:
         close = CloseRead(**{name: _check_item(getattr(c.close_read, name), f"critique {name}", verified,
@@ -218,8 +264,9 @@ class Version:
     change_share: float | None = None  # share of words changed from the previous version
 
     def score(self) -> tuple:
+        """Lower is better. A version that breaks one of the person's rules ranks below any that doesn't."""
         c = self.critique
-        return (VERDICT_RANK[c.verdict], sum(f.severity == "High" for f in c.flags), len(c.flags))
+        return (breaks_rules(c), VERDICT_RANK[c.verdict], sum(f.severity == "High" for f in c.flags), len(c.flags))
 
 
 def word_change(a: Draft, b: Draft) -> float:
@@ -273,12 +320,12 @@ class CriticResult:
         return out
 
 
-def run_critic(llm: LLM, *, profile: Profile, drafts: list[Draft], about_me: str, person_name: str | None,
-               verified: set[str], sources: dict[str, Source], check: ReportCheck,
-               world: WorldModel | None, step) -> CriticResult:
-    """Run the critic. `world` is a saved world model to reuse, or None to build one. `step` wraps
-    each call (prints, timing). Stops at the first failed call and says which in `error`."""
+def build_world(llm: LLM, profile: Profile, person_name: str | None, saved: WorldModel | None, verified: set[str],
+                sources: dict[str, Source], check: ReportCheck, step) -> CriticResult:
+    """The world model, before any draft is written, so the writer gets the person's rules (YAS-15).
+    `saved` is the profile's saved world model, reused when given. The result carries any error."""
     out = CriticResult()
+    world = saved
     if world is None:
         s = step("Building their world model", lambda: write_world_model(llm, profile, person_name))
         out.steps["world_model"] = s
@@ -289,6 +336,16 @@ def run_critic(llm: LLM, *, profile: Profile, drafts: list[Draft], about_me: str
     else:
         out.world_reused = True
     out.world = check_world_model(world, verified, sources, check)
+    return out
+
+
+def run_critic(llm: LLM, out: CriticResult, *, profile: Profile, drafts: list[Draft], about_me: str,
+               person_name: str | None, verified: set[str], sources: dict[str, Source], check: ReportCheck,
+               step) -> CriticResult:
+    """Gut pass, full read and rewrite loop, continuing the result of build_world. `step` wraps each
+    call (prints, timing). Stops at the first failed call and says which in `error`."""
+    if out.world is None:
+        return out
 
     s = step("Gut pass on the drafts", lambda: write_gut_pass(llm, out.world, profile, drafts, person_name))
     out.steps["gut_pass"] = s
@@ -305,19 +362,19 @@ def run_critic(llm: LLM, *, profile: Profile, drafts: list[Draft], about_me: str
     if s.error:
         out.error = f"critique: {s.error}"
         return out
-    out.critique = check_critique(s.result, picked, verified, sources, check)
+    out.critique = check_critique(s.result, picked, verified, sources, check, out.world)
     out.versions = [Version(draft=picked, critique=out.critique)]
     _rewrite_loop(llm, out, about_me, person_name, profile, verified, sources, check, step)
     return out
 
 
-def _check_rewrite(new: Draft, old: Draft, n: int, check: ReportCheck) -> Draft:
+def _check_rewrite(new: Draft, old: Draft, n: int, check: ReportCheck, world: WorldModel | None = None) -> Draft:
     body = _strip_inline(new.body, check)
     if new.strategy.strip().lower() != old.strategy.strip().lower():
         check.warnings.append(f"Rewrite {n} came back as strategy '{new.strategy}'; kept '{old.strategy}'.")
-    words = len(body.split())
-    if words > config.DRAFT_MAX_WORDS:
-        check.warnings.append(f"Rewrite {n} is {words} words, over the {config.DRAFT_MAX_WORDS}-word limit.")
+    words, limit = len(body.split()), word_limit(world)
+    if words > limit:
+        check.warnings.append(f"Rewrite {n} is {words} words, over the {limit}-word limit.")
     return Draft(strategy=old.strategy, subject=_strip_inline(new.subject, check), body=body)
 
 
@@ -333,16 +390,22 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
             out.stop_reason = "yes with no High flags"
             return
         top = c.changes[:config.REWRITE_TOP_CHANGES]
+        words, limit = len(last.draft.body.split()), word_limit(out.world)
+        if words > limit:  # their word limit is a hard rule: cutting to it is always one of the changes
+            top = top + [Change(current=" ".join(last.draft.body.split()[:12]) + " …",
+                                why=f"The body is {words} words; their limit is {limit}. This rule comes first.",
+                                rewrite=f"The whole message cut to at most {limit} words, keeping its strongest facts.",
+                                source_ids=_rule_ids(out.world))]
         if not top:
             out.stop_reason = "no changes to apply"
             return
         s = step(f"Rewrite {n} (top {len(top)} changes)", lambda: write_rewrite(llm, last.draft, top, about_me,
-                                                                              person_name))
+                                                                              person_name, out.world))
         out.steps[f"rewrite_{n}"] = s
         if s.error:
             out.error, out.stop_reason = f"rewrite {n}: {s.error}", "error"
             return
-        new = _check_rewrite(s.result, last.draft, n, check)
+        new = _check_rewrite(s.result, last.draft, n, check, out.world)
         confirm = [ch.rewrite for ch in top if ch.needs_confirmation]
         version = Version(draft=new, applied=top, confirm=confirm, change_share=word_change(last.draft, new))
         out.versions.append(version)
@@ -355,7 +418,7 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
         if s.error:
             out.error, out.stop_reason = f"critique of rewrite {n}: {s.error}", "error"
             return
-        version.critique = check_critique(s.result, new, verified, sources, check)
+        version.critique = check_critique(s.result, new, verified, sources, check, out.world)
     last = out.versions[-1].critique
     out.stop_reason = ("yes with no High flags" if last.verdict == "Yes" and not any(f.severity == "High" for f in last.flags)
                        else f"reached the {config.CRITIC_MAX_REWRITES}-rewrite limit")

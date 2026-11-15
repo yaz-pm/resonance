@@ -47,7 +47,8 @@ SYNTH_TYPICAL_OUTPUT_TOKENS = 8_000  # per call, for the "about" figure
 
 # Drafts: the owner's decisions of 2026-11-15. Ask before changing them.
 DRAFT_CHANNEL = "email"
-DRAFT_MAX_WORDS = 150  # body only, not the subject line
+DRAFT_MAX_WORDS = 100  # body only, not the subject line. A ceiling: a person's own rule can only lower it (YAS-15)
+RULE_MIN_WORDS = 40  # a rule-derived limit is never set below this, so a draft can still say something
 DRAFT_STRATEGIES = [
     ("Shared belief", "Open with a value you both hold, shown by something they said, and tie it to "
                       "something true about the writer."),
@@ -63,9 +64,12 @@ CRITIC_EFFORT = SYNTH_EFFORT
 CRITIC_MAX_TOKENS = 32_000  # per call, includes thinking; the "at most" figure in the estimate
 CRITIC_TYPICAL_OUTPUT_TOKENS = 4_500  # per call, for the "about" figure (a guess until the first live run)
 CRITIC_MAX_CHANGES = 5
-CRITIC_FLAG_KINDS = ("wrong motivation", "weak bridge", "bad personalization", "CTA mismatch", "tone clash",
-                     "credibility gap", "length", "spam")
-CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery"}
+CRITIC_FLAG_KINDS = ("broke their rule", "wrong motivation", "weak bridge", "bad personalization", "CTA mismatch",
+                     "tone clash", "credibility gap", "length", "spam")
+CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery",
+                     "broke their rule": "the message breaks one of your rules from the world model; always High"}
+# YAS-15 (owner, 2026-11-15): the person's own rules are hard constraints. Breaking one, or going over the
+# word limit, is always a High flag, and such a version can't be marked best while another version isn't.
 
 # Critic rewrite loop (YAS-13): the owner's choices of 2026-11-15. Ask before changing them.
 CRITIC_MAX_REWRITES = 2  # so at most 3 full reads of the picked draft

@@ -147,6 +147,8 @@ class WorldPoint(BaseModel):
 class WorldModel(BaseModel):
     """How the person lives, decides and treats their inbox, built once per profile."""
 
+    their_rules: list[WorldPoint]  # how they want to be written to, from their own words; hard constraints (YAS-15)
+    max_words: int | None  # a word limit one of their rules implies, or None
     daily_reality: list[WorldPoint]
     psychology: list[WorldPoint]
     inbox_behavior: list[WorldPoint]

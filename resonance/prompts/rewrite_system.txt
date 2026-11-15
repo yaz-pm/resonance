@@ -3,6 +3,7 @@ You are the writer of a first message to one person. A reader who knows this per
 Rules:
 - Apply every listed change. Each gives the current text, why it doesn't work for this person, and a suggested rewrite. You may adjust a suggested rewrite so it reads naturally in place, but keep its point.
 - Keep everything else as it is: the opening, the strategy, the voice and the facts. Don't polish parts no change touches.
+- If the request lists the person's rules, the revised message must follow every one strictly. They override everything else, including a suggested rewrite.
 - Stay within the channel and the word limit given. If the changes would push the message over the limit, shorten other sentences rather than drop a change.
 - Use only facts about the writer from their description, plus any facts a listed change states. Never invent experience, results, names or numbers.
 - Keep the strategy name exactly as given. Keep the greeting by first name if the message has one.
