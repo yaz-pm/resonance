@@ -12,7 +12,8 @@ import httpx
 import typer
 
 from . import config, pricing
-from .socialfetch import BASE_URL, NotFound, OutOfCredits, SocialFetchClient, SocialFetchError
+from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
+                          SocialFetchError)
 from .store import PersonStore, slugify
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
@@ -131,35 +132,16 @@ def run(
     if client:
         out_of_credits = False
         if fetch_li:
-            try:
+            client.budget = client.credits_used + est["linkedin"]
+            def fetch_linkedin():
                 if not person.linkedin_entity_id:
                     person.linkedin_entity_id, display = client.linkedin_entity_id(li_handle)
                     person.name = person.name or display
-                raw = client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
-                new, total_saved = store.merge_fetched(person, "linkedin", raw)
-                typer.echo(f"LinkedIn: fetched {len(raw)} posts, {new} new, {total_saved} saved.")
-            except OutOfCredits as e:
-                out_of_credits = True
-                typer.secho(f"LinkedIn: {e} Stopping fetches.", fg="red", err=True)
-            except NotFound:
-                typer.secho(f"LinkedIn: couldn't fetch @{li_handle} (not found or not public). "
-                            "Continuing with the other sources.", fg="yellow", err=True)
-            except SocialFetchError as e:
-                typer.secho(f"LinkedIn: couldn't fetch @{li_handle} ({e}). "
-                            "Continuing with the other sources.", fg="yellow", err=True)
+                return client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
+            out_of_credits = _fetch_source("LinkedIn", li_handle, "linkedin", fetch_linkedin, store, person)
         if fetch_x and not out_of_credits:
-            try:
-                raw = client.x_tweets(x_handle, x_cap)
-                new, total_saved = store.merge_fetched(person, "x", raw)
-                typer.echo(f"X: fetched {len(raw)} posts, {new} new, {total_saved} saved.")
-            except OutOfCredits as e:
-                typer.secho(f"X: {e}", fg="red", err=True)
-            except NotFound:
-                typer.secho(f"X: couldn't fetch @{x_handle} (not found or not public). "
-                            "Continuing with the other sources.", fg="yellow", err=True)
-            except SocialFetchError as e:
-                typer.secho(f"X: couldn't fetch @{x_handle} ({e}). "
-                            "Continuing with the other sources.", fg="yellow", err=True)
+            client.budget = client.credits_used + est["x"]
+            _fetch_source("X", x_handle, "x", lambda: client.x_tweets(x_handle, x_cap), store, person)
         typer.echo(f"Social Fetch: {len(client.calls)} calls, {client.credits_used} credits charged.")
 
     store.save_person(person)
@@ -174,6 +156,38 @@ def run(
     if goal and not about.exists():
         typer.secho(f"Note: {about} not found. It's needed for the match and drafts step.", fg="yellow")
     typer.echo("Profile, match and drafts come in the next version (YAS-7, YAS-8).")
+
+
+def _fetch_source(label: str, handle: str, platform: str, fetch, store: PersonStore, person) -> bool:
+    """Fetch one platform and save what came back, even if it stopped part way.
+    Returns True if the account is out of credits, so later fetches should be skipped."""
+    try:
+        raw = fetch()
+    except FetchFailed as e:
+        new, total_saved = store.merge_fetched(person, platform, e.partial)
+        typer.secho(f"{label}: stopped part way, kept {len(e.partial)} posts already fetched "
+                    f"({new} new, {total_saved} saved).", fg="yellow", err=True)
+        return _report_error(label, handle, e.cause)
+    except SocialFetchError as e:
+        return _report_error(label, handle, e)
+    new, total_saved = store.merge_fetched(person, platform, raw)
+    typer.echo(f"{label}: fetched {len(raw)} posts, {new} new, {total_saved} saved.")
+    return False
+
+
+def _report_error(label: str, handle: str, e: SocialFetchError) -> bool:
+    if isinstance(e, OutOfCredits):
+        typer.secho(f"{label}: {e} Stopping fetches.", fg="red", err=True)
+        return True
+    if isinstance(e, BudgetReached):
+        typer.secho(f"{label}: {e}", fg="yellow", err=True)
+    elif isinstance(e, NotFound):
+        typer.secho(f"{label}: couldn't fetch @{handle} (not found or not public). "
+                    "Continuing with the other sources.", fg="yellow", err=True)
+    else:
+        typer.secho(f"{label}: couldn't fetch @{handle} ({e}). "
+                    "Continuing with the other sources.", fg="yellow", err=True)
+    return False
 
 
 @app.command()

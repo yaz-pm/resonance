@@ -6,7 +6,7 @@ Layout:
   sources/x.json           list of Source (P#)
   sources/pasted/S#.md     pasted text, one file per source
   sources/pasted.json      list of Source (S#) with the text included
-  fetch_log.jsonl          one line per Social Fetch call: time, route, requestId, credits
+  fetch_log.jsonl          one line per Social Fetch call: time, route, requestId, credits, items
 """
 
 from __future__ import annotations
@@ -130,7 +130,8 @@ class PersonStore:
         self.dir.mkdir(parents=True, exist_ok=True)
         with (self.dir / "fetch_log.jsonl").open("a") as f:
             f.write(json.dumps({"time": now_iso(), "route": record.route,
-                                "requestId": record.request_id, "credits": record.credits}) + "\n")
+                                "requestId": record.request_id, "credits": record.credits,
+                                "items": record.items}) + "\n")
 
     def delete(self) -> bool:
         if self.dir.exists():

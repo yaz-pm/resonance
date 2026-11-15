@@ -11,6 +11,8 @@ from typing import Callable
 
 import httpx
 
+from . import pricing
+
 BASE_URL = "https://api.socialfetch.dev"
 
 
@@ -26,11 +28,25 @@ class NotFound(SocialFetchError):
     """The profile was not found or is not public."""
 
 
+class BudgetReached(SocialFetchError):
+    """The next call would spend more credits than the owner approved."""
+
+
+class FetchFailed(SocialFetchError):
+    """A paged fetch stopped part way. `partial` holds the posts already paid for,
+    and `cause` is the error that stopped it."""
+
+    def __init__(self, cause: SocialFetchError, partial: list["RawPost"]):
+        super().__init__(str(cause))
+        self.cause, self.partial = cause, partial
+
+
 @dataclass
 class CallRecord:
     route: str
     request_id: str | None
     credits: int
+    items: int | None = None  # posts on this page, for paged routes
 
 
 @dataclass
@@ -50,12 +66,19 @@ class SocialFetchClient:
         self._headers = {"x-api-key": api_key}
         self._on_call = on_call
         self.calls: list[CallRecord] = []
+        # Most credits this client may spend in total. None means no limit.
+        self.budget: int | None = None
 
     @property
     def credits_used(self) -> int:
         return sum(c.credits for c in self.calls)
 
-    def _get(self, route: str, params: dict | None = None) -> dict:
+    def _get(self, route: str, params: dict | None = None, cost: int = 0) -> dict:
+        """One call. `cost` is the expected credits, used to refuse a call that would
+        go over the budget before it is made."""
+        if self.budget is not None and self.credits_used + cost > self.budget:
+            raise BudgetReached(f"stopped at {self.credits_used} credits: the next call would go "
+                                f"over the approved {self.budget}.")
         try:
             resp = self._http.get(route, params=params, headers=self._headers)
         except httpx.HTTPError as e:
@@ -68,12 +91,13 @@ class SocialFetchClient:
             raise SocialFetchError(f"HTTP {resp.status_code} on {route}: {resp.text[:200]}")
         body = resp.json()
         meta = body.get("meta") or {}
+        data = body.get("data") or {}
+        items = next((len(data[k]) for k in ("activities", "tweets") if isinstance(data.get(k), list)), None)
         record = CallRecord(route=route, request_id=meta.get("requestId"),
-                            credits=int(meta.get("creditsCharged") or 0))
+                            credits=int(meta.get("creditsCharged") or 0), items=items)
         self.calls.append(record)
         if self._on_call:
             self._on_call(record)
-        data = body.get("data") or {}
         if data.get("lookupStatus") == "not_found":
             raise NotFound(f"not found or not public ({route})")
         return data
@@ -82,7 +106,7 @@ class SocialFetchClient:
 
     def linkedin_entity_id(self, handle: str) -> tuple[str, str | None]:
         """Return (entityId, display name) for a LinkedIn handle."""
-        data = self._get("/v2/linkedin/profiles", {"handle": handle})
+        data = self._get("/v2/linkedin/profiles", {"handle": handle}, pricing.SF_LINKEDIN_RESOLVE)
         profile = data.get("profile") or {}
         entity_id = profile.get("entityId")
         if not entity_id:
@@ -90,36 +114,48 @@ class SocialFetchClient:
         return entity_id, profile.get("displayName") or profile.get("name")
 
     def linkedin_posts(self, entity_id: str, cap: int) -> list[RawPost]:
-        posts: list[RawPost] = []
-        cursor: str | None = None
-        while len(posts) < cap:
-            params = {"cursor": cursor} if cursor else None
-            data = self._get(f"/v2/linkedin/people/{entity_id}/posts", params)
-            for a in data.get("activities") or []:
-                posts.append(_linkedin_post(a, entity_id))
-            page = data.get("page") or {}
-            cursor = page.get("nextCursor")
-            if not page.get("hasMore") or not cursor:
-                break
-        return posts[:cap]
+        def fetch_page(cursor: str | None, remaining: int) -> dict:
+            return self._get(f"/v2/linkedin/people/{entity_id}/posts",
+                             {"cursor": cursor} if cursor else None, pricing.SF_LINKEDIN_POSTS_PAGE)
+        return _paged(fetch_page, "activities", lambda a: _linkedin_post(a, entity_id), cap)
 
     # --- X --------------------------------------------------------------------------
 
     def x_tweets(self, handle: str, cap: int) -> list[RawPost]:
-        posts: list[RawPost] = []
-        cursor: str | None = None
-        while len(posts) < cap:
-            params: dict = {"limit": min(100, cap - len(posts))}
+        def fetch_page(cursor: str | None, remaining: int) -> dict:
+            params: dict = {"limit": min(100, remaining)}
             if cursor:
                 params["cursor"] = cursor
-            data = self._get(f"/v1/twitter/profiles/{handle}/tweets", params)
-            for t in data.get("tweets") or []:
-                posts.append(_x_post(t))
-            page = data.get("page") or {}
-            cursor = page.get("nextCursor")
-            if not page.get("hasMore") or not cursor:
-                break
-        return posts[:cap]
+            return self._get(f"/v1/twitter/profiles/{handle}/tweets", params, pricing.SF_X_TWEETS_PAGE)
+        return _paged(fetch_page, "tweets", _x_post, cap)
+
+
+def _paged(fetch_page: Callable[[str | None, int], dict], key: str,
+           to_post: Callable[[dict], RawPost], cap: int) -> list[RawPost]:
+    """Follow cursors until the cap, the last page, or a page with nothing new.
+    If a call fails part way, raise FetchFailed carrying the posts already paid for."""
+    posts: list[RawPost] = []
+    seen: set[str] = set()
+    cursor: str | None = None
+    while len(posts) < cap:
+        try:
+            data = fetch_page(cursor, cap - len(posts))
+        except SocialFetchError as e:
+            if posts:
+                raise FetchFailed(e, posts[:cap]) from e
+            raise
+        new = 0
+        for item in data.get(key) or []:
+            post = to_post(item)
+            if post.platform_id not in seen:
+                seen.add(post.platform_id)
+                posts.append(post)
+                new += 1
+        page = data.get("page") or {}
+        cursor = page.get("nextCursor")
+        if not new or not page.get("hasMore") or not cursor:
+            break  # an empty or repeated page means paging isn't moving forward
+    return posts[:cap]
 
 
 def _ms_to_iso(ms) -> str | None:

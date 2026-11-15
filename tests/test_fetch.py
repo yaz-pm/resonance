@@ -11,6 +11,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
+from resonance import pricing
 from resonance.cli import app, estimate_credits, parse_linkedin, parse_x
 from tests.conftest import FOUNDER_ID, li_activity
 
@@ -47,8 +48,12 @@ def test_parse_x_rejects_garbage():
 
 def test_estimate_credits_uses_caps():
     est = estimate_credits(True, True, need_resolve=True, linkedin_cap=200, x_cap=300)
-    assert est == {"linkedin": 3 + 2 * 3, "x": 3 * 2}
-    assert estimate_credits(True, False, need_resolve=False, linkedin_cap=50, x_cap=300) == {"linkedin": 3}
+    li_pages = -(-200 // pricing.SF_LINKEDIN_POSTS_PER_PAGE)
+    x_pages = -(-300 // pricing.SF_X_TWEETS_PER_PAGE)
+    assert est == {"linkedin": pricing.SF_LINKEDIN_RESOLVE + li_pages * pricing.SF_LINKEDIN_POSTS_PAGE,
+                   "x": x_pages * pricing.SF_X_TWEETS_PAGE}
+    assert estimate_credits(True, False, need_resolve=False, linkedin_cap=50, x_cap=300) == {
+        "linkedin": pricing.SF_LINKEDIN_POSTS_PAGE}
 
 
 # --- confirmation ------------------------------------------------------------------------
@@ -86,7 +91,7 @@ def test_fetch_saves_posts_with_stable_ids(fake_api, tmp_path):
     person = load(d / "person.json")
     assert person["linkedin_entity_id"] == FOUNDER_ID and person["name"] == "Example Founder"
     log = [json.loads(line) for line in (d / "fetch_log.jsonl").read_text().splitlines()]
-    assert sum(entry["credits"] for entry in log) == 3 + 3 + 3 + 2  # resolve + 2 LI pages + 1 X page
+    assert sum(entry["credits"] for entry in log) == 3 + 3 + 3 + 1  # resolve + 2 LI pages + 1 X page
     assert "credits charged" in result.output
 
 
@@ -164,6 +169,53 @@ def test_out_of_credits_stops_cleanly(fake_api, tmp_path):
     assert result.exit_code == 0, result.output
     assert "out of credits" in result.output
     assert not any(r.url.path.startswith("/v1/twitter") for r in fake_api.requests)
+
+
+
+# --- spending guard (live run 2026-11-15 spent 36 credits against a 15-credit estimate) ---
+
+def fetch_log(tmp_path: Path) -> list[dict]:
+    lines = (person_dir(tmp_path) / "fetch_log.jsonl").read_text().splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def test_small_pages_stop_at_the_approved_credits(fake_api, tmp_path):
+    fake_api.li_page_size = 10  # far fewer per page than the estimate assumes
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
+    assert result.exit_code == 0, result.output
+    approved = estimate_credits(True, False, True, 200, 300)["linkedin"]
+    spent = sum(c["credits"] for c in fetch_log(tmp_path))
+    assert spent <= approved
+    assert "over the approved" in result.output
+    # the pages already paid for are kept
+    assert len(load(person_dir(tmp_path) / "sources" / "linkedin.json")) == 10 * (spent - 3) // 3
+
+
+def test_failure_part_way_keeps_posts_already_fetched(fake_api, tmp_path):
+    fake_api.li_page_size = 50
+    fake_api.li_fail_on_page = 2
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "kept 50 posts" in result.output
+    assert len(load(person_dir(tmp_path) / "sources" / "linkedin.json")) == 50
+
+
+def test_repeated_page_stops_paging(fake_api, tmp_path):
+    fake_api.li_page_size = 20
+    fake_api.li_repeat_first_page = True
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
+    assert result.exit_code == 0, result.output
+    posts_calls = [c for c in fetch_log(tmp_path) if c["route"].endswith("/posts")]
+    assert len(posts_calls) == 2  # the second page added nothing new, so it stopped
+    assert len(load(person_dir(tmp_path) / "sources" / "linkedin.json")) == 20
+
+
+def test_log_records_posts_per_page(fake_api, tmp_path):
+    runner.invoke(app, ["run", "--linkedin", LI, "--x", X, "--yes"])
+    log = fetch_log(tmp_path)
+    assert log[0]["route"] == "/v2/linkedin/profiles" and log[0]["items"] is None
+    assert [c["items"] for c in log if c["route"].endswith("/posts")] == [100, 50]
+    assert all(isinstance(c["items"], int) for c in log if c["route"].endswith("/tweets"))
 
 
 # --- forget ------------------------------------------------------------------------------
