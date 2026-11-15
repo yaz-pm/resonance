@@ -211,7 +211,7 @@ def test_when_no_draft_survives_the_least_bad_one_is_still_read(fake_api, tmp_pa
     report = (runs(tmp_path)[-1] / "report.md").read_text()
     assert "None of the drafts survived the first two seconds." in report
     assert "### Full read: Draft 3 (Direct and brief)" in report
-    assert calls(fake_api)[-1] == "Critique"
+    assert "Critique" in calls(fake_api)
 
 
 def test_an_unknown_pick_falls_back_with_a_warning(fake_api, tmp_path, about_me):
@@ -248,7 +248,8 @@ def test_the_estimate_includes_the_critic(fake_api, tmp_path, about_me):
     runner.invoke(app, ["run", "--linkedin", LI, "--yes", "--no-critic"])  # fetch first, no goal
     fake_api.llm.calls.clear()
     result = full_run(fake_api, input="n\n")
-    assert "Persona critic (claude-opus-5-5): world model, gut pass and one full read. About $" in result.output
+    assert ("Persona critic (claude-opus-5-5): world model, gut pass, a full read and up to 2 rewrites. About $"
+            in result.output)
     assert fake_api.llm.calls == []
 
 
@@ -293,7 +294,7 @@ def test_forget_removes_world_models_and_critiques(fake_api, tmp_path, about_me)
 
 def test_critic_prompts_are_domain_neutral():
     for name in ("world_model_system.txt", "world_model_user.txt", "gut_system.txt", "gut_user.txt",
-                 "critique_system.txt", "critique_user.txt"):
+                 "critique_system.txt", "critique_user.txt", "rewrite_system.txt", "rewrite_user.txt"):
         text = load_prompt(name).lower()
         for word in ("founder", "job", "outreach", "interview", "example-founder", "hiring"):
             assert word not in text, (name, word)

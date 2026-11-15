@@ -379,8 +379,8 @@ def _profile_origin(run_dir: Path) -> str:
 
 def _echo_critic_estimate(est, reused: bool = False) -> None:
     world = "world model reused, " if reused else "world model, "
-    typer.echo(f"  Persona critic ({est.model}): {world}gut pass and one full read. About ${est.typical_cost:.2f}, "
-               f"at most ${est.max_cost:.2f}. Skip it with --no-critic.")
+    typer.echo(f"  Persona critic ({est.model}): {world}gut pass, a full read and up to {est.max_rounds} rewrites. "
+               f"About ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}. Skip it with --no-critic.")
 
 
 def _critic_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile, match, about_me: str,
@@ -404,7 +404,11 @@ def _critic_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profi
     if critic.gut is not None:
         saved = {"world_model_from": origin, "world_model": "reused" if critic.world_reused else "built",
                  "gut_pass": critic.gut.model_dump(), "picked": critic.picked + 1 if critic.picked is not None else None,
-                 "critique": critic.critique.model_dump() if critic.critique else None, "error": critic.error}
+                 "critique": critic.critique.model_dump() if critic.critique else None,
+                 "versions": [{"draft": v.draft.model_dump(), "critique": v.critique.model_dump() if v.critique else None,
+                               "applied": [ch.model_dump() for ch in v.applied], "confirm_first": v.confirm,
+                               "change_share": v.change_share} for v in critic.versions],
+                 "stop_reason": critic.stop_reason, "best_version": critic.best, "error": critic.error}
         (run_dir / "critique.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False))
     if critic.gut is not None and critic.picked is not None:
         typer.echo(f"Gut pass: picked Draft {critic.picked + 1} ({match.drafts[critic.picked].strategy}).")
@@ -412,6 +416,15 @@ def _critic_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profi
         c = critic.critique
         highs = sum(1 for f in c.flags if f.severity == "High")
         typer.echo(f"Critique: {c.verdict}, {len(c.flags)} flags ({highs} High), {len(c.changes)} changes.")
+    for i, v in enumerate(critic.versions[1:], 1):
+        if v.critique is not None:
+            highs = sum(f.severity == "High" for f in v.critique.flags)
+            typer.echo(f"Rewrite {i}: {v.critique.verdict}, {highs} High flags, {v.change_share:.0%} of words changed.")
+        else:
+            typer.echo(f"Rewrite {i}: only {v.change_share:.0%} of words changed, so it wasn't read again.")
+    if len(critic.versions) > 1 and critic.best is not None:
+        name = "the original" if critic.best == 0 else f"rewrite {critic.best}"
+        typer.echo(f"Stopped: {critic.stop_reason}. Best version: {name}.")
     if critic.error:
         typer.secho(f"Persona critic: failed: {critic.error}. Match and drafts are kept.", fg="red", err=True)
     return critic

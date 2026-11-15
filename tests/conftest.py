@@ -101,7 +101,8 @@ class FakeLLM:
         self.fail_steps: set[str] = set()  # "profile" and/or "match" come back with an error
         self.profile_extra: list[tuple[str, ProfilePoint]] = []  # (section, point) added to the profile
         self.match_edit = None  # function(MatchResult) -> MatchResult, to inject problems
-        self.critic_edit: dict = {}  # "world_model" / "gut_pass" / "critique" -> function(result) -> result
+        self.critic_edit: dict = {}  # "world_model" / "gut_pass" / "critique" / "rewrite" -> function(result) -> result
+        self.critic_calls: dict[str, int] = {}  # step -> calls so far; fail_steps may name "critique_2" etc.
 
     def call(self, *, model, system, user, max_tokens, effort, output_type):
         self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens,
@@ -146,14 +147,30 @@ def _between(text: str, tag: str) -> str:
     return text.split(f"<{tag}>\n", 1)[1].split(f"\n</{tag}>", 1)[0]
 
 
-CRITIC_STEPS = {WorldModel: "world_model", GutPass: "gut_pass", Critique: "critique"}
+CRITIC_STEPS = {WorldModel: "world_model", GutPass: "gut_pass", Critique: "critique", Draft: "rewrite"}
+CHANGE_RE = re.compile(r'Current: "(.*?)"\n.*?Suggested rewrite: "(.*?)"', re.S)
+
+
+def _fake_rewrite(self, user):
+    """The writer: apply each listed change by plain replacement."""
+    m = re.search(r'<message strategy="([^"]+)">\n(.*?)\n</message>', user, re.S)
+    strategy, message = m.group(1), m.group(2)
+    subject, body = message.split("\n\n", 1)
+    for current, rewrite in CHANGE_RE.findall(_between(user, "changes_to_apply")):
+        body = body.replace(current, rewrite)
+    result = Draft(strategy=strategy, subject=subject.removeprefix("Subject: "), body=body)
+    return self.critic_edit["rewrite"](result) if "rewrite" in self.critic_edit else result
 
 
 def _critic_reply(self, *, model, user, output_type):
     """Canned critic replies built from the profile in the prompt, so every citation is a real profile ID."""
     step = CRITIC_STEPS[output_type]
-    if step in self.fail_steps:
+    self.critic_calls[step] = self.critic_calls.get(step, 0) + 1
+    if step in self.fail_steps or f"{step}_{self.critic_calls[step]}" in self.fail_steps:
         return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")
+    if output_type is Draft:
+        return ModelReply(_fake_rewrite(self, user), input_tokens=len(user) // 4, output_tokens=800,
+                          stop_reason="end_turn", served_by=model)
     profile = Profile.model_validate_json(_between(user, "profile"))
     ids = [p.source_ids[0] for name in Profile.model_fields for p in getattr(profile, name)]
     if output_type is WorldModel:
@@ -181,7 +198,8 @@ def _critic_reply(self, *, model, user, output_type):
             flags=[Flag(kind="weak bridge", location="paragraph 1", severity="High", issue="No bridge.",
                         source_ids=ids[:1]),
                    Flag(kind="length", location="paragraph 2", severity="Low", issue="A bit long.", source_ids=ids[1:2])],
-            changes=[Change(current=current, why="Too generic for me.", rewrite="Something sharper.",
+            changes=[Change(current=current, why="Too generic for me.",
+                            rewrite=f"Version {self.critic_calls['critique']} says something much sharper here.",
                             source_ids=ids[:1])])
     if step in self.critic_edit:
         result = self.critic_edit[step](result)

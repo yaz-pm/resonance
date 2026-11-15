@@ -66,3 +66,11 @@ CRITIC_MAX_CHANGES = 5
 CRITIC_FLAG_KINDS = ("wrong motivation", "weak bridge", "bad personalization", "CTA mismatch", "tone clash",
                      "credibility gap", "length", "spam")
 CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery"}
+
+# Critic rewrite loop (YAS-13): the owner's choices of 2026-11-15. Ask before changing them.
+CRITIC_MAX_REWRITES = 2  # so at most 3 full reads of the picked draft
+# The first rewrite always runs when the critic suggests changes, even after a Yes with no High flags;
+# that rule stops the loop only from the second round on (owner's choice after the first live loop run).
+REWRITE_TOP_CHANGES = 3  # the writer applies only the critic's top-ranked changes
+REWRITE_MIN_CHANGE = 0.10  # stop when a rewrite changes less than this share of words
+# "Confirm first" changes (facts the about-me doesn't support) are applied and highlighted in the report.

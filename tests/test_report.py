@@ -96,7 +96,8 @@ def test_three_drafts_one_per_strategy_with_subject_and_word_count(fake_api, tmp
 def test_synthesis_uses_opus_with_the_checked_findings(fake_api, tmp_path, about_me):
     full_run(fake_api)
     synth = [c for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"]
-    assert [c["output_type"] for c in synth] == ["Profile", "MatchResult", "WorldModel", "GutPass", "Critique"]
+    assert [c["output_type"] for c in synth] == ["Profile", "MatchResult", "WorldModel", "GutPass", "Critique",
+                                                 "Draft", "Critique", "Draft", "Critique"]
     assert all(c["model"] == "claude-opus-5-5" for c in synth)
     assert '"id": "P1"' in synth[0]["user"] and GOAL in synth[0]["user"]
     assert ABOUT in synth[1]["user"] and GOAL in synth[1]["user"]

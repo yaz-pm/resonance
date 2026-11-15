@@ -192,42 +192,102 @@ def critique_section(critic, match: MatchResult | None, name: str, note: str | N
     c: Critique | None = critic.critique
     if c is not None and match is not None and critic.picked is not None:
         d = match.drafts[critic.picked]
-        out += [f"### Full read: Draft {critic.picked + 1} ({d.strategy})", "",
-                f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}", "",
-                f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"]
-        if c.red_flags:
-            out.append(f"Red flags: {'; '.join(c.red_flags)}.")
-        out.append("")
-        if c.close_read is not None and c.survived_gut:
-            out += ["**The closer read**", ""]
-            for key, label in (("motivation_fit", "What they want vs what I offer"), ("bridge", "The bridge"),
-                               ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it")):
-                item = getattr(c.close_read, key)
-                out.append(f"- **{label}:** {item.text}{_cite_or_mark(item.source_ids, item.uncited)}")
-            out.append("")
-        else:
-            out += ["_It didn't survive the first two seconds, so there's no closer read._", ""]
-        out += ["**Flags**", ""]
-        if c.flags:
-            out += ["| Flag | Where | Severity | Issue |", "|---|---|---|---|"]
-            order = {"High": 0, "Medium": 1, "Low": 2}
-            for f in sorted(c.flags, key=lambda f: order[f.severity]):
-                out.append(f"| {f.kind} | {_cell(f.location)} | {f.severity} | {_cell(f.issue)}{_cite(f.source_ids)} |")
-        else:
-            out.append("_None._")
-        out += ["", "**Ranked changes**", ""]
-        if c.changes:
-            for i, ch in enumerate(c.changes, 1):
-                confirm = " **Confirm first:** this says something your about-me doesn't." if ch.needs_confirmation else ""
-                out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
-                        f"   **Why it fails for them:** {ch.why}{_cite(ch.source_ids)}  ",
-                        f"   **Try:** \"{' '.join(ch.rewrite.split())}\"{confirm}"]
-        else:
-            out.append("_None._")
-        out.append("")
+        out += [f"### Full read: Draft {critic.picked + 1} ({d.strategy})", ""] + _read_block(c)
+        out += _rewrites_block(critic)
     if critic.error:
         out += [f"**The critic stopped early:** {critic.error}", ""]
     return out
+
+
+def _read_block(c: Critique) -> list[str]:
+    """Verdict, both passes, flags and ranked changes for one full read."""
+    out = [f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}", "",
+           f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"]
+    if c.red_flags:
+        out.append(f"Red flags: {'; '.join(c.red_flags)}.")
+    out.append("")
+    if c.close_read is not None and c.survived_gut:
+        out += ["**The closer read**", ""]
+        for key, label in (("motivation_fit", "What they want vs what I offer"), ("bridge", "The bridge"),
+                           ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it")):
+            item = getattr(c.close_read, key)
+            out.append(f"- **{label}:** {item.text}{_cite_or_mark(item.source_ids, item.uncited)}")
+        out.append("")
+    else:
+        out += ["_It didn't survive the first two seconds, so there's no closer read._", ""]
+    out += ["**Flags**", ""]
+    if c.flags:
+        out += ["| Flag | Where | Severity | Issue |", "|---|---|---|---|"]
+        order = {"High": 0, "Medium": 1, "Low": 2}
+        for f in sorted(c.flags, key=lambda f: order[f.severity]):
+            out.append(f"| {f.kind} | {_cell(f.location)} | {f.severity} | {_cell(f.issue)}{_cite(f.source_ids)} |")
+    else:
+        out.append("_None._")
+    out += ["", "**Ranked changes**", ""]
+    if c.changes:
+        for i, ch in enumerate(c.changes, 1):
+            confirm = " **Confirm first:** this says something your about-me doesn't." if ch.needs_confirmation else ""
+            out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
+                    f"   **Why it fails for them:** {ch.why}{_cite(ch.source_ids)}  ",
+                    f"   **Try:** \"{' '.join(ch.rewrite.split())}\"{confirm}"]
+    else:
+        out.append("_None._")
+    out.append("")
+    return out
+
+
+def _version_name(i: int) -> str:
+    return "Original" if i == 0 else f"Rewrite {i}"
+
+
+def _rewrites_block(critic) -> list[str]:
+    """Every version of the picked draft side by side, then each rewrite in full with its read."""
+    versions = critic.versions
+    if len(versions) < 2:
+        return [f"_No rewrite: {critic.stop_reason}._", ""] if critic.stop_reason and not critic.error else []
+    best = critic.best
+    out = ["### Rewrites", "",
+           f"_The writer applied the critic's top {_top_changes()} changes each round, and the critic read the "
+           f"result again. Stopped: {critic.stop_reason}._", "",
+           "| Version | Verdict | High flags | All flags | Words | Words changed |", "|---|---|---|---|---|---|"]
+    for i, v in enumerate(versions):
+        c = v.critique
+        mark = " ← best" if i == best else ""
+        changed = f"{v.change_share:.0%}" if v.change_share is not None else "—"
+        if c is None:
+            out.append(f"| {_version_name(i)}{mark} | _not read_ | | | {len(v.draft.body.split())} | {changed} |")
+        else:
+            highs = sum(f.severity == "High" for f in c.flags)
+            out.append(f"| {_version_name(i)}{mark} | {c.verdict} | {highs} | {len(c.flags)} | "
+                       f"{len(v.draft.body.split())} | {changed} |")
+    out.append("")
+    if best is not None:
+        tie = " Ties go to the earlier version, to avoid over-polishing." if best == 0 else ""
+        out += [f"**Best version: {_version_name(best)}.** Every version is kept here, so you can send any of them.{tie}",
+                ""]
+    for i, v in enumerate(versions[1:], 1):
+        out += [f"#### {_version_name(i)} ({len(v.draft.body.split())} words)", "",
+                f"**Subject:** {v.draft.subject}", "", v.draft.body.strip(), ""]
+        if v.confirm:
+            out += ["**Check before sending.** These lines come from changes marked \"confirm first\": your "
+                    "about-me doesn't say them, so make sure they're true.", ""]
+            body = " ".join(v.draft.body.split())
+            for text in v.confirm:
+                t = " ".join(text.split())
+                where = "" if t in body else " _(the writer may have reworded it)_"
+                out.append(f"- \"{t}\"{where}")
+            out.append("")
+        out += ["_Changes applied:_ " + "; ".join(f"\"{' '.join(ch.current.split())}\"" for ch in v.applied), ""]
+        if v.critique is not None:
+            out += _read_block(v.critique)
+        else:
+            out += ["_Not read again: it changed too little from the previous version._", ""]
+    return out
+
+
+def _top_changes() -> int:
+    from . import config
+    return config.REWRITE_TOP_CHANGES
 
 
 def _cell(text: str) -> str:

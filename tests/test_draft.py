@@ -59,7 +59,8 @@ def test_draft_reuses_the_profile_with_one_match_call_and_no_fetch(fake_api, tmp
     assert fake_api.requests == []  # no Social Fetch calls
     assert (person_dir(tmp_path) / "fetch_log.jsonl").read_text() == fetch_log
     # no extraction and no profile; the critic reuses the world model the first run built
-    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult", "GutPass", "Critique"]
+    # the fake critic says Maybe with a High flag, so the loop runs both rewrite rounds
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult", "GutPass", "Critique", "Draft", "Critique", "Draft", "Critique"]
     assert fake_api.llm.calls[0]["model"] == "claude-opus-5-5"
     assert f"Using the profile from run {source.name}" in result.output
 
