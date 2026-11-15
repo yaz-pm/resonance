@@ -190,6 +190,7 @@ def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_
                f"(up to {chunk_tokens:,} tokens each), about {est.input_tokens:,} input tokens.")
     typer.echo(f"  Estimated cost: about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f} "
                f"(if every chunk used its full {config.EXTRACT_MAX_TOKENS:,}-token output limit).")
+    typer.echo("  If a chunk is declined and re-run on the fallback model, that chunk can cost up to twice as much.")
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         return False
@@ -208,6 +209,9 @@ def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_
             typer.secho(f"{label}: failed: {r.error}", fg="red", err=True)
         else:
             typer.echo(f"{label}: {len(r.findings)} findings, {len(r.passed)} passed, {len(r.failed)} failed.")
+        if r.fell_back and not r.error:
+            typer.secho(f"{label}: {model} declined it, so {r.served_by} finished it (Anthropic's fallback).",
+                        fg="yellow")
 
     results = run_extraction(llm, chunks, goal, sources, on_done=on_done)
     seconds = time.monotonic() - started
@@ -232,7 +236,8 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
     errors = [r for r in results if r.error]
     in_tok = sum(r.input_tokens for r in results)
     out_tok = sum(r.output_tokens for r in results)
-    cost = pricing.model_cost(model, in_tok, out_tok)
+    cost = sum(r.cost for r in results)
+    fallbacks = [r.chunk.number for r in results if r.fell_back]
 
     reasons: dict[str, int] = {}
     for f in failed:
@@ -254,6 +259,8 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
                     "Their findings are missing; run again to retry.", fg="red", err=True)
     typer.echo(f"Model use: {in_tok:,} input and {out_tok:,} output tokens, ${cost:.2f}. "
                f"Took {seconds:.0f}s.")
+    if fallbacks:
+        typer.echo(f"Fallback model used for chunk(s) {', '.join(map(str, fallbacks))}.")
     typer.echo(f"Findings saved in {store.findings_dir}")
 
     run_dir = store.new_run_dir()
@@ -261,6 +268,7 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
         "goal": goal, "model": model, "effort": config.EXTRACT_EFFORT, "chunk_tokens": chunk_tokens,
         "chunks": len(results), "chunk_errors": {r.chunk.number: r.error for r in errors},
         "input_tokens": in_tok, "output_tokens": out_tok, "cost_usd": round(cost, 4),
+        "fallback_chunks": fallbacks,
         "seconds": round(seconds, 1), "passed": len(passed), "failed": len(failed), "failure_reasons": reasons,
         "prices_checked": pricing.LAST_CHECKED,
     }, indent=2))

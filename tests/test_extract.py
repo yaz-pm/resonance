@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from resonance import pricing
@@ -13,7 +14,7 @@ from resonance.checker import check_finding, passed
 from resonance.chunking import chunk_sources, estimate_tokens, format_source
 from resonance.cli import app
 from resonance.extract import build_user_prompt, estimate, load_prompt
-from resonance.models import ExtractedFinding, Source
+from resonance.models import ExtractedFinding, ExtractionResult, Source
 from tests.conftest import li_activity
 
 runner = CliRunner()
@@ -213,3 +214,93 @@ def test_rerun_replaces_old_chunk_files(fake_api, tmp_path):
 
 def test_token_estimate_leans_high():
     assert estimate_tokens("a" * 350) == 100
+
+
+# --- refusal fallback (Anthropic's recommended setup for Sonnet 5.5) ---------------------
+
+class _Obj:
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+
+class _StubStream:
+    def __init__(self, msg):
+        self.msg = msg
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.msg
+
+
+class _StubClient:
+    """Shaped like anthropic.Anthropic for the one call AnthropicLLM makes."""
+
+    def __init__(self, msg):
+        self.kwargs = None
+        outer = self
+
+        class _Messages:
+            def stream(self, **kwargs):
+                outer.kwargs = kwargs
+                return _StubStream(msg)
+
+        self.beta = _Obj(messages=_Messages())
+
+
+def _msg(stop_reason="end_turn", model="claude-sonnet-5-5", iterations=None, content=(), category=None):
+    usage = _Obj(input_tokens=1000, output_tokens=500, iterations=iterations)
+    return _Obj(stop_reason=stop_reason, model=model, usage=usage, content=list(content),
+                stop_details=_Obj(category=category) if category else None,
+                parsed_output=ExtractionResult(findings=[]) if stop_reason == "end_turn" else None)
+
+
+def test_requests_use_server_side_fallback():
+    from resonance.extract import FALLBACK_BETA, AnthropicLLM
+    client = _StubClient(_msg())
+    reply = AnthropicLLM(client).extract(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
+                                         effort="high")
+    assert client.kwargs["fallbacks"] == "default" and client.kwargs["betas"] == [FALLBACK_BETA]
+    assert client.kwargs["model"] == "claude-sonnet-5-5"
+    assert reply.error is None and not reply.fell_back
+    assert reply.cost("claude-sonnet-5-5") == pricing.model_cost("claude-sonnet-5-5", 1000, 500)
+
+
+def test_fallback_reply_is_priced_per_model_and_flagged():
+    from resonance.extract import AnthropicLLM
+    iterations = [_Obj(type="message", model="claude-sonnet-5-5", input_tokens=1000, output_tokens=40),
+                  _Obj(type="fallback_message", model="claude-sonnet-5", input_tokens=1000, output_tokens=500)]
+    msg = _msg(model="claude-sonnet-5", iterations=iterations, content=[_Obj(type="fallback")])
+    reply = AnthropicLLM(_StubClient(msg)).extract(model="claude-sonnet-5-5", system="s", user="u",
+                                                   max_tokens=100, effort="high")
+    assert reply.fell_back and reply.served_by == "claude-sonnet-5" and reply.error is None
+    assert (reply.input_tokens, reply.output_tokens) == (2000, 540)
+    assert reply.cost("claude-sonnet-5-5") == pytest.approx(
+        pricing.model_cost("claude-sonnet-5-5", 1000, 40) + pricing.model_cost("claude-sonnet-5", 1000, 500))
+
+
+def test_refusal_not_covered_by_fallback_is_an_error():
+    from resonance.extract import AnthropicLLM
+    reply = AnthropicLLM(_StubClient(_msg(stop_reason="refusal", category="general_harms"))).extract(
+        model="claude-sonnet-5-5", system="s", user="u", max_tokens=100, effort="high")
+    assert reply.result is None and "declined" in reply.error and "general_harms" in reply.error
+
+
+def test_unknown_model_is_priced_at_the_highest_known_rate():
+    assert pricing.model_cost("claude-new-thing", 1_000_000, 1_000_000) == pricing.model_cost(
+        "claude-opus-5-5", 1_000_000, 1_000_000)
+
+
+def test_fallback_chunk_is_reported_and_saved(fake_api, tmp_path):
+    fake_api.linkedin = [li_activity(i) for i in range(1, 101)]
+    fake_api.llm.fallback_chunks = {2}
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--chunk-tokens", "500", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "Chunk 2/" in result.output and "claude-sonnet-5 finished it" in result.output
+    assert "Fallback model used for chunk(s) 2." in result.output
+    chunk2 = json.loads((findings_dir(tmp_path) / "chunk_02.json").read_text())
+    assert chunk2["fell_back"] is True and chunk2["served_by"] == "claude-sonnet-5" and chunk2["passed"] > 0

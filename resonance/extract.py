@@ -27,6 +27,12 @@ def load_prompt(name: str) -> str:
 
 # --- the model ------------------------------------------------------------------------------
 
+# Anthropic's recommended refusal handling for Sonnet 5.5: on a "cyber" or "frontier_llm"
+# decline the API re-runs the same request on Claude Sonnet 5 inside the same call. Other
+# decline categories aren't retried and come back as a refusal. Approved by the owner 2026-11-15.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
 @dataclass
 class ModelReply:
     result: ExtractionResult | None
@@ -34,6 +40,26 @@ class ModelReply:
     output_tokens: int = 0
     stop_reason: str | None = None
     error: str | None = None  # set when there's no usable result
+    served_by: str | None = None  # the model that produced the reply
+    fell_back: bool = False  # True if a fallback model took over after a decline
+    usage_by_model: dict[str, list[int]] = field(default_factory=dict)  # model -> [input, output]
+
+    def cost(self, requested_model: str) -> float:
+        usage = self.usage_by_model or {requested_model: [self.input_tokens, self.output_tokens]}
+        return sum(pricing.model_cost(m, i, o) for m, (i, o) in usage.items())
+
+
+def _usage_by_model(msg, requested_model: str) -> dict[str, list[int]]:
+    """Tokens per model. With a fallback, each attempt is listed in usage.iterations and is
+    billed at its own model's rates; without one, everything belongs to the served model."""
+    out: dict[str, list[int]] = {}
+    for it in getattr(msg.usage, "iterations", None) or []:
+        model = getattr(it, "model", None)
+        if model:
+            totals = out.setdefault(model, [0, 0])
+            totals[0] += it.input_tokens or 0
+            totals[1] += it.output_tokens or 0
+    return out or {getattr(msg, "model", None) or requested_model: [msg.usage.input_tokens, msg.usage.output_tokens]}
 
 
 class LLM(Protocol):
@@ -52,10 +78,11 @@ class AnthropicLLM:
         a = self._anthropic
         try:
             # Streaming because max_tokens is large; get_final_message() waits for the whole reply.
-            with self.client.messages.stream(
+            with self.client.beta.messages.stream(
                 model=model, max_tokens=max_tokens, system=system,
                 messages=[{"role": "user", "content": user}],
                 output_format=ExtractionResult, output_config={"effort": effort},
+                betas=[FALLBACK_BETA], fallbacks="default",
             ) as stream:
                 msg = stream.get_final_message()
         except (a.BadRequestError, a.AuthenticationError, a.PermissionDeniedError, a.NotFoundError) as e:
@@ -69,10 +96,16 @@ class AnthropicLLM:
         except (ValidationError, ValueError) as e:
             return ModelReply(None, error=f"reply wasn't valid findings JSON ({type(e).__name__})")
 
-        reply = ModelReply(None, msg.usage.input_tokens, msg.usage.output_tokens, msg.stop_reason)
+        usage = _usage_by_model(msg, model)
+        reply = ModelReply(None, sum(i for i, _ in usage.values()), sum(o for _, o in usage.values()),
+                           msg.stop_reason, served_by=getattr(msg, "model", None) or model,
+                           usage_by_model=usage)
+        reply.fell_back = any(getattr(b, "type", None) == "fallback" for b in msg.content) or any(
+            getattr(it, "type", None) == "fallback_message" for it in (getattr(msg.usage, "iterations", None) or []))
         if msg.stop_reason == "refusal":
             category = getattr(getattr(msg, "stop_details", None), "category", None)
-            reply.error = f"the model declined this chunk (category: {category})"
+            tried = " and its fallback" if reply.fell_back else ""
+            reply.error = f"the model{tried} declined this chunk (category: {category})"
         elif msg.stop_reason == "max_tokens":
             reply.error = f"reply hit the {max_tokens}-token limit before finishing"
         else:
@@ -130,6 +163,9 @@ class ChunkResult:
     input_tokens: int = 0
     output_tokens: int = 0
     error: str | None = None
+    cost: float = 0.0
+    served_by: str | None = None
+    fell_back: bool = False
 
     @property
     def passed(self) -> list[Finding]:
@@ -146,7 +182,8 @@ def extract_chunk(llm: LLM, chunk: Chunk, chunk_count: int, goal: str | None,
                         user=build_user_prompt(chunk, chunk_count, goal),
                         max_tokens=config.EXTRACT_MAX_TOKENS, effort=config.EXTRACT_EFFORT)
     result = ChunkResult(chunk, input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
-                         error=reply.error)
+                         error=reply.error, cost=reply.cost(model), served_by=reply.served_by,
+                         fell_back=reply.fell_back)
     if reply.result is not None:
         result.findings = check_findings(reply.result.findings, chunk.number, sources, set(chunk.source_ids))
     return result
@@ -186,8 +223,11 @@ def save_chunk(findings_dir: Path, r: ChunkResult, model: str = config.EXTRACT_M
         "chunk": r.chunk.number,
         "source_ids": r.chunk.source_ids,
         "model": model,
+        "served_by": r.served_by,
+        "fell_back": r.fell_back,
         "input_tokens": r.input_tokens,
         "output_tokens": r.output_tokens,
+        "cost_usd": round(r.cost, 4),
         "error": r.error,
         "passed": len(r.passed),
         "failed": len(r.failed),

@@ -95,6 +95,7 @@ class FakeLLM:
         self.calls: list[dict] = []
         self.extra: list[ExtractedFinding] = []  # added to every chunk's reply
         self.fail_chunks: set[int] = set()  # chunk numbers that come back with an error
+        self.fallback_chunks: set[int] = set()  # chunks the main model declines and the fallback finishes
 
     def extract(self, *, model, system, user, max_tokens, effort):
         self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens})
@@ -103,8 +104,14 @@ class FakeLLM:
             return ModelReply(None, 1000, 0, "refusal", "the model declined this chunk (category: None)")
         findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}", source_ids=[sid],
                                      quote=text.strip()[:60]) for sid, text in SOURCE_RE.findall(user)]
-        return ModelReply(ExtractionResult(findings=findings + self.extra),
-                          input_tokens=len(user) // 4, output_tokens=200 * len(findings), stop_reason="end_turn")
+        reply = ModelReply(ExtractionResult(findings=findings + self.extra),
+                           input_tokens=len(user) // 4, output_tokens=200 * len(findings), stop_reason="end_turn",
+                           served_by=model)
+        if number in self.fallback_chunks:
+            reply.served_by, reply.fell_back = "claude-sonnet-5", True
+            reply.usage_by_model = {model: [reply.input_tokens, 50],
+                                    "claude-sonnet-5": [reply.input_tokens, reply.output_tokens]}
+        return reply
 
 
 @pytest.fixture

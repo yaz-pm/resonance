@@ -53,7 +53,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.
 
 ## Check with the owner first
-- Any change to the models: Sonnet 5.5 (`claude-sonnet-5-5`) reads the chunks, and Opus 5.5 (`claude-opus-5-5`) does the synthesis.
+- Any change to the models: Sonnet 5.5 (`claude-sonnet-5-5`) reads the chunks, and Opus 5.5 (`claude-opus-5-5`) does the synthesis. Exception, approved 2026-11-15: Anthropic's recommended server-side refusal fallback (`fallbacks: "default"`) stays on, so a declined chunk may be finished by Claude Sonnet 5.
 - Any live call that spends money outside the normal confirmed `resonance run` flow, including test calls.
 - Changes to how fetched data is stored or cached, or deleting anyone's saved data.
 - Changes to how chunk-and-merge works or how citations link back to posts.
