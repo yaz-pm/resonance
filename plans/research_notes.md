@@ -31,7 +31,7 @@ There are two routes.
 - First resolve the person: `GET /v2/linkedin/profiles?handle=...` (3 credits, gives `data.profile.entityId`) or `GET /v2/linkedin/people/resolve` (3 credits).
 - **Pagination:** cursor-based. Use `cursor` or `start`, not both. Rows are in `data.activities`. Continue while `data.page.hasMore` is true, passing `data.page.nextCursor`.
 - **Cost:** about **3 credits per page**, a flat price per page.
-- **Unknown:** the page size, and the field names in each activity. The docs warn not to assume the v1 field names.
+- **Confirmed by the test call (see §2a):** 100 posts per page for 3 credits. The ID starts with `ACoAA` and is 39 characters long.
 
 **Getting the entity ID (decided 2026-11-14):** get it from Social Fetch (`GET /v2/linkedin/profiles?handle=...`, 3 credits). Do this once per person and cache `entityId` in `person.json`. Add an optional `--linkedin-id` flag to skip the lookup when the ID is already known. The free routes were considered and rejected:
 - Copying the ID by hand from LinkedIn's page source works, but it's a manual step.
@@ -40,9 +40,34 @@ There are two routes.
 
 The test call will confirm the format.
 
-**Comparison:** if a v2 page holds a reasonable number of posts, v2 is much cheaper for a deep profile. For example, at 20 posts per page, 200 posts ≈ 3 + 10×3 = **33 credits**, versus **402** on v1. Page size decides this, so it's the main thing the test call needs to answer.
+**Comparison:** v2 wins by a wide margin. 200 posts = 3 (resolve) + 2 pages × 3 = **9 credits**, versus **402** on v1. v1 stays only as a fallback.
 
-**How far back the history goes:** not documented. v1 accepts a date range and up to 200 posts per call. v2 pages back until `hasMore` is false. Measure this on the first real fetch.
+**How far back the history goes:** not documented. v2 pages back until `hasMore` is false. example-founder still had `hasMore: true` after 100 posts. Measure the real depth on the first full fetch.
+
+## 2a. Test call results (2026-11-14, `example-founder`, 6 free credits used)
+
+| Check | Result |
+|---|---|
+| `GET /v2/linkedin/profiles?handle=…` | 3 credits; `data.profile.entityId` = `ACoAA…` (39 chars) |
+| `GET /v2/linkedin/people/{entityId}/posts` (first page, no params) | 3 credits; `lookupStatus: found`; **100 posts** |
+| Paging | `data.page` = `{kind: "cursor", nextCursor, hasMore: true, returnedCount: 100, …}` |
+| Fields on each activity | `author`, `edited`, `engagements`, `entityId`, `header`, `mediaContent`, `postedAt`, `repostedAt`, `repostedBy`, `resharedPostContent`, `text`, `textAttributes`, `url` |
+| `postedAt` | `{timestamp (ms epoch), fullDate, relativeDay}`. Use `timestamp`. |
+| `author` | `{entityId, headline, id, name, profilePictureUrl, type, url}` |
+| `engagements` | `{commentsCount, reactions, repostsCount, totalReactions}` |
+| Reposts | 11 of 100 had `repostedBy` set, and 2 had `resharedPostContent` |
+
+**How to map this into a Source record:**
+- Post ID: `entityId`.
+- Link: `url`.
+- Date: `postedAt.timestamp`, converted to ISO.
+- Text: `text`.
+- Store `engagements` as metadata.
+
+**How to handle reposts:**
+- When `repostedBy` is set, the post is someone else's content that the founder reposted. Keep it, but tag it `kind: "repost"`. The profile prompt should treat it as "they amplified this", not as their own words. Citations should label it as a repost.
+- When `resharedPostContent` is set, the founder added their own commentary. Their words are in `text`, and the original post is nested. Tag it `kind: "reshare"`. Their `text` counts as their own words.
+- For an authored post, also check that `author.entityId` matches the founder's ID.
 
 Sources: [LinkedIn profile posts](https://www.socialfetch.dev/platforms/linkedin/profiles-posts), [capability matrix](https://www.socialfetch.dev/docs/capability-matrix)
 
@@ -73,17 +98,16 @@ Sources: [API credits glossary](https://www.socialfetch.dev/glossary/api-credits
 
 | Part | Credits |
 |---|---|
-| LinkedIn via v1 (200 posts) | 402 |
-| LinkedIn via v2 (resolve + ~10 pages, *if* ~20/page) | ~33 |
+| LinkedIn via v2 (resolve + 2 pages of 100), **confirmed** | 9 |
+| (LinkedIn via v1, fallback only) | (402) |
 | X (profile + 3 pages of 100) | ~7 |
-| **Total with v1 / v2** | **~409 / ~40** |
+| **Total** | **~16** |
 
 | Total | Starter rate | Growth rate |
 |---|---|---|
-| ~409 credits (v1) | ~$5.73 | ~$0.97 |
-| ~40 credits (v2) | ~$0.56 | ~$0.09 |
+| ~16 credits | ~$0.22 | ~$0.04 |
 
-**Takeaway:** fetching is cheap if v2 works. On v1, the Growth pack ($59) covers about 60 founders, and the Starter pack covers only 2. Either way, the cache matters.
+**Takeaway:** fetching is cheap. The Starter pack ($14) covers about 60 founders, and the 100 free credits cover about 5. Model calls (~$1–2 per run) are the main cost.
 
 ## 5. Claude models and pricing
 
@@ -123,13 +147,13 @@ Why:
 
 ## Decisions for you
 
-1. **One test call (free credits).** To settle the LinkedIn route, I need one v2 fetch on a real profile to see the page size and field names. It costs about 6–10 of your 100 free credits, so nothing paid. You'd run it once you have a Social Fetch key, or I can run it if you'd rather.
+1. ~~**One test call.**~~ Done. See §2a.
 2. **Spec tweak: the pre-fetch estimate.** The spec says to show "how many posts it found" before spending. For LinkedIn, the post count isn't known until you pay to fetch. I suggest the estimate shows a **maximum** based on post caps (default 200 LinkedIn and 300 X, adjustable with flags), then reports the actual credits afterwards from `meta.creditsCharged`.
-3. **Which pack.** If v2 page sizes are reasonable, the **Starter pack ($14)** covers about 25 founders. If we're stuck on v1, buy **Growth ($59)**.
+3. **Which pack.** Start with the 94 free credits you have left, then buy Starter ($14).
 
 ## Implementation notes for YAS-6
 
-- **Fetcher:** prefer LinkedIn v2. Resolve the entity ID once through Social Fetch and cache it in `person.json`, or take it from `--linkedin-id`. Then fetch paged posts. Fall back to v1 with `limit` and `onlyAuthoredPosts=true`.
+- **Fetcher:** prefer LinkedIn v2. Resolve the entity ID once through Social Fetch and cache it in `person.json`, or take it from `--linkedin-id`. Then fetch pages of 100 with `cursor` until the cap or `hasMore` is false. Tag reposts and reshares as in §2a. Fall back to v1 only if v2 returns errors.
 - **Stop conditions:** stop at the post cap or when `hasMore` is false.
 - **On HTTP 402** (out of credits), stop cleanly and say so.
 - **Logging:** record `meta.requestId` and `meta.creditsCharged` for every call in the person's folder.
