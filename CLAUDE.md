@@ -15,7 +15,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 |---|---|
 | YAS-5 Research Social Fetch API and model pricing | Done |
 | YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
-| YAS-7 Chunked extraction with citation checker | In review (PR open). Code and offline tests done; the live run waits on `ANTHROPIC_API_KEY` in `.env` and the owner's OK. |
+| YAS-7 Chunked extraction with citation checker | PR #6 open; live run on example-founder done ($0.26, 91/91 passed). Waiting on the owner's OK for one quote per cited post (43 findings had unverified extra IDs). |
 | YAS-8 Generate the profile, match and drafts report | Blocked by YAS-7. Ask the owner about draft strategies and length first. |
 | YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
 | YAS-10 Persona critic (V2) | Later |
