@@ -1,0 +1,6 @@
+$goal_block
+This is batch $chunk_number of $chunk_count. It holds $source_count sources.
+
+<sources>
+$sources
+</sources>

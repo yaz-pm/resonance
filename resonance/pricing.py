@@ -24,3 +24,9 @@ MODELS = {
     "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
     "claude-opus-5-5": {"input": 4.0, "output": 20.0},
 }
+
+
+def model_cost(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Dollars for one call or a total. Thinking tokens are billed as output."""
+    p = MODELS[model]
+    return (input_tokens * p["input"] + output_tokens * p["output"]) / 1_000_000

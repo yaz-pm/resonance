@@ -33,3 +33,31 @@ class Person(BaseModel):
     fetched_at: dict[str, str] = Field(default_factory=dict)  # platform -> ISO time of last fetch
     next_post_number: int = 1
     next_pasted_number: int = 1
+
+
+Category = Literal["value", "hiring_signal", "pet_peeve", "recurring_story", "writing_style"]
+CheckStatus = Literal["passed", "failed"]
+
+
+class ExtractedFinding(BaseModel):
+    """One finding as the model returns it, before checking."""
+
+    category: Category
+    claim: str
+    source_ids: list[str]
+    quote: str
+
+
+class ExtractionResult(BaseModel):
+    """The structured output schema for one chunk."""
+
+    findings: list[ExtractedFinding]
+
+
+class Finding(ExtractedFinding):
+    """A checked finding, saved to findings/chunk_NN.json. Only `passed` findings go to later steps."""
+
+    chunk: int
+    status: CheckStatus
+    problems: list[str] = Field(default_factory=list)
+    quote_found_in: list[str] = Field(default_factory=list)  # cited IDs whose text contains the quote

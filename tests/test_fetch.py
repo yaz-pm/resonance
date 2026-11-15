@@ -78,7 +78,7 @@ def test_missing_key_stops_before_any_call(fake_api, monkeypatch):
 # --- fetch, IDs, cache, refresh ----------------------------------------------------------
 
 def test_fetch_saves_posts_with_stable_ids(fake_api, tmp_path):
-    result = runner.invoke(app, ["run", "--linkedin", LI, "--x", X], input="y\n")
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--x", X], input="y\ny\n")  # fetch, then extract
     assert result.exit_code == 0, result.output
     d = person_dir(tmp_path)
     li, x = load(d / "sources" / "linkedin.json"), load(d / "sources" / "x.json")
@@ -98,11 +98,12 @@ def test_fetch_saves_posts_with_stable_ids(fake_api, tmp_path):
 def test_cache_means_no_second_fetch(fake_api, tmp_path):
     runner.invoke(app, ["run", "--linkedin", LI, "--x", X, "--yes"])
     calls_after_first = len(fake_api.requests)
-    result = runner.invoke(app, ["run", "--linkedin", LI, "--x", X])  # no --yes: must not even ask
+    # no --yes: must not ask about fetching (it still asks about the model; answer no)
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--x", X], input="n\n")
     assert result.exit_code == 0, result.output
     assert len(fake_api.requests) == calls_after_first
     assert "using 150 saved posts (no fetch)" in result.output
-    assert "Go ahead?" not in result.output
+    assert "About to fetch" not in result.output
 
 
 def test_refresh_keeps_ids_and_adds_new(fake_api, tmp_path):
@@ -141,14 +142,14 @@ def test_linkedin_id_flag_skips_lookup(fake_api, tmp_path):
 def test_paste_only_run(fake_api, tmp_path):
     job = tmp_path / "job_post.md"
     job.write_text("We are hiring a Future AI Founder.")
-    result = runner.invoke(app, ["run", "--paste", str(job), "--name", "example-founder"])
+    result = runner.invoke(app, ["run", "--paste", str(job), "--name", "example-founder"], input="n\n")
     assert result.exit_code == 0, result.output
     assert fake_api.requests == []
     d = person_dir(tmp_path)
     pasted = load(d / "sources" / "pasted.json")
     assert [s["id"] for s in pasted] == ["S1"] and pasted[0]["url"] is None
     assert (d / "sources" / "pasted" / "S1.md").read_text() == "We are hiring a Future AI Founder."
-    again = runner.invoke(app, ["run", "--paste", str(job), "--name", "example-founder"])
+    again = runner.invoke(app, ["run", "--paste", str(job), "--name", "example-founder"], input="n\n")
     assert "already saved" in again.output
     assert len(load(d / "sources" / "pasted.json")) == 1
 

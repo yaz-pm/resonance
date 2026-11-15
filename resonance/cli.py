@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
+import time
 from pathlib import Path
 from typing import List, Optional
 
@@ -12,6 +14,9 @@ import httpx
 import typer
 
 from . import config, pricing
+from .chunking import chunk_sources
+from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
+from .models import Source
 from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
                           SocialFetchError)
 from .store import PersonStore, slugify
@@ -24,6 +29,11 @@ def make_http() -> httpx.Client:
     """The HTTP client for Social Fetch. Tests replace this with a fake.
     SOCIALFETCH_BASE_URL overrides the address (only for local testing)."""
     return httpx.Client(base_url=os.environ.get("SOCIALFETCH_BASE_URL", BASE_URL), timeout=120)
+
+
+def make_llm() -> LLM:
+    """The Claude client for extraction. Tests replace this with a fake."""
+    return AnthropicLLM()
 
 
 # --- input parsing ------------------------------------------------------------------------
@@ -76,9 +86,11 @@ def run(
                                      help="Most LinkedIn posts to fetch."),
     x_cap: int = typer.Option(config.DEFAULT_X_CAP, "--x-max", min=1, help="Most X posts to fetch."),
     refresh: bool = typer.Option(False, "--refresh", help="Fetch again even if posts are saved."),
-    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending credits."),
+    chunk_tokens: int = typer.Option(config.DEFAULT_CHUNK_TOKENS, "--chunk-tokens", min=500,
+                                     help="Token budget per chunk for extraction."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending credits or model calls."),
 ) -> None:
-    """Fetch and save one person's posts, then (in later versions) build the report."""
+    """Fetch and save one person's posts, then extract cited findings from them."""
     config.load_env()
     li_handle = parse_linkedin(linkedin) if linkedin else None
     x_handle = parse_x(x) if x else None
@@ -153,9 +165,105 @@ def run(
     typer.echo(f"\n{len(sources)} sources saved for '{store.slug}' ({breakdown}) in {store.dir}")
     if not sources:
         typer.secho("No sources to work with yet.", fg="yellow")
+        raise typer.Exit(0)
     if goal and not about.exists():
         typer.secho(f"Note: {about} not found. It's needed for the match and drafts step.", fg="yellow")
-    typer.echo("Profile, match and drafts come in the next version (YAS-7, YAS-8).")
+
+    ok = _extract(store, sources, goal, chunk_tokens, yes)
+    typer.echo("Profile, match and drafts come in the next version (YAS-8).")
+    if not ok:
+        raise typer.Exit(1)
+
+
+# --- extraction ---------------------------------------------------------------------------
+
+def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_tokens: int, yes: bool) -> bool:
+    """Chunk, estimate, confirm, extract and check. Returns False if any chunk failed."""
+    chunks = chunk_sources(sources, chunk_tokens)
+    if not chunks:
+        typer.secho("Every saved source is empty; nothing to extract.", fg="yellow")
+        return True
+    est = estimate(chunks, goal)
+    model = est.model
+    typer.echo(f"\nAbout to extract findings with {model}:")
+    typer.echo(f"  {sum(len(c.sources) for c in chunks)} sources in {len(chunks)} chunks "
+               f"(up to {chunk_tokens:,} tokens each), about {est.input_tokens:,} input tokens.")
+    typer.echo(f"  Estimated cost: about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f} "
+               f"(if every chunk used its full {config.EXTRACT_MAX_TOKENS:,}-token output limit).")
+    if not config.anthropic_key_set():
+        typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
+        return False
+    if not yes and not typer.confirm("Go ahead?", default=False):
+        typer.echo("No model calls made. Nothing charged.")
+        return True
+
+    llm = make_llm()
+    clear_findings(store.findings_dir)
+    started = time.monotonic()
+
+    def on_done(r: ChunkResult) -> None:
+        save_chunk(store.findings_dir, r, model)
+        label = f"Chunk {r.chunk.number}/{len(chunks)}"
+        if r.error:
+            typer.secho(f"{label}: failed: {r.error}", fg="red", err=True)
+        else:
+            typer.echo(f"{label}: {len(r.findings)} findings, {len(r.passed)} passed, {len(r.failed)} failed.")
+
+    results = run_extraction(llm, chunks, goal, sources, on_done=on_done)
+    seconds = time.monotonic() - started
+    _summarize(store, results, sources, goal, chunk_tokens, model, seconds)
+    return not any(r.error for r in results)
+
+
+def _problem_kind(problem: str) -> str:
+    for marker, kind in (("no such source", "cited ID doesn't exist"),
+                         ("not in the chunk", "cited ID outside the chunk"),
+                         ("quote not found", "quote not in the cited source"),
+                         ("empty quote", "empty quote"), ("no source cited", "no source cited")):
+        if marker in problem:
+            return kind
+    return problem
+
+
+def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Source], goal: str | None,
+               chunk_tokens: int, model: str, seconds: float) -> None:
+    passed = [f for r in results for f in r.passed]
+    failed = [f for r in results for f in r.failed]
+    errors = [r for r in results if r.error]
+    in_tok = sum(r.input_tokens for r in results)
+    out_tok = sum(r.output_tokens for r in results)
+    cost = pricing.model_cost(model, in_tok, out_tok)
+
+    reasons: dict[str, int] = {}
+    for f in failed:
+        for kind in {_problem_kind(p) for p in f.problems}:
+            reasons[kind] = reasons.get(kind, 0) + 1
+    typer.echo(f"\nCitation check: {len(passed)} findings passed, {len(failed)} failed and set aside.")
+    for kind, n in sorted(reasons.items(), key=lambda kv: -kv[1]):
+        typer.echo(f"  {n} failed: {kind}")
+
+    by_id = {s.id: s for s in sources}
+    dated = sorted((s.published_at[:10], s.id) for s in sources if s.published_at and s.text.strip())
+    cited = sorted({(by_id[i].published_at[:10], i) for f in passed for i in f.quote_found_in
+                    if by_id[i].published_at})
+    if dated and cited:
+        typer.echo(f"Coverage: passed findings cite posts from {cited[0][0]} ({cited[0][1]}) to "
+                   f"{cited[-1][0]} ({cited[-1][1]}); saved posts run from {dated[0][0]} to {dated[-1][0]}.")
+    if errors:
+        typer.secho(f"{len(errors)} of {len(results)} chunks failed ({', '.join(str(r.chunk.number) for r in errors)}). "
+                    "Their findings are missing; run again to retry.", fg="red", err=True)
+    typer.echo(f"Model use: {in_tok:,} input and {out_tok:,} output tokens, ${cost:.2f}. "
+               f"Took {seconds:.0f}s.")
+    typer.echo(f"Findings saved in {store.findings_dir}")
+
+    run_dir = store.new_run_dir()
+    (run_dir / "extraction.json").write_text(json.dumps({
+        "goal": goal, "model": model, "effort": config.EXTRACT_EFFORT, "chunk_tokens": chunk_tokens,
+        "chunks": len(results), "chunk_errors": {r.chunk.number: r.error for r in errors},
+        "input_tokens": in_tok, "output_tokens": out_tok, "cost_usd": round(cost, 4),
+        "seconds": round(seconds, 1), "passed": len(passed), "failed": len(failed), "failure_reasons": reasons,
+        "prices_checked": pricing.LAST_CHECKED,
+    }, indent=2))
 
 
 def _fetch_source(label: str, handle: str, platform: str, fetch, store: PersonStore, person) -> bool:

@@ -14,8 +14,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 | Issue | Status |
 |---|---|
 | YAS-5 Research Social Fetch API and model pricing | Done |
-| YAS-6 Fetch and cache a person's posts | Live run done (PR #5: spend guard, X and LinkedIn fields confirmed). Close once PR #5 is merged. |
-| YAS-7 Chunked extraction with citation checker | Next |
+| YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
+| YAS-7 Chunked extraction with citation checker | In review (PR open). Code and offline tests done; the live run waits on `ANTHROPIC_API_KEY` in `.env` and the owner's OK. |
 | YAS-8 Generate the profile, match and drafts report | Blocked by YAS-7. Ask the owner about draft strategies and length first. |
 | YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
 | YAS-10 Persona critic (V2) | Later |
@@ -34,9 +34,14 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation.
 - `resonance/socialfetch.py`: the Social Fetch client. It maps API fields into `RawPost` and tags reposts and reshares.
 - `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log.
-- `resonance/models.py`: Pydantic `Source` and `Person`.
+- `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
+- `resonance/chunking.py`: splits sources into token-sized chunks of whole posts, oldest first.
+- `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
+- `resonance/checker.py`: the citation checker. A finding passes only if every cited ID exists and was in its chunk, and the quote is in a cited source.
+- `resonance/prompts/`: prompt text files. Keep them domain-neutral.
+- `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.
-- `tests/`: `conftest.py` has the fake Social Fetch. Add new API shapes there.
+- `tests/`: `conftest.py` has the fake Social Fetch and the fake Claude (`FakeLLM`). Add new API shapes there.
 
 ## Rules
 - **Secrets:**
