@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Fetched posts, findings and reports (third-party data, personal)
+data/
+
+# Personal profile (resume, stories) - commit about_me.example.md instead
+about_me.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
