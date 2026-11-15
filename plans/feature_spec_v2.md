@@ -117,10 +117,10 @@
 
 ### Data, API, and Dependency Changes
 **Proposed, and each needs the owner's OK because it changes how data is stored:**
-- **Run folders from `draft`:** a new folder per call, with `run.json` gaining `profile_from: <run id>`. No `profile.json` copy is made, because the report reads the source run's profile.
+- **Run folders from `draft`** (decided by the owner, 2026-11-15): a new folder per call, holding a copy of the `profile.json` it used, and `run.json` gains `profile_from: <run id>`. Every run folder stands on its own, and earlier runs are never changed.
 - **World model:** saved as `world_model.json` in the run folder that holds the profile, and reused while that profile is the latest.
 - **Critique files:** `critique.json` (every version, verdict, flag and change) in each run folder, and `critique_NN.md` for `critique --draft` runs.
-- **Which IDs count as checked in `draft` and `critique`:** today the checked set is rebuilt from `findings/`, which `run` clears and rewrites. A redraft from a saved profile should check against the IDs that profile already cites, so it doesn't depend on `findings/` still matching. That changes how citations link back for these commands.
+- **Which IDs count as checked in `draft` and `critique`** (decided by the owner, 2026-11-15): the IDs the saved profile cites. Each quote is still checked against its source's text. This doesn't depend on `findings/`, which `run` clears and rewrites. `run` itself is unchanged.
 
 No new libraries and no new paid services. It uses the same Anthropic API and the same models.
 
@@ -150,7 +150,7 @@ For a person with a saved profile:
 | Step 0 gate | Owner reads the Extruct-style critique of one example-founder draft | The owner says it would change their edit. Otherwise B is rethought before building. |
 | `draft` reuses the profile | `pytest` with the fake Social Fetch and `FakeLLM`, then live `resonance draft example-founder --goal "..."` | 0 Social Fetch calls (`fetch_log.jsonl` line count unchanged), 0 extraction calls, and one Opus match call |
 | `draft` cost and speed | Live run; read `run.json` | Actual cost ≤ $0.30 (without critic), under 60s |
-| `draft` report is complete | Open the new `report.md` | It has Profile, Match, Drafts, Sources and Citation check. Its Profile matches the source run's. `run.json` names `profile_from`. |
+| `draft` report is complete | Open the new `report.md` | It has Profile, Match, Drafts, Sources and Citation check. Its `profile.json` is a copy of the source run's. `run.json` names `profile_from`. |
 | A new goal changes the match | Live `draft` with a different goal from the last run | Match and drafts reflect the new goal, and the Profile is unchanged |
 | World model is grounded | `pytest`: points without a citation or the "unknown" marker are removed. Live: read the world model. | Every point cites `P#`/`S#` that passes the checker, or is marked "unknown: inferred from role". 0 failures. |
 | Critique is grounded, not generic | Live run on example-founder; read the critique (owner review) | Reactions cite posts and refer to things specific to example-founder. Citation check shows 0 failures. |
@@ -190,8 +190,9 @@ For a person with a saved profile:
 - **Assumption:** the latest checked profile is good enough to critique against. If a profile is thin, the world model will be mostly "unknown", and the critique will say so instead of inventing.
 - **Assumption:** the rewrite reuses the existing drafts prompt with the ranked changes added. If that gives poor rewrites, it may need its own prompt file. It still runs on Opus, so no model change is involved.
 - **Assumption:** the critic sees the profile and checked findings, not raw post text. If citations are too coarse, giving it the cited quotes is the next step.
-- **Open question (owner):** approve the storage proposal: new run folders from `draft` with `profile_from`, `world_model.json` stored next to the profile, and `critique.json` / `critique_NN.md`.
-- **Open question (owner):** in `draft` and `critique`, check citations against the IDs the saved profile cites, rather than rebuilding from `findings/`. This changes how citations link back, so it needs the owner's OK.
+- **Decided (owner, 2026-11-15):** `draft` writes a new run folder with a copy of the profile and `profile_from`.
+- **Open question (owner, before YAS-10):** where `world_model.json` and `critique.json` / `critique_NN.md` are stored.
+- **Decided (owner, 2026-11-15):** `draft` and `critique` check citations against the IDs the saved profile cites, not `findings/`.
 - **Open question (build time, then owner):** the "barely changes" threshold for stopping the loop, and how many top changes to apply per rewrite (proposed: the top 3).
 - **Open question (owner):** whether the critique for the owner's own draft (`critique --draft`) should go in the latest run folder or a new one.
 
