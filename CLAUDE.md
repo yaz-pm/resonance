@@ -15,8 +15,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 |---|---|
 | YAS-5 Research Social Fetch API and model pricing | Done |
 | YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
-| YAS-7 Chunked extraction with citation checker | Every acceptance criterion met, including live runs (latest: 99 findings, 0 citations dropped, $0.37). Close once PR #6 is merged. |
-| YAS-8 Generate the profile, match and drafts report | Blocked by YAS-7. Ask the owner about draft strategies and length first. |
+| YAS-7 Chunked extraction with citation checker | Done (PR #6 merged) |
+| YAS-8 Generate the profile, match and drafts report | In progress. Owner decisions: strategies shared belief / proof of work / direct and brief; email of 150 words or fewer with a subject; Opus refusal fallback on. |
 | YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
 | YAS-10 Persona critic (V2) | Later |
 
