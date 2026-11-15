@@ -191,6 +191,7 @@ class Flag(BaseModel):
     severity: Literal["High", "Medium", "Low"]
     issue: str
     source_ids: list[str]
+    about_wording: bool = False  # set by the checker: an uncited flag about the message's own wording (YAS-16)
 
 
 class Change(BaseModel):
@@ -198,6 +199,7 @@ class Change(BaseModel):
     why: str
     rewrite: str
     needs_confirmation: bool = False  # the rewrite says something the writer's description doesn't support
+    about_wording: bool = False  # only fixes wording, so it needs no source ID (YAS-16)
     source_ids: list[str]
 
 

@@ -146,7 +146,8 @@ def test_uncited_world_points_are_removed_and_inferred_ones_kept(fake_api, tmp_p
 
 def test_flags_and_changes_need_a_citation_and_changes_must_quote_the_draft(fake_api, tmp_path, about_me):
     def edit(c):
-        c.flags.append(Flag(kind="spam", location="subject", severity="High", issue="Uncited flag.", source_ids=["P999"]))
+        c.flags.append(Flag(kind="credibility gap", location="subject", severity="High", issue="Uncited flag.",
+                            source_ids=["P999"]))
         c.changes.append(Change(current="text that is not in the draft at all", why="x", rewrite="y",
                                 source_ids=c.changes[0].source_ids))
         c.changes.append(Change(current=c.changes[0].current, why="Uncited change.", rewrite="z", source_ids=[]))
@@ -158,7 +159,7 @@ def test_flags_and_changes_need_a_citation_and_changes_must_quote_the_draft(fake
     assert "Uncited flag." not in crit and "Uncited change." not in crit
     assert "text that is not in the draft at all" not in crit
     removed = json.loads((d / "run.json").read_text())["check"]["removed"]
-    assert "flag (spam): Uncited flag." in removed
+    assert "flag (credibility gap): Uncited flag." in removed
     assert "change (its text isn't in the draft): text that is not in the draft at all" in removed
     saved = json.loads((d / "critique.json").read_text())["critique"]
     assert len(saved["changes"]) == 1 and len(saved["flags"]) == 2

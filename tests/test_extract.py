@@ -345,3 +345,43 @@ def test_partly_cited_finding_survives_through_the_cli(fake_api, tmp_path):
     assert trimmed[0]["dropped_citations"][0]["problem"] == "P2: quote not found in this source"
     run = json.loads(next((tmp_path / "data/people/example-founder/runs").glob("*/run.json")).read_text())
     assert run["extraction"]["dropped_citations"] == 1 and run["extraction"]["findings_with_dropped_citations"] == 1
+
+
+class _FlakyClient:
+    """Fails mid-stream (status 200) `fails` times, then answers."""
+
+    def __init__(self, msg, fails, status=200):
+        import anthropic
+        import httpx
+        self.calls = 0
+        outer = self
+
+        class _Messages:
+            def stream(self, **kwargs):
+                outer.calls += 1
+                if outer.calls <= fails:
+                    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+                    raise anthropic.APIStatusError("overloaded", response=httpx.Response(status, request=req),
+                                                   body=None)
+                return _StubStream(msg)
+
+        self.beta = _Obj(messages=_Messages())
+
+
+def test_a_mid_stream_error_is_retried_once(monkeypatch):
+    from resonance import extract
+    monkeypatch.setattr(extract, "STREAM_RETRY_SECONDS", 0)
+    client = _FlakyClient(_msg(), fails=1)
+    reply = extract.AnthropicLLM(client).call(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
+                                              effort="high", output_type=ExtractionResult)
+    assert client.calls == 2 and reply.error is None
+
+    client = _FlakyClient(_msg(), fails=2)
+    reply = extract.AnthropicLLM(client).call(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
+                                              effort="high", output_type=ExtractionResult)
+    assert client.calls == 2 and reply.error == "API error 200"
+
+    client = _FlakyClient(_msg(), fails=1, status=400)  # a real rejection isn't retried
+    extract.AnthropicLLM(client).call(model="claude-sonnet-5-5", system="s", user="u", max_tokens=100,
+                                      effort="high", output_type=ExtractionResult)
+    assert client.calls == 1

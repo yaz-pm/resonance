@@ -65,8 +65,12 @@ CRITIC_MAX_TOKENS = 32_000  # per call, includes thinking; the "at most" figure 
 CRITIC_TYPICAL_OUTPUT_TOKENS = 4_500  # per call, for the "about" figure (a guess until the first live run)
 CRITIC_MAX_CHANGES = 5
 CRITIC_FLAG_KINDS = ("broke their rule", "wrong motivation", "weak bridge", "bad personalization", "CTA mismatch",
-                     "tone clash", "credibility gap", "length", "spam")
+                     "tone clash", "credibility gap", "unclear wording", "length", "spam")
+# YAS-16 (owner, 2026-11-15): flags about the message's own wording need no source ID; they're labelled instead.
+WORDING_FLAG_KINDS = ("unclear wording", "length", "spam", "tone clash")
 CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery",
+                     "weak bridge": "the proof isn't connected to what you care about most; High if the connection is missing",
+                     "unclear wording": "a phrase you'd misread or have to reread, such as an ambiguous claim",
                      "broke their rule": "the message breaks one of your rules from the world model; always High"}
 # YAS-15 (owner, 2026-11-15): the person's own rules are hard constraints. Breaking one, or going over the
 # word limit, is always a High flag, and such a version can't be marked best while another version isn't.

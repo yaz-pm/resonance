@@ -68,7 +68,7 @@ def test_a_yes_still_gets_one_rewrite_then_stops(fake_api, tmp_path, about_me):
     assert result.exit_code == 0, result.output
     assert critic_types(fake_api) == ["Critique", "Draft", "Critique"]
     run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["rewrites"] == 1 and run["critic"]["stop_reason"] == "yes with no High flags"
+    assert run["critic"]["rewrites"] == 1 and run["critic"]["stop_reason"] == "yes with no High or Medium flags"
 
 
 def test_no_changes_means_no_rewrite(fake_api, tmp_path, about_me):
@@ -115,7 +115,7 @@ def test_yes_after_the_first_rewrite_stops_there(fake_api, tmp_path, about_me):
     full_run(fake_api)
     assert critic_types(fake_api) == ["Critique", "Draft", "Critique"]
     run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["stop_reason"] == "yes with no High flags" and run["critic"]["best_version"] == 1
+    assert run["critic"]["stop_reason"] == "yes with no High or Medium flags" and run["critic"]["best_version"] == 1
 
 
 # --- what the writer gets and keeps ----------------------------------------------------------

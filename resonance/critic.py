@@ -227,14 +227,15 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
     flags = []
     for i, f in enumerate(c.flags, 1):
         ids = _keep_ids(f.source_ids, f"flag #{i}", verified, sources, check)
-        if ids:
-            flags.append(f.model_copy(update={"issue": _strip_inline(f.issue, check), "source_ids": ids}))
+        if ids or f.kind in config.WORDING_FLAG_KINDS:  # wording flags need no citation (YAS-16)
+            flags.append(f.model_copy(update={"issue": _strip_inline(f.issue, check), "source_ids": ids,
+                                              "about_wording": not ids}))
         else:
             check.removed.append(f"flag ({f.kind}): {f.issue}")
     changes = []
     for i, ch in enumerate(c.changes[:config.CRITIC_MAX_CHANGES], 1):
         ids = _keep_ids(ch.source_ids, f"change #{i}", verified, sources, check)
-        if not ids:
+        if not ids and not ch.about_wording:
             check.removed.append(f"change: {ch.current}")
         elif not _in_draft(ch.current, draft):
             check.removed.append(f"change (its text isn't in the draft): {ch.current}")
@@ -266,7 +267,9 @@ class Version:
     def score(self) -> tuple:
         """Lower is better. A version that breaks one of the person's rules ranks below any that doesn't."""
         c = self.critique
-        return (breaks_rules(c), VERDICT_RANK[c.verdict], sum(f.severity == "High" for f in c.flags), len(c.flags))
+        # YAS-16: Low flags are nitpicks and don't count, so a fuller version isn't beaten on minor flags alone.
+        return (breaks_rules(c), VERDICT_RANK[c.verdict], sum(f.severity == "High" for f in c.flags),
+                sum(f.severity == "Medium" for f in c.flags))
 
 
 def word_change(a: Draft, b: Draft) -> float:
@@ -368,6 +371,14 @@ def run_critic(llm: LLM, out: CriticResult, *, profile: Profile, drafts: list[Dr
     return out
 
 
+STOP_CLEAN = "yes with no High or Medium flags"
+
+
+def _clean_yes(c: Critique) -> bool:
+    """YAS-16: stop early only when the person would reply and nothing real is left to fix."""
+    return c.verdict == "Yes" and not any(f.severity in ("High", "Medium") for f in c.flags)
+
+
 def _check_rewrite(new: Draft, old: Draft, n: int, check: ReportCheck, world: WorldModel | None = None) -> Draft:
     body = _strip_inline(new.body, check)
     if new.strategy.strip().lower() != old.strategy.strip().lower():
@@ -386,8 +397,8 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
     for n in range(1, config.CRITIC_MAX_REWRITES + 1):
         last = out.versions[-1]
         c = last.critique
-        if n > 1 and c.verdict == "Yes" and not any(f.severity == "High" for f in c.flags):
-            out.stop_reason = "yes with no High flags"
+        if n > 1 and _clean_yes(c):
+            out.stop_reason = STOP_CLEAN
             return
         top = c.changes[:config.REWRITE_TOP_CHANGES]
         words, limit = len(last.draft.body.split()), word_limit(out.world)
@@ -420,8 +431,7 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
             return
         version.critique = check_critique(s.result, new, verified, sources, check, out.world)
     last = out.versions[-1].critique
-    out.stop_reason = ("yes with no High flags" if last.verdict == "Yes" and not any(f.severity == "High" for f in last.flags)
-                       else f"reached the {config.CRITIC_MAX_REWRITES}-rewrite limit")
+    out.stop_reason = STOP_CLEAN if _clean_yes(last) else f"reached the {config.CRITIC_MAX_REWRITES}-rewrite limit"
 
 
 # --- estimate -------------------------------------------------------------------------------

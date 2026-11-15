@@ -5,6 +5,8 @@ The model is behind a small `LLM` interface so tests can swap in a fake (tests/c
 
 from __future__ import annotations
 
+import time
+
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -32,6 +34,8 @@ def load_prompt(name: str) -> str:
 # declines go to Claude Sonnet 5). Declines it doesn't cover come back as a refusal. Approved by
 # the owner on 2026-11-15 for both Sonnet extraction and Opus synthesis.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+STREAM_ATTEMPTS = 2  # one retry for errors that arrive mid-stream
+STREAM_RETRY_SECONDS = 5
 
 
 @dataclass
@@ -76,18 +80,32 @@ class AnthropicLLM:
         self._anthropic = anthropic
         self.client = client or anthropic.Anthropic()
 
+    def _stream(self, model, system, user, max_tokens, effort, output_type):
+        """Stream one reply. The SDK retries failed requests, but not an error that arrives mid-stream
+        (it surfaces as an APIStatusError with status 200, often an overload), so those, and 5xx
+        statuses, get one more try here. Live run 20261115T215719Z lost a rewrite to one."""
+        a = self._anthropic
+        for attempt in range(STREAM_ATTEMPTS):
+            try:
+                # Streaming because max_tokens is large; get_final_message() waits for the whole reply.
+                with self.client.beta.messages.stream(
+                    model=model, max_tokens=max_tokens, system=system,
+                    messages=[{"role": "user", "content": user}],
+                    output_format=output_type, output_config={"effort": effort},
+                    betas=[FALLBACK_BETA], fallbacks="default",
+                ) as stream:
+                    return stream.get_final_message()
+            except a.APIStatusError as e:
+                transient = e.status_code == 200 or e.status_code >= 500
+                if not transient or attempt == STREAM_ATTEMPTS - 1:
+                    raise
+                time.sleep(STREAM_RETRY_SECONDS)
+
     def call(self, *, model: str, system: str, user: str, max_tokens: int, effort: str,
              output_type: type[BaseModel]) -> ModelReply:
         a = self._anthropic
         try:
-            # Streaming because max_tokens is large; get_final_message() waits for the whole reply.
-            with self.client.beta.messages.stream(
-                model=model, max_tokens=max_tokens, system=system,
-                messages=[{"role": "user", "content": user}],
-                output_format=output_type, output_config={"effort": effort},
-                betas=[FALLBACK_BETA], fallbacks="default",
-            ) as stream:
-                msg = stream.get_final_message()
+            msg = self._stream(model, system, user, max_tokens, effort, output_type)
         except (a.BadRequestError, a.AuthenticationError, a.PermissionDeniedError, a.NotFoundError) as e:
             return ModelReply(None, error=f"request rejected ({type(e).__name__}): {e.message}")
         except a.RateLimitError:

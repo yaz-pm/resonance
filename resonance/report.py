@@ -227,7 +227,8 @@ def _read_block(c: Critique) -> list[str]:
         out += ["| Flag | Where | Severity | Issue |", "|---|---|---|---|"]
         order = {"High": 0, "Medium": 1, "Low": 2}
         for f in sorted(c.flags, key=lambda f: order[f.severity]):
-            out.append(f"| {f.kind} | {_cell(f.location)} | {f.severity} | {_cell(f.issue)}{_cite(f.source_ids)} |")
+            label = " _(about the wording)_" if f.about_wording else _cite(f.source_ids)
+            out.append(f"| {f.kind} | {_cell(f.location)} | {f.severity} | {_cell(f.issue)}{label} |")
     else:
         out.append("_None._")
     out += ["", "**Ranked changes**", ""]
@@ -235,7 +236,8 @@ def _read_block(c: Critique) -> list[str]:
         for i, ch in enumerate(c.changes, 1):
             confirm = " **Confirm first:** this says something your about-me doesn't." if ch.needs_confirmation else ""
             out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
-                    f"   **Why it fails for them:** {ch.why}{_cite(ch.source_ids)}  ",
+                    f"   **Why it fails for them:** {ch.why}"
+                    f"{' _(about the wording)_' if ch.about_wording and not ch.source_ids else _cite(ch.source_ids)}  ",
                     f"   **Try:** \"{' '.join(ch.rewrite.split())}\"{confirm}"]
     else:
         out.append("_None._")

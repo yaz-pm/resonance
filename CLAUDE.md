@@ -18,7 +18,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-12 Redraft from a saved profile | Done (PR #10). |
 | YAS-10 Persona critic (V2) | Done (PR #12). |
 | YAS-13 Critic rewrite loop | Merged (PR #13). Waiting on the owner's blind comparison. |
-| YAS-15 Follow the person's own rules strictly | PR open. |
+| YAS-15 Follow the person's own rules strictly | Merged (PR #14). Waiting on a live run that cuts an over-limit rewrite. |
+| YAS-16 Draft quality: benchmark and fix the regressions | PR open. The benchmark is `benchmarks/example-founder_best_draft.md` (local). |
 | YAS-14 Critique your own draft | Next. |
 
 The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
@@ -55,6 +56,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
+- **Draft quality is judged against the owner's benchmark** (YAS-16). Before merging a change to how drafts are written, compare its best live version blind with `benchmarks/example-founder_best_draft.md`. Citations, word counts and the critic's verdict aren't evidence of quality. Every draft makes the full case (proof, bridge, ask), and drafts don't confess weaknesses.
 - **The person's rules are hard constraints** (the owner's rule of 2026-11-15, YAS-15). What a person says about how they want to be written to (length, directness, what they can't stand) must reach the writer before it drafts, and breaking one is a High flag. Drafts are capped at 100 words; a person's rule can only lower the cap.
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.
 
