@@ -15,8 +15,12 @@ import typer
 
 from . import config, pricing
 from .chunking import chunk_sources
+from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
-from .models import Source
+from .models import Person, Source
+from .report import ExtractionStats, render
+from .store import now_iso
+from .synth import StepResult, estimate_synthesis, write_match, write_profile
 from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
                           SocialFetchError)
 from .store import PersonStore, slugify
@@ -90,7 +94,7 @@ def run(
                                      help="Token budget per chunk for extraction."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending credits or model calls."),
 ) -> None:
-    """Fetch and save one person's posts, then extract cited findings from them."""
+    """Fetch one person's posts, then build a cited profile, a match and drafts in report.md."""
     config.load_env()
     li_handle = parse_linkedin(linkedin) if linkedin else None
     x_handle = parse_x(x) if x else None
@@ -166,31 +170,50 @@ def run(
     if not sources:
         typer.secho("No sources to work with yet.", fg="yellow")
         raise typer.Exit(0)
-    if goal and not about.exists():
-        typer.secho(f"Note: {about} not found. It's needed for the match and drafts step.", fg="yellow")
 
-    ok = _extract(store, sources, goal, chunk_tokens, yes)
-    typer.echo("Profile, match and drafts come in the next version (YAS-8).")
-    if not ok:
+    if not _run_models(store, person, sources, goal, about, chunk_tokens, yes):
         raise typer.Exit(1)
 
 
-# --- extraction ---------------------------------------------------------------------------
+# --- models: extraction, then synthesis -----------------------------------------------------
 
-def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_tokens: int, yes: bool) -> bool:
-    """Chunk, estimate, confirm, extract and check. Returns False if any chunk failed."""
+def _match_skip_reason(goal: str | None, about: Path) -> str | None:
+    if not goal or not goal.strip():
+        return "no --goal was given"
+    if not about.exists():
+        return f"{about} was not found (copy about_me.example.md to start one)"
+    if not about.read_text(encoding="utf-8").strip():
+        return f"{about} is empty"
+    return None
+
+
+def _run_models(store: PersonStore, person: Person, sources: list[Source], goal: str | None, about: Path,
+                chunk_tokens: int, yes: bool) -> bool:
+    """Estimate, confirm, then extract, write the profile, match and drafts, check and report.
+    Returns False if a step failed."""
     chunks = chunk_sources(sources, chunk_tokens)
     if not chunks:
         typer.secho("Every saved source is empty; nothing to extract.", fg="yellow")
         return True
-    est = estimate(chunks, goal)
-    model = est.model
-    typer.echo(f"\nAbout to extract findings with {model}:")
-    typer.echo(f"  {sum(len(c.sources) for c in chunks)} sources in {len(chunks)} chunks "
-               f"(up to {chunk_tokens:,} tokens each), about {est.input_tokens:,} input tokens.")
-    typer.echo(f"  Estimated cost: about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f} "
-               f"(if every chunk used its full {config.EXTRACT_MAX_TOKENS:,}-token output limit).")
-    typer.echo("  If a chunk is declined and re-run on the fallback model, that chunk can cost up to twice as much.")
+    skip = _match_skip_reason(goal, about)
+    about_me = None if skip else about.read_text(encoding="utf-8")
+    ext_est = estimate(chunks, goal)
+    syn_est = estimate_synthesis(len(chunks), about_me, goal)
+    typical = ext_est.typical_cost + syn_est.typical_cost
+    worst = ext_est.max_cost + syn_est.max_cost
+    steps = "profile, match and drafts" if not skip else "profile"
+
+    typer.echo("\nAbout to run the models:")
+    typer.echo(f"  Extraction ({ext_est.model}): {sum(len(c.sources) for c in chunks)} sources in {len(chunks)} "
+               f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}, "
+               f"at most ${ext_est.max_cost:.2f}.")
+    typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}, "
+               f"at most ${syn_est.max_cost:.2f}.")
+    typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${worst:.2f} (if every call used its full "
+               "output limit).")
+    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    if skip:
+        typer.secho(f"  Match and drafts will be skipped: {skip}.", fg="yellow")
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         return False
@@ -199,8 +222,38 @@ def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_
         return True
 
     llm = make_llm()
-    clear_findings(store.findings_dir)
+    run_dir = store.new_run_dir()
     started = time.monotonic()
+    record: dict = {
+        "goal": goal, "created": now_iso(), "chunk_tokens": chunk_tokens,
+        "models": {"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
+        "effort": {"extraction": config.EXTRACT_EFFORT, "synthesis": config.SYNTH_EFFORT},
+        "drafts": {"channel": config.DRAFT_CHANNEL, "max_words": config.DRAFT_MAX_WORDS,
+                   "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
+        "about_me_snapshot": None, "estimate_usd": {"about": round(typical, 4), "at_most": round(worst, 4)},
+        "prices_checked": pricing.LAST_CHECKED,
+    }
+    if about_me is not None:
+        (run_dir / "about_me.md").write_text(about_me, encoding="utf-8")
+        record["about_me_snapshot"] = "about_me.md"
+
+    def finish(ok: bool) -> bool:
+        steps_done = [record.get(k) for k in ("extraction", "profile", "match")]
+        steps_done = [s for s in steps_done if isinstance(s, dict) and "cost_usd" in s]
+        record["total_input_tokens"] = sum(s["input_tokens"] for s in steps_done)
+        record["total_output_tokens"] = sum(s["output_tokens"] for s in steps_done)
+        record["total_cost_usd"] = round(sum(s["cost_usd"] for s in steps_done), 4)
+        record["seconds"] = round(time.monotonic() - started, 1)
+        (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
+        parts = ", ".join(f"{k} ${record[k]['cost_usd']:.2f}" for k in ("extraction", "profile", "match")
+                          if isinstance(record.get(k), dict) and "cost_usd" in record[k])
+        typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
+        typer.echo(f"Run saved in {run_dir}")
+        return ok
+
+    # 1. Extraction
+    model = ext_est.model
+    clear_findings(store.findings_dir)
 
     def on_done(r: ChunkResult) -> None:
         save_chunk(store.findings_dir, r, model)
@@ -213,10 +266,85 @@ def _extract(store: PersonStore, sources: list[Source], goal: str | None, chunk_
             typer.secho(f"{label}: {model} declined it, so {r.served_by} finished it (Anthropic's fallback).",
                         fg="yellow")
 
+    t0 = time.monotonic()
     results = run_extraction(llm, chunks, goal, sources, on_done=on_done)
-    seconds = time.monotonic() - started
-    _summarize(store, results, sources, goal, chunk_tokens, model, seconds)
-    return not any(r.error for r in results)
+    record["extraction"] = _summarize(store, results, sources, time.monotonic() - t0)
+    if any(r.error for r in results):
+        typer.secho("Stopping before the profile: it would miss the failed chunks. Run again to retry.",
+                    fg="red", err=True)
+        return finish(False)
+    passed = [f for r in results for f in r.passed]
+    if not passed:
+        typer.secho("No findings passed the citation check, so there's nothing to build a profile from.",
+                    fg="yellow")
+        return finish(False)
+
+    # 2. Profile
+    by_id = {s.id: s for s in sources}
+    verified = {i for f in passed for i in f.source_ids}
+    check = ReportCheck()
+    profile_step = _step(f"Writing the profile with {config.SYNTH_MODEL}...",
+                         lambda: write_profile(llm, passed, by_id, goal))
+    record["profile"] = profile_step.record()
+    if profile_step.error:
+        typer.secho(f"Profile: failed: {profile_step.error}", fg="red", err=True)
+        return finish(False)
+    profile = check_profile(profile_step.result, verified, by_id, check)
+    (run_dir / "profile.json").write_text(profile.model_dump_json(indent=2))
+
+    # 3. Match and drafts
+    match, ok = None, True
+    if skip:
+        record["match"] = {"skipped": skip}
+    else:
+        match_step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
+                           lambda: write_match(llm, profile, about_me, goal))
+        record["match"] = match_step.record()
+        if match_step.error:
+            typer.secho(f"Match and drafts: failed: {match_step.error}", fg="red", err=True)
+            skip, ok = f"the model call failed ({match_step.error})", False
+        else:
+            match = check_match(match_step.result, verified, by_id, check, config.DRAFT_MAX_WORDS,
+                                [n for n, _ in config.DRAFT_STRATEGIES])
+            (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
+
+    # 4. Report
+    record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
+                       "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                       "warnings": check.warnings}
+    ext = record["extraction"]
+    report = render(
+        title=person.name or store.slug, goal=goal, created=record["created"][:10],
+        models={"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
+        profile=profile, match=match, match_skipped=skip, sources=by_id, findings=passed,
+        extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]), check=check)
+    report_path = run_dir / "report.md"
+    report_path.write_text(report, encoding="utf-8")
+    typer.echo(f"\nReport: {report_path}")
+    extra = []
+    if check.dropped:
+        extra.append(f"{len(check.dropped)} dropped before writing")
+    if check.removed:
+        extra.append(f"{len(check.removed)} claims removed with no checked citation")
+    typer.echo(f"Citation check: {check.citations_kept} citations in the report, 0 failures"
+               + (f" ({'; '.join(extra)})." if extra else "."))
+    for w in check.warnings:
+        typer.secho(f"  Warning: {w}", fg="yellow")
+    return finish(ok)
+
+
+def _step(message: str, call) -> StepResult:
+    typer.echo(message)
+    t0 = time.monotonic()
+    try:
+        step = call()
+    except Exception as e:  # a bug or unexpected SDK error: record it, don't lose the run folder
+        step = StepResult("step", error=f"unexpected error: {type(e).__name__}: {e}")
+    step.seconds = time.monotonic() - t0
+    if step.fell_back and not step.error:
+        typer.secho(f"  Declined by {config.SYNTH_MODEL}; {step.served_by} finished it (Anthropic's fallback).",
+                    fg="yellow")
+    return step
 
 
 def _problem_kind(problem: str) -> str:
@@ -229,14 +357,11 @@ def _problem_kind(problem: str) -> str:
     return problem
 
 
-def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Source], goal: str | None,
-               chunk_tokens: int, model: str, seconds: float) -> None:
+def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Source], seconds: float) -> dict:
+    """Print the extraction summary and return it for run.json."""
     passed = [f for r in results for f in r.passed]
     failed = [f for r in results for f in r.failed]
     errors = [r for r in results if r.error]
-    in_tok = sum(r.input_tokens for r in results)
-    out_tok = sum(r.output_tokens for r in results)
-    cost = sum(r.cost for r in results)
     fallbacks = [r.chunk.number for r in results if r.fell_back]
 
     reasons: dict[str, int] = {}
@@ -246,7 +371,7 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
             reasons[kind] = reasons.get(kind, 0) + 1
     dropped = sum(len(f.dropped_citations) for f in passed + failed)
     trimmed = [f for f in passed if f.dropped_citations]
-    typer.echo(f"\nCitation check: {len(passed)} findings passed, {len(failed)} failed and set aside "
+    typer.echo(f"\nExtraction check: {len(passed)} findings passed, {len(failed)} failed and set aside "
                f"(no citation held up).")
     if dropped:
         typer.echo(f"  {dropped} citations dropped; {len(trimmed)} passed findings kept only the citations "
@@ -264,22 +389,17 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
     if errors:
         typer.secho(f"{len(errors)} of {len(results)} chunks failed ({', '.join(str(r.chunk.number) for r in errors)}). "
                     "Their findings are missing; run again to retry.", fg="red", err=True)
-    typer.echo(f"Model use: {in_tok:,} input and {out_tok:,} output tokens, ${cost:.2f}. "
-               f"Took {seconds:.0f}s.")
     if fallbacks:
         typer.echo(f"Fallback model used for chunk(s) {', '.join(map(str, fallbacks))}.")
     typer.echo(f"Findings saved in {store.findings_dir}")
-
-    run_dir = store.new_run_dir()
-    (run_dir / "extraction.json").write_text(json.dumps({
-        "goal": goal, "model": model, "effort": config.EXTRACT_EFFORT, "chunk_tokens": chunk_tokens,
-        "chunks": len(results), "chunk_errors": {r.chunk.number: r.error for r in errors},
-        "input_tokens": in_tok, "output_tokens": out_tok, "cost_usd": round(cost, 4),
-        "fallback_chunks": fallbacks,
+    return {
+        "model": config.EXTRACT_MODEL, "chunks": len(results),
+        "chunk_errors": {r.chunk.number: r.error for r in errors},
+        "input_tokens": sum(r.input_tokens for r in results), "output_tokens": sum(r.output_tokens for r in results),
+        "cost_usd": round(sum(r.cost for r in results), 4), "fallback_chunks": fallbacks,
         "seconds": round(seconds, 1), "passed": len(passed), "failed": len(failed), "dropped_citations": dropped,
         "findings_with_dropped_citations": len(trimmed), "drop_reasons": reasons,
-        "prices_checked": pricing.LAST_CHECKED,
-    }, indent=2))
+    }
 
 
 def _fetch_source(label: str, handle: str, platform: str, fetch, store: PersonStore, person) -> bool:

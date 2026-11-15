@@ -37,3 +37,21 @@ DEFAULT_CHUNK_TOKENS = 20_000  # research notes section 6: start at 20k, tune ag
 def anthropic_key_set() -> bool:
     """True if a key is set. Never read or print the value."""
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+
+
+# Synthesis (YAS-8). Opus merges findings into the profile, then writes the match and drafts.
+SYNTH_MODEL = "claude-opus-5-5"
+SYNTH_EFFORT = "high"  # Opus 5.5 defaults to medium; quality matters most in this step
+SYNTH_MAX_TOKENS = 32_000  # per call, includes thinking
+SYNTH_TYPICAL_OUTPUT_TOKENS = 8_000  # per call, for the "about" figure
+
+# Drafts: the owner's decisions of 2026-11-15. Ask before changing them.
+DRAFT_CHANNEL = "email"
+DRAFT_MAX_WORDS = 150  # body only, not the subject line
+DRAFT_STRATEGIES = [
+    ("Shared belief", "Open with a value you both hold, shown by something they said, and tie it to "
+                      "something true about the writer."),
+    ("Proof of work", "Open with something the writer made or did that maps directly to what they look for."),
+    ("Direct and brief", "A short, plain ask that respects their time: who the writer is, why this person, "
+                         "and what they want. The shortest of the three."),
+]

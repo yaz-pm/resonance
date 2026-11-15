@@ -1,0 +1,17 @@
+<goal>
+$goal
+</goal>
+
+<writer_description>
+$about_me
+</writer_description>
+
+<profile>
+$profile
+</profile>
+
+<draft_settings>
+Channel: $channel. Each draft has a subject line and a body of at most $max_words words.
+Strategies, in this order:
+$strategies
+</draft_settings>

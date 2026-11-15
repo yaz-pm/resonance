@@ -79,3 +79,51 @@ class Finding(BaseModel):
     chunk: int
     status: CheckStatus
     problems: list[str] = Field(default_factory=list)  # why citations were dropped, or why it failed
+
+
+# --- synthesis (YAS-8) ----------------------------------------------------------------------
+
+class ProfilePoint(BaseModel):
+    text: str  # one specific statement about the person, without inline IDs
+    source_ids: list[str]  # IDs from the checked findings that back it
+
+
+class Profile(BaseModel):
+    """What Opus writes from the checked findings."""
+
+    values: list[ProfilePoint]
+    hiring_signals: list[ProfilePoint]
+    pet_peeves: list[ProfilePoint]
+    recurring_stories: list[ProfilePoint]
+    writing_style: list[ProfilePoint]
+
+
+class Overlap(BaseModel):
+    their_side: str  # what they care about
+    your_side: str  # the true thing about the reader that meets it
+    source_ids: list[str]  # backs their side
+
+
+class Gap(BaseModel):
+    gap: str
+    how_to_handle: str
+
+
+class LeadAngle(BaseModel):
+    angle: str
+    source_ids: list[str]
+
+
+class Draft(BaseModel):
+    strategy: str
+    subject: str
+    body: str
+
+
+class MatchResult(BaseModel):
+    """What Opus writes from the profile, the reader's about-me and the goal."""
+
+    overlaps: list[Overlap]
+    gap: Gap
+    lead_angle: LeadAngle
+    drafts: list[Draft]

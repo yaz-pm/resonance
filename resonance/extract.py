@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 from string import Template
-from typing import Callable, Protocol
+from typing import Any, Callable, Protocol
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from . import config, pricing
 from .checker import check_findings
@@ -27,15 +27,16 @@ def load_prompt(name: str) -> str:
 
 # --- the model ------------------------------------------------------------------------------
 
-# Anthropic's recommended refusal handling for Sonnet 5.5: on a "cyber" or "frontier_llm"
-# decline the API re-runs the same request on Claude Sonnet 5 inside the same call. Other
-# decline categories aren't retried and come back as a refusal. Approved by the owner 2026-11-15.
+# Anthropic's recommended refusal handling: on a decline the API re-runs the same request on a
+# fallback model it picks for that decline category (for Sonnet 5.5, "cyber" and "frontier_llm"
+# declines go to Claude Sonnet 5). Declines it doesn't cover come back as a refusal. Approved by
+# the owner on 2026-11-15 for both Sonnet extraction and Opus synthesis.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
 @dataclass
 class ModelReply:
-    result: ExtractionResult | None
+    result: Any  # an instance of the requested output type, or None
     input_tokens: int = 0
     output_tokens: int = 0
     stop_reason: str | None = None
@@ -63,25 +64,27 @@ def _usage_by_model(msg, requested_model: str) -> dict[str, list[int]]:
 
 
 class LLM(Protocol):
-    def extract(self, *, model: str, system: str, user: str, max_tokens: int, effort: str) -> ModelReply: ...
+    def call(self, *, model: str, system: str, user: str, max_tokens: int, effort: str,
+             output_type: type[BaseModel]) -> ModelReply: ...
 
 
 class AnthropicLLM:
-    """Calls Claude with structured output validated against ExtractionResult."""
+    """Calls Claude with structured output validated against a Pydantic model."""
 
     def __init__(self, client=None):
         import anthropic  # imported here so tests never need it
         self._anthropic = anthropic
         self.client = client or anthropic.Anthropic()
 
-    def extract(self, *, model: str, system: str, user: str, max_tokens: int, effort: str) -> ModelReply:
+    def call(self, *, model: str, system: str, user: str, max_tokens: int, effort: str,
+             output_type: type[BaseModel]) -> ModelReply:
         a = self._anthropic
         try:
             # Streaming because max_tokens is large; get_final_message() waits for the whole reply.
             with self.client.beta.messages.stream(
                 model=model, max_tokens=max_tokens, system=system,
                 messages=[{"role": "user", "content": user}],
-                output_format=ExtractionResult, output_config={"effort": effort},
+                output_format=output_type, output_config={"effort": effort},
                 betas=[FALLBACK_BETA], fallbacks="default",
             ) as stream:
                 msg = stream.get_final_message()
@@ -94,7 +97,7 @@ class AnthropicLLM:
         except a.APIConnectionError:
             return ModelReply(None, error="network error")
         except (ValidationError, ValueError) as e:
-            return ModelReply(None, error=f"reply wasn't valid findings JSON ({type(e).__name__})")
+            return ModelReply(None, error=f"reply wasn't valid {output_type.__name__} JSON ({type(e).__name__})")
 
         usage = _usage_by_model(msg, model)
         reply = ModelReply(None, sum(i for i, _ in usage.values()), sum(o for _, o in usage.values()),
@@ -105,13 +108,13 @@ class AnthropicLLM:
         if msg.stop_reason == "refusal":
             category = getattr(getattr(msg, "stop_details", None), "category", None)
             tried = " and its fallback" if reply.fell_back else ""
-            reply.error = f"the model{tried} declined this chunk (category: {category})"
+            reply.error = f"the model{tried} declined (category: {category})"
         elif msg.stop_reason == "max_tokens":
             reply.error = f"reply hit the {max_tokens}-token limit before finishing"
         else:
             reply.result = getattr(msg, "parsed_output", None)
             if reply.result is None:
-                reply.error = "reply had no parsed findings"
+                reply.error = f"reply had no parsed {output_type.__name__}"
         return reply
 
 
@@ -178,9 +181,10 @@ class ChunkResult:
 
 def extract_chunk(llm: LLM, chunk: Chunk, chunk_count: int, goal: str | None,
                   sources: dict[str, Source], model: str = config.EXTRACT_MODEL) -> ChunkResult:
-    reply = llm.extract(model=model, system=load_prompt("extract_system.txt"),
-                        user=build_user_prompt(chunk, chunk_count, goal),
-                        max_tokens=config.EXTRACT_MAX_TOKENS, effort=config.EXTRACT_EFFORT)
+    reply = llm.call(model=model, system=load_prompt("extract_system.txt"),
+                     user=build_user_prompt(chunk, chunk_count, goal),
+                     max_tokens=config.EXTRACT_MAX_TOKENS, effort=config.EXTRACT_EFFORT,
+                     output_type=ExtractionResult)
     result = ChunkResult(chunk, input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
                          error=reply.error, cost=reply.cost(model), served_by=reply.served_by,
                          fell_back=reply.fell_back)
