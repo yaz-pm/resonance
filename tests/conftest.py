@@ -41,6 +41,10 @@ class FakeSocialFetch:
         self.tweets = [tweet(i) for i in range(1, 51)]
         self.requests: list[httpx.Request] = []
         self.fail: dict[str, int] = {}  # route prefix -> HTTP status to return
+        self.li_page_size = 100
+        self.li_fail_on_page: int | None = None  # 1-based LinkedIn posts page that returns 404
+        self.li_repeat_first_page = False  # every cursor returns page 1 again
+        self._li_pages = 0
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -52,11 +56,15 @@ class FakeSocialFetch:
             return self._ok({"lookupStatus": "found",
                              "profile": {"entityId": FOUNDER_ID, "displayName": "Example Founder"}}, 3)
         if path.startswith("/v2/linkedin/people/") and path.endswith("/posts"):
-            start = int(request.url.params.get("cursor") or 0)
-            items = self.linkedin[start:start + 100]
-            more = start + 100 < len(self.linkedin)
+            self._li_pages += 1
+            if self._li_pages == self.li_fail_on_page:
+                return httpx.Response(404, json={"error": "fail"})
+            size = self.li_page_size
+            start = 0 if self.li_repeat_first_page else int(request.url.params.get("cursor") or 0)
+            items = self.linkedin[start:start + size]
+            more = self.li_repeat_first_page or start + size < len(self.linkedin)
             return self._ok({"lookupStatus": "found", "activities": items,
-                             "page": {"kind": "cursor", "nextCursor": str(start + 100) if more else None,
+                             "page": {"kind": "cursor", "nextCursor": str(start + size) if more else None,
                                       "hasMore": more}}, 3)
         if path.startswith("/v1/twitter/profiles/") and path.endswith("/tweets"):
             start = int(request.url.params.get("cursor") or 0)
@@ -64,7 +72,7 @@ class FakeSocialFetch:
             items = self.tweets[start:start + limit]
             more = start + limit < len(self.tweets)
             return self._ok({"lookupStatus": "found", "tweets": items,
-                             "page": {"nextCursor": str(start + limit) if more else None, "hasMore": more}}, 2)
+                             "page": {"nextCursor": str(start + limit) if more else None, "hasMore": more}}, 1)
         return httpx.Response(404, json={"error": "unknown route"})
 
     @staticmethod

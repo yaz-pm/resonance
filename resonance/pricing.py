@@ -4,14 +4,17 @@ Sources and the date checked are in plans/research_notes.md. Social Fetch says t
 meta.creditsCharged on each response; these numbers are only used for estimates.
 """
 
-LAST_CHECKED = "2026-11-14"
+LAST_CHECKED = "2026-11-15"
 
 # Social Fetch credits per call.
 SF_LINKEDIN_RESOLVE = 3  # GET /v2/linkedin/profiles (confirmed by test call)
 SF_LINKEDIN_POSTS_PAGE = 3  # GET /v2/linkedin/people/{entityId}/posts (confirmed)
-SF_LINKEDIN_POSTS_PER_PAGE = 100  # confirmed by test call
-SF_X_TWEETS_PAGE = 2  # GET /v1/twitter/profiles/{handle}/tweets (docs say 1 or 2; budget 2)
-SF_X_TWEETS_PER_PAGE = 100  # documented max `limit`
+# 100 on the first page in the test call. The 2026-11-15 live run needed 8 pages without
+# reaching 200, so later pages hold fewer. Unconfirmed until fetch_log.jsonl records `items`.
+SF_LINKEDIN_POSTS_PER_PAGE = 100
+SF_X_TWEETS_PAGE = 1  # GET /v1/twitter/profiles/{handle}/tweets (live run 2026-11-15: 1 per page)
+# Live run 2026-11-15: `limit=100` was sent but pages held about 15 tweets (135 over 9 pages).
+SF_X_TWEETS_PER_PAGE = 15
 
 # Dollars per Social Fetch credit, used to show a rough dollar figure.
 SF_DOLLARS_PER_CREDIT = 14 / 1000  # Starter pack, the most expensive rate

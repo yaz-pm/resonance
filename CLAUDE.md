@@ -14,7 +14,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 | Issue | Status |
 |---|---|
 | YAS-5 Research Social Fetch API and model pricing | Done |
-| YAS-6 Fetch and cache a person's posts | Code merged (PR #3). **Still to do:** a live run with the real key, to confirm the X field names (`data.tweets`, `id`, `createdAt`, `text`, `isRetweet`, `isQuote`). Then close the issue. |
+| YAS-6 Fetch and cache a person's posts | Live run done (PR #5: spend guard, X and LinkedIn fields confirmed). Close once PR #5 is merged. |
 | YAS-7 Chunked extraction with citation checker | Next |
 | YAS-8 Generate the profile, match and drafts report | Blocked by YAS-7. Ask the owner about draft strategies and length first. |
 | YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
