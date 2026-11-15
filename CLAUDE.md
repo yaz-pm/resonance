@@ -5,20 +5,20 @@ Resonance is a personal Python CLI. It builds a cited profile of one person from
 **Read first:**
 - [plans/project_spec.md](plans/project_spec.md): what to build and how it's verified.
 - [plans/research_notes.md](plans/research_notes.md): Social Fetch routes, fields, credit costs, model prices, and the test call results.
+- [plans/feature_spec_v2.md](plans/feature_spec_v2.md): V2, the redraft command and the persona critic.
 
 The brainstorm is in `plans/brainstorm_resonance.md`.
 
 ## Where things stand (update this section when an issue moves)
-Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, milestone **MVP**.
+Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The **MVP** milestone is done (YAS-5 to YAS-9, PRs #1–#8). The **V2** milestone is next.
 
 | Issue | Status |
 |---|---|
-| YAS-5 Research Social Fetch API and model pricing | Done |
-| YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
-| YAS-7 Chunked extraction with citation checker | Done (PR #6 merged) |
-| YAS-8 Generate the profile, match and drafts report | Done (PR #7 merged) |
-| YAS-9 Verify v1 against the example-founder benchmark | Next. The benchmark is saved locally (gitignored). |
-| YAS-10 Persona critic (V2) | Later |
+| YAS-11 Test an Extruct-style critic on a example-founder draft | Next. Go/no-go for the critic; needs the owner's judgement. |
+| YAS-12 Redraft from a saved profile | Next. Can run in parallel with YAS-11. |
+| YAS-10 Persona critic (V2) | Blocked by YAS-11 and YAS-12. |
+| YAS-13 Critic rewrite loop | Blocked by YAS-10. |
+| YAS-14 Critique your own draft | Blocked by YAS-10. |
 
 The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
 
