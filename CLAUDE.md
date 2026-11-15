@@ -15,7 +15,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 |---|---|
 | YAS-5 Research Social Fetch API and model pricing | Done |
 | YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
-| YAS-7 Chunked extraction with citation checker | PR #6 open; live run on example-founder done ($0.26, 91/91 passed). Waiting on the owner's OK for one quote per cited post (43 findings had unverified extra IDs). |
+| YAS-7 Chunked extraction with citation checker | PR #6 open. One quote per cited post is built (owner approved 2026-11-15). Next: re-run example-founder live once the owner has read the current findings (a re-run replaces them). |
 | YAS-8 Generate the profile, match and drafts report | Blocked by YAS-7. Ask the owner about draft strategies and length first. |
 | YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
 | YAS-10 Persona critic (V2) | Later |
@@ -37,7 +37,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
 - `resonance/chunking.py`: splits sources into token-sized chunks of whole posts, oldest first.
 - `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
-- `resonance/checker.py`: the citation checker. A finding passes only if every cited ID exists and was in its chunk, and the quote is in a cited source.
+- `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. It passes only if every citation's ID exists, was in its chunk, and its quote is in that source's own text.
 - `resonance/prompts/`: prompt text files. Keep them domain-neutral.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.

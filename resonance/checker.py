@@ -1,10 +1,11 @@
 """Citation checker: a finding passes only if its citations hold up against the saved sources.
 
-Rules for one finding:
-  - it cites at least one source ID;
-  - every cited ID exists in the person's sources;
-  - every cited ID was in the chunk the model read (an ID from outside it is a guess);
-  - the quote is not empty and appears in at least one cited source's text.
+A finding has one or more citations, each a source ID plus a quote from that source.
+It passes only if it has at least one citation and every citation holds up:
+  - the ID exists in the person's sources;
+  - the ID was in the chunk the model read (an ID from outside it is a guess);
+  - the quote is not empty and appears in that source's own text.
+One bad citation fails the whole finding, because the claim may rest on it.
 
 Matching ignores differences that aren't about wording: Unicode forms, curly versus straight
 quotes, dash styles and runs of whitespace. It is case-sensitive, and an ellipsis in a quote
@@ -16,7 +17,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from .models import ExtractedFinding, Finding, Source
+from .models import CheckedCitation, Citation, ExtractedFinding, Finding, Source
 
 _TRANSLATE = str.maketrans({
     "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
@@ -40,29 +41,30 @@ def _clean_quote(quote: str) -> str:
     return q
 
 
+def check_citation(c: Citation, sources: dict[str, Source], chunk_ids: set[str]) -> CheckedCitation:
+    quote = _clean_quote(c.quote)
+    if c.source_id not in sources:
+        problem = f"{c.source_id}: no such source"
+    elif c.source_id not in chunk_ids:
+        problem = f"{c.source_id}: not in the chunk the model read"
+    elif not quote:
+        problem = f"{c.source_id}: empty quote"
+    elif quote not in normalize(sources[c.source_id].text):
+        problem = f"{c.source_id}: quote not found in this source"
+    else:
+        problem = None
+    return CheckedCitation(source_id=c.source_id, quote=c.quote, ok=problem is None, problem=problem)
+
+
 def check_finding(f: ExtractedFinding, chunk: int, sources: dict[str, Source],
                   chunk_ids: set[str]) -> Finding:
-    problems: list[str] = []
-    found_in: list[str] = []
-    quote = _clean_quote(f.quote)
-    if not f.source_ids:
+    checked = [check_citation(c, sources, chunk_ids) for c in f.citations]
+    problems = [c.problem for c in checked if c.problem]
+    if not checked:
         problems.append("no source cited")
-    if not quote:
-        problems.append("empty quote")
-    readable: list[str] = []
-    for sid in f.source_ids:
-        if sid not in sources:
-            problems.append(f"{sid}: no such source")
-        elif sid not in chunk_ids:
-            problems.append(f"{sid}: not in the chunk the model read")
-        else:
-            readable.append(sid)
-    if quote:
-        found_in = [sid for sid in readable if quote in normalize(sources[sid].text)]
-        if readable and not found_in:
-            problems.append(f"quote not found in {', '.join(readable)}")
-    return Finding(**f.model_dump(), chunk=chunk, status="failed" if problems else "passed",
-                   problems=problems, quote_found_in=found_in)
+    return Finding(category=f.category, claim=f.claim, source_ids=[c.source_id for c in f.citations],
+                   citations=checked, chunk=chunk, status="failed" if problems else "passed",
+                   problems=problems)
 
 
 def check_findings(findings: list[ExtractedFinding], chunk: int, sources: dict[str, Source],

@@ -4,13 +4,15 @@ Each finding has one category:
 - value: something the person cares about or believes, shown by what they say or praise.
 - hiring_signal: what they look for in the people they hire, work with or back: skills, traits, proof, red flags.
 - pet_peeve: something they dislike, criticize or push back on.
-- recurring_story: a story, example, phrase or theme they come back to. Cite every source where it appears.
+- recurring_story: a story, example, phrase or theme they come back to. Cite each source where it appears, with a quote from each.
 - writing_style: how they write: tone, length, structure, words or habits that stand out.
 
 Rules for every finding:
 - claim: one specific sentence about the person. Prefer the concrete detail over the generic one. "Values hard work" is too vague; say what kind, in what context.
-- source_ids: the id attribute of each source the claim rests on, exactly as written (for example "P12" or "S3"). Only cite sources in this batch.
-- quote: a short passage copied character for character from one of the cited sources, long enough to support the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words. If no single passage supports the claim, leave the finding out.
+- citations: one entry for each source the claim rests on. Each entry has:
+  - source_id: the source's id attribute, exactly as written (for example "P12" or "S3"). Only cite sources in this batch.
+  - quote: a short passage copied character for character from that same source, which shows why it supports the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words.
+- Every citation is checked against its own source. A finding with any citation that doesn't hold up is thrown out whole, so only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
 - Sources marked as reposts are someone else's words. A claim based on one must say the person shared or amplified it, not that they said it.
 - Only claim what the sources show. No guesses about the person's private life, and no findings about anyone else.
 

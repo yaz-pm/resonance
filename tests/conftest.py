@@ -10,7 +10,7 @@ import pytest
 
 from resonance import cli
 from resonance.extract import ModelReply
-from resonance.models import ExtractedFinding, ExtractionResult
+from resonance.models import Citation, ExtractedFinding, ExtractionResult
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
 
@@ -102,8 +102,9 @@ class FakeLLM:
         number = int(re.search(r"This is batch (\d+) of", user).group(1))
         if number in self.fail_chunks:
             return ModelReply(None, 1000, 0, "refusal", "the model declined this chunk (category: None)")
-        findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}", source_ids=[sid],
-                                     quote=text.strip()[:60]) for sid, text in SOURCE_RE.findall(user)]
+        findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}",
+                                     citations=[Citation(source_id=sid, quote=text.strip()[:60])])
+                    for sid, text in SOURCE_RE.findall(user)]
         reply = ModelReply(ExtractionResult(findings=findings + self.extra),
                            input_tokens=len(user) // 4, output_tokens=200 * len(findings), stop_reason="end_turn",
                            served_by=model)

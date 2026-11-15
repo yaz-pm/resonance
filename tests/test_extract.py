@@ -14,7 +14,7 @@ from resonance.checker import check_finding, passed
 from resonance.chunking import chunk_sources, estimate_tokens, format_source
 from resonance.cli import app
 from resonance.extract import build_user_prompt, estimate, load_prompt
-from resonance.models import ExtractedFinding, ExtractionResult, Source
+from resonance.models import Citation, ExtractedFinding, ExtractionResult, Source
 from tests.conftest import li_activity
 
 runner = CliRunner()
@@ -26,8 +26,10 @@ def src(n: int, text: str | None = None, **kw) -> Source:
                   published_at=f"2026-01-{(n % 28) + 1:02d}T00:00:00+00:00", **kw)
 
 
-def finding(ids, quote, category="value") -> ExtractedFinding:
-    return ExtractedFinding(category=category, claim="A claim.", source_ids=ids, quote=quote)
+def finding(*cites, category="value") -> ExtractedFinding:
+    """finding(("P1", "a quote"), ("P2", "another")): one citation per pair."""
+    return ExtractedFinding(category=category, claim="A claim.",
+                            citations=[Citation(source_id=s, quote=q) for s, q in cites])
 
 
 SOURCES = {s.id: s for s in [
@@ -40,40 +42,54 @@ CHUNK = {"P1", "P2"}
 # --- checker -----------------------------------------------------------------------------
 
 def test_checker_flags_nonexistent_id_and_missing_quote():
-    bad_id = check_finding(finding(["P99"], "We hire for curiosity."), 1, SOURCES, CHUNK)
-    bad_quote = check_finding(finding(["P1"], "We only hire from top schools."), 1, SOURCES, CHUNK)
+    bad_id = check_finding(finding(("P99", "We hire for curiosity.")), 1, SOURCES, CHUNK)
+    bad_quote = check_finding(finding(("P1", "We only hire from top schools.")), 1, SOURCES, CHUNK)
     assert bad_id.status == "failed" and "P99: no such source" in bad_id.problems
-    assert bad_quote.status == "failed" and any("quote not found" in p for p in bad_quote.problems)
+    assert bad_quote.status == "failed" and "P1: quote not found in this source" in bad_quote.problems
     assert passed([bad_id, bad_quote]) == []
 
 
 def test_checker_passes_correct_id_and_quote():
-    good = check_finding(finding(["P1"], "We hire for curiosity."), 1, SOURCES, CHUNK)
-    assert good.status == "passed" and good.problems == [] and good.quote_found_in == ["P1"]
+    good = check_finding(finding(("P1", "We hire for curiosity.")), 1, SOURCES, CHUNK)
+    assert good.status == "passed" and good.problems == [] and good.source_ids == ["P1"]
+    assert all(c.ok for c in good.citations)
     assert passed([good]) == [good]
+
+
+def test_every_citation_needs_its_own_quote_from_its_own_source():
+    # the gap the live run found: a second ID whose post doesn't contain the quote
+    borrowed = check_finding(finding(("P1", "We hire for curiosity."), ("P2", "We hire for curiosity.")),
+                             1, SOURCES, CHUNK)
+    assert borrowed.status == "failed"
+    assert [c.ok for c in borrowed.citations] == [True, False]
+    assert borrowed.problems == ["P2: quote not found in this source"]
+    both = check_finding(finding(("P1", "We hire for curiosity."), ("P2", "Slow meetings are the worst.")),
+                         1, SOURCES, CHUNK)
+    assert both.status == "passed" and both.source_ids == ["P1", "P2"]
 
 
 def test_checker_ignores_typography_and_whitespace_only():
     # straight apostrophe vs the post's curly one, and collapsed whitespace
-    assert check_finding(finding(["P1"], "what you've shipped"), 1, SOURCES, CHUNK).status == "passed"
-    assert check_finding(finding(["P2"], "Slow meetings are the worst."), 1, SOURCES, CHUNK).status == "passed"
-    assert check_finding(finding(["P1"], '"We hire for curiosity."'), 1, SOURCES, CHUNK).status == "passed"
+    assert check_finding(finding(("P1", "what you've shipped")), 1, SOURCES, CHUNK).status == "passed"
+    assert check_finding(finding(("P2", "Slow meetings are the worst.")), 1, SOURCES, CHUNK).status == "passed"
+    assert check_finding(finding(("P1", '"We hire for curiosity."')), 1, SOURCES, CHUNK).status == "passed"
 
 
 def test_checker_rejects_changed_wording():
     for quote in ["we hire for curiosity.", "We hire for ... shipped.", "We hire for curiosity!", "  "]:
-        assert check_finding(finding(["P1"], quote), 1, SOURCES, CHUNK).status == "failed", quote
+        assert check_finding(finding(("P1", quote)), 1, SOURCES, CHUNK).status == "failed", quote
 
 
-def test_checker_rejects_ids_outside_the_chunk_and_missing_ids():
-    outside = check_finding(finding(["P2"], "Slow"), 1, SOURCES, {"P1"})
+def test_checker_rejects_ids_outside_the_chunk_and_missing_citations():
+    outside = check_finding(finding(("P2", "Slow")), 1, SOURCES, {"P1"})
     assert outside.status == "failed" and "P2: not in the chunk the model read" in outside.problems
-    assert check_finding(finding([], "We hire"), 1, SOURCES, CHUNK).status == "failed"
+    none = check_finding(finding(), 1, SOURCES, CHUNK)
+    assert none.status == "failed" and none.problems == ["no source cited"]
 
 
 def test_checker_one_bad_id_fails_the_whole_finding():
-    f = check_finding(finding(["P1", "P99"], "We hire for curiosity."), 1, SOURCES, CHUNK)
-    assert f.status == "failed" and f.quote_found_in == ["P1"]
+    f = check_finding(finding(("P1", "We hire for curiosity."), ("P99", "anything")), 1, SOURCES, CHUNK)
+    assert f.status == "failed" and "P99: no such source" in f.problems
 
 
 # --- chunking ----------------------------------------------------------------------------
@@ -175,16 +191,17 @@ def test_large_profile_every_chunk_processed_and_oldest_newest_cited(fake_api, t
 
 
 def test_findings_saved_with_required_fields_and_bad_ones_flagged(fake_api, tmp_path):
-    fake_api.llm.extra = [finding(["P9999"], "LinkedIn post number 1"),
-                          finding(["P1"], "This sentence is not in any post")]
+    fake_api.llm.extra = [finding(("P9999", "LinkedIn post number 1")),
+                          finding(("P1", "This sentence is not in any post"))]
     result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
     assert result.exit_code == 0, result.output
     data = json.loads((findings_dir(tmp_path) / "chunk_01.json").read_text())
     for fd in data["findings"]:
-        assert {"category", "claim", "source_ids", "quote", "status", "chunk"} <= fd.keys()
-    statuses = {(tuple(fd["source_ids"]), fd["quote"]): fd["status"] for fd in data["findings"]}
-    assert statuses[(("P9999",), "LinkedIn post number 1")] == "failed"
-    assert statuses[(("P1",), "This sentence is not in any post")] == "failed"
+        assert {"category", "claim", "source_ids", "citations", "status", "chunk"} <= fd.keys()
+        assert all({"source_id", "quote", "ok"} <= c.keys() for c in fd["citations"])
+    statuses = {(c["source_id"], c["quote"]): fd["status"] for fd in data["findings"] for c in fd["citations"]}
+    assert statuses[("P9999", "LinkedIn post number 1")] == "failed"
+    assert statuses[("P1", "This sentence is not in any post")] == "failed"
     assert data["passed"] == 150 and data["failed"] == 2
     assert "150 findings passed, 2 failed" in result.output
     assert "1 failed: cited ID doesn't exist" in result.output

@@ -249,7 +249,7 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
 
     by_id = {s.id: s for s in sources}
     dated = sorted((s.published_at[:10], s.id) for s in sources if s.published_at and s.text.strip())
-    cited = sorted({(by_id[i].published_at[:10], i) for f in passed for i in f.quote_found_in
+    cited = sorted({(by_id[i].published_at[:10], i) for f in passed for i in f.source_ids
                     if by_id[i].published_at})
     if dated and cited:
         typer.echo(f"Coverage: passed findings cite posts from {cited[0][0]} ({cited[0][1]}) to "

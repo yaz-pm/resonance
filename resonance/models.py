@@ -39,13 +39,20 @@ Category = Literal["value", "hiring_signal", "pet_peeve", "recurring_story", "wr
 CheckStatus = Literal["passed", "failed"]
 
 
+class Citation(BaseModel):
+    """One cited source and a passage copied exactly from that source."""
+
+    source_id: str
+    quote: str
+
+
 class ExtractedFinding(BaseModel):
-    """One finding as the model returns it, before checking."""
+    """One finding as the model returns it, before checking. Every cited source carries its
+    own quote, so each citation can be checked against that source's text."""
 
     category: Category
     claim: str
-    source_ids: list[str]
-    quote: str
+    citations: list[Citation]
 
 
 class ExtractionResult(BaseModel):
@@ -54,10 +61,19 @@ class ExtractionResult(BaseModel):
     findings: list[ExtractedFinding]
 
 
-class Finding(ExtractedFinding):
-    """A checked finding, saved to findings/chunk_NN.json. Only `passed` findings go to later steps."""
+class CheckedCitation(Citation):
+    ok: bool
+    problem: str | None = None
 
+
+class Finding(BaseModel):
+    """A checked finding, saved to findings/chunk_NN.json. Only `passed` findings go to later
+    steps, and a finding passes only if every one of its citations checks out."""
+
+    category: Category
+    claim: str
+    source_ids: list[str]  # the cited IDs in order, for quick reading and for later steps
+    citations: list[CheckedCitation]
     chunk: int
     status: CheckStatus
     problems: list[str] = Field(default_factory=list)
-    quote_found_in: list[str] = Field(default_factory=list)  # cited IDs whose text contains the quote
