@@ -12,7 +12,7 @@ Rules for every finding:
 - citations: one entry for each source the claim rests on. Each entry has:
   - source_id: the source's id attribute, exactly as written (for example "P12" or "S3"). Only cite sources in this batch.
   - quote: a short passage copied character for character from that same source, which shows why it supports the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words.
-- Every citation is checked against its own source. A finding with any citation that doesn't hold up is thrown out whole, so only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
+- Every citation is checked against its own source, and a citation whose quote isn't in that source is thrown out. Only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
 - Sources marked as reposts are someone else's words. A claim based on one must say the person shared or amplified it, not that they said it.
 - Only claim what the sources show. No guesses about the person's private life, and no findings about anyone else.
 

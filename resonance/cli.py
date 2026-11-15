@@ -240,12 +240,19 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
     fallbacks = [r.chunk.number for r in results if r.fell_back]
 
     reasons: dict[str, int] = {}
-    for f in failed:
-        for kind in {_problem_kind(p) for p in f.problems}:
+    for f in passed + failed:
+        for p in f.problems:
+            kind = _problem_kind(p)
             reasons[kind] = reasons.get(kind, 0) + 1
-    typer.echo(f"\nCitation check: {len(passed)} findings passed, {len(failed)} failed and set aside.")
+    dropped = sum(len(f.dropped_citations) for f in passed + failed)
+    trimmed = [f for f in passed if f.dropped_citations]
+    typer.echo(f"\nCitation check: {len(passed)} findings passed, {len(failed)} failed and set aside "
+               f"(no citation held up).")
+    if dropped:
+        typer.echo(f"  {dropped} citations dropped; {len(trimmed)} passed findings kept only the citations "
+                   "that held up.")
     for kind, n in sorted(reasons.items(), key=lambda kv: -kv[1]):
-        typer.echo(f"  {n} failed: {kind}")
+        typer.echo(f"  {n} dropped: {kind}")
 
     by_id = {s.id: s for s in sources}
     dated = sorted((s.published_at[:10], s.id) for s in sources if s.published_at and s.text.strip())
@@ -269,7 +276,8 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
         "chunks": len(results), "chunk_errors": {r.chunk.number: r.error for r in errors},
         "input_tokens": in_tok, "output_tokens": out_tok, "cost_usd": round(cost, 4),
         "fallback_chunks": fallbacks,
-        "seconds": round(seconds, 1), "passed": len(passed), "failed": len(failed), "failure_reasons": reasons,
+        "seconds": round(seconds, 1), "passed": len(passed), "failed": len(failed), "dropped_citations": dropped,
+        "findings_with_dropped_citations": len(trimmed), "drop_reasons": reasons,
         "prices_checked": pricing.LAST_CHECKED,
     }, indent=2))
 

@@ -68,12 +68,14 @@ class CheckedCitation(Citation):
 
 class Finding(BaseModel):
     """A checked finding, saved to findings/chunk_NN.json. Only `passed` findings go to later
-    steps, and a finding passes only if every one of its citations checks out."""
+    steps. A finding passes if at least one citation checked out; citations that didn't are
+    moved to `dropped_citations` and never used."""
 
     category: Category
     claim: str
-    source_ids: list[str]  # the cited IDs in order, for quick reading and for later steps
-    citations: list[CheckedCitation]
+    source_ids: list[str]  # IDs of the citations that checked out, the only ones later steps may cite
+    citations: list[CheckedCitation]  # the citations that checked out
+    dropped_citations: list[CheckedCitation] = Field(default_factory=list)  # each with its problem
     chunk: int
     status: CheckStatus
-    problems: list[str] = Field(default_factory=list)
+    problems: list[str] = Field(default_factory=list)  # why citations were dropped, or why it failed

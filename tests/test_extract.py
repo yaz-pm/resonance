@@ -56,16 +56,23 @@ def test_checker_passes_correct_id_and_quote():
     assert passed([good]) == [good]
 
 
-def test_every_citation_needs_its_own_quote_from_its_own_source():
+def test_a_bad_citation_is_dropped_and_the_finding_keeps_the_good_ones():
     # the gap the live run found: a second ID whose post doesn't contain the quote
-    borrowed = check_finding(finding(("P1", "We hire for curiosity."), ("P2", "We hire for curiosity.")),
-                             1, SOURCES, CHUNK)
-    assert borrowed.status == "failed"
-    assert [c.ok for c in borrowed.citations] == [True, False]
-    assert borrowed.problems == ["P2: quote not found in this source"]
+    f = check_finding(finding(("P1", "We hire for curiosity."), ("P2", "We hire for curiosity.")),
+                      1, SOURCES, CHUNK)
+    assert f.status == "passed"
+    assert f.source_ids == ["P1"] and [c.source_id for c in f.citations] == ["P1"]
+    assert [c.source_id for c in f.dropped_citations] == ["P2"] and not f.dropped_citations[0].ok
+    assert f.problems == ["P2: quote not found in this source"]
     both = check_finding(finding(("P1", "We hire for curiosity."), ("P2", "Slow meetings are the worst.")),
                          1, SOURCES, CHUNK)
-    assert both.status == "passed" and both.source_ids == ["P1", "P2"]
+    assert both.status == "passed" and both.source_ids == ["P1", "P2"] and both.dropped_citations == []
+
+
+def test_finding_fails_only_when_no_citation_holds_up():
+    f = check_finding(finding(("P99", "x"), ("P1", "Not in the post.")), 1, SOURCES, CHUNK)
+    assert f.status == "failed" and f.source_ids == [] and len(f.dropped_citations) == 2
+    assert passed([f]) == []
 
 
 def test_checker_ignores_typography_and_whitespace_only():
@@ -87,9 +94,10 @@ def test_checker_rejects_ids_outside_the_chunk_and_missing_citations():
     assert none.status == "failed" and none.problems == ["no source cited"]
 
 
-def test_checker_one_bad_id_fails_the_whole_finding():
+def test_nonexistent_id_never_reaches_later_steps():
     f = check_finding(finding(("P1", "We hire for curiosity."), ("P99", "anything")), 1, SOURCES, CHUNK)
-    assert f.status == "failed" and "P99: no such source" in f.problems
+    assert f.status == "passed" and "P99" not in f.source_ids
+    assert "P99: no such source" in f.problems
 
 
 # --- chunking ----------------------------------------------------------------------------
@@ -199,13 +207,14 @@ def test_findings_saved_with_required_fields_and_bad_ones_flagged(fake_api, tmp_
     for fd in data["findings"]:
         assert {"category", "claim", "source_ids", "citations", "status", "chunk"} <= fd.keys()
         assert all({"source_id", "quote", "ok"} <= c.keys() for c in fd["citations"])
-    statuses = {(c["source_id"], c["quote"]): fd["status"] for fd in data["findings"] for c in fd["citations"]}
+    statuses = {(c["source_id"], c["quote"]): fd["status"]
+                for fd in data["findings"] for c in fd["citations"] + fd["dropped_citations"]}
     assert statuses[("P9999", "LinkedIn post number 1")] == "failed"
     assert statuses[("P1", "This sentence is not in any post")] == "failed"
     assert data["passed"] == 150 and data["failed"] == 2
     assert "150 findings passed, 2 failed" in result.output
-    assert "1 failed: cited ID doesn't exist" in result.output
-    assert "1 failed: quote not in the cited source" in result.output
+    assert "1 dropped: cited ID doesn't exist" in result.output
+    assert "1 dropped: quote not in the cited source" in result.output
     runs = list((tmp_path / "data/people/example-founder/runs").glob("*/extraction.json"))
     assert len(runs) == 1 and json.loads(runs[0].read_text())["passed"] == 150
 
@@ -321,3 +330,17 @@ def test_fallback_chunk_is_reported_and_saved(fake_api, tmp_path):
     assert "Fallback model used for chunk(s) 2." in result.output
     chunk2 = json.loads((findings_dir(tmp_path) / "chunk_02.json").read_text())
     assert chunk2["fell_back"] is True and chunk2["served_by"] == "claude-sonnet-5" and chunk2["passed"] > 0
+
+
+def test_partly_cited_finding_survives_through_the_cli(fake_api, tmp_path):
+    fake_api.llm.extra = [finding(("P1", "LinkedIn post number 1"), ("P2", "LinkedIn post number 1"))]
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "151 findings passed, 0 failed" in result.output
+    assert "1 citations dropped; 1 passed findings kept only the citations that held up." in result.output
+    data = json.loads((findings_dir(tmp_path) / "chunk_01.json").read_text())
+    trimmed = [fd for fd in data["findings"] if fd["dropped_citations"]]
+    assert len(trimmed) == 1 and trimmed[0]["source_ids"] == ["P1"]
+    assert trimmed[0]["dropped_citations"][0]["problem"] == "P2: quote not found in this source"
+    run = json.loads(next((tmp_path / "data/people/example-founder/runs").glob("*/extraction.json")).read_text())
+    assert run["dropped_citations"] == 1 and run["findings_with_dropped_citations"] == 1

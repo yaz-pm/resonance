@@ -1,11 +1,13 @@
 """Citation checker: a finding passes only if its citations hold up against the saved sources.
 
 A finding has one or more citations, each a source ID plus a quote from that source.
-It passes only if it has at least one citation and every citation holds up:
+A citation holds up when:
   - the ID exists in the person's sources;
   - the ID was in the chunk the model read (an ID from outside it is a guess);
   - the quote is not empty and appears in that source's own text.
-One bad citation fails the whole finding, because the claim may rest on it.
+Citations that don't hold up are dropped: they're kept on file with the reason, but never
+passed on. The finding keeps the citations that held up, and fails only if none did.
+(Owner's choice, 2026-11-15: a copying slip in one quote shouldn't lose an important finding.)
 
 Matching ignores differences that aren't about wording: Unicode forms, curly versus straight
 quotes, dash styles and runs of whitespace. It is case-sensitive, and an ellipsis in a quote
@@ -59,12 +61,14 @@ def check_citation(c: Citation, sources: dict[str, Source], chunk_ids: set[str])
 def check_finding(f: ExtractedFinding, chunk: int, sources: dict[str, Source],
                   chunk_ids: set[str]) -> Finding:
     checked = [check_citation(c, sources, chunk_ids) for c in f.citations]
-    problems = [c.problem for c in checked if c.problem]
+    kept = [c for c in checked if c.ok]
+    dropped = [c for c in checked if not c.ok]
+    problems = [c.problem for c in dropped]
     if not checked:
         problems.append("no source cited")
-    return Finding(category=f.category, claim=f.claim, source_ids=[c.source_id for c in f.citations],
-                   citations=checked, chunk=chunk, status="failed" if problems else "passed",
-                   problems=problems)
+    return Finding(category=f.category, claim=f.claim, source_ids=[c.source_id for c in kept],
+                   citations=kept, dropped_citations=dropped, chunk=chunk,
+                   status="passed" if kept else "failed", problems=problems)
 
 
 def check_findings(findings: list[ExtractedFinding], chunk: int, sources: dict[str, Source],
