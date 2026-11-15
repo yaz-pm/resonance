@@ -55,3 +55,14 @@ DRAFT_STRATEGIES = [
     ("Direct and brief", "A short, plain ask that respects their time: who the writer is, why this person, "
                          "and what they want. The shortest of the three."),
 ]
+
+# Persona critic (YAS-10): the owner approved Opus 5.5 and this design on 2026-11-15
+# (plans/design_persona_critic.md). Ask before changing the flag list or verdict scale.
+CRITIC_MODEL = SYNTH_MODEL
+CRITIC_EFFORT = SYNTH_EFFORT
+CRITIC_MAX_TOKENS = 32_000  # per call, includes thinking; the "at most" figure in the estimate
+CRITIC_TYPICAL_OUTPUT_TOKENS = 4_500  # per call, for the "about" figure (a guess until the first live run)
+CRITIC_MAX_CHANGES = 5
+CRITIC_FLAG_KINDS = ("wrong motivation", "weak bridge", "bad personalization", "CTA mismatch", "tone clash",
+                     "credibility gap", "length", "spam")
+CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery"}

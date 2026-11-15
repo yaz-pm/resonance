@@ -10,8 +10,9 @@ import pytest
 
 from resonance import cli
 from resonance.extract import ModelReply
-from resonance.models import (Citation, Draft, ExtractedFinding, ExtractionResult, Gap, LeadAngle, MatchResult,
-                              Overlap, Profile, ProfilePoint)
+from resonance.models import (Change, Citation, CloseItem, CloseRead, Critique, Draft, ExtractedFinding,
+                              ExtractionResult, Flag, Gap, GutPass, GutRead, LeadAngle, MatchResult, Overlap, Profile,
+                              ProfilePoint, WorldModel, WorldPoint)
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
 
@@ -100,6 +101,7 @@ class FakeLLM:
         self.fail_steps: set[str] = set()  # "profile" and/or "match" come back with an error
         self.profile_extra: list[tuple[str, ProfilePoint]] = []  # (section, point) added to the profile
         self.match_edit = None  # function(MatchResult) -> MatchResult, to inject problems
+        self.critic_edit: dict = {}  # "world_model" / "gut_pass" / "critique" -> function(result) -> result
 
     def call(self, *, model, system, user, max_tokens, effort, output_type):
         self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens,
@@ -144,7 +146,52 @@ def _between(text: str, tag: str) -> str:
     return text.split(f"<{tag}>\n", 1)[1].split(f"\n</{tag}>", 1)[0]
 
 
+CRITIC_STEPS = {WorldModel: "world_model", GutPass: "gut_pass", Critique: "critique"}
+
+
+def _critic_reply(self, *, model, user, output_type):
+    """Canned critic replies built from the profile in the prompt, so every citation is a real profile ID."""
+    step = CRITIC_STEPS[output_type]
+    if step in self.fail_steps:
+        return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")
+    profile = Profile.model_validate_json(_between(user, "profile"))
+    ids = [p.source_ids[0] for name in Profile.model_fields for p in getattr(profile, name)]
+    if output_type is WorldModel:
+        result = WorldModel(
+            daily_reality=[WorldPoint(text="Runs a busy company.", source_ids=ids[:1])],
+            psychology=[WorldPoint(text="Decides on proof.", source_ids=ids[1:2])],
+            inbox_behavior=[WorldPoint(text="Skims stranger emails fast.", source_ids=[], inferred=True)])
+    elif output_type is GutPass:
+        names = re.findall(r'<message strategy="([^"]+)">', user)
+        result = GutPass(reads=[GutRead(strategy=n, subject_reaction=f"Subject of {n} is fine.",
+                                        opening_reaction="The opening is plain.", vibe="human",
+                                        survives="yes" if i == 1 else "maybe", source_ids=ids[i:i + 1])
+                                for i, n in enumerate(names)],
+                         pick=names[1], pick_reason="It shows proof.")
+    else:
+        body = _between(user, "message").split("\n\n", 1)[1]
+        current = " ".join(body.split()[:3])
+        item = lambda t: CloseItem(text=t, source_ids=ids[:1])
+        result = Critique(
+            subject_reaction="I'd open it.", opening_reaction="Plain start.", vibe="human", red_flags=[],
+            survived_gut=True,
+            close_read=CloseRead(motivation_fit=item("Fits."), bridge=item("Thin."), credibility=item("Some proof."),
+                                 ask_worth_it=item("Cheap ask.")),
+            verdict="Maybe", verdict_reason="Close, but the bridge is thin.", likely_action="forward",
+            flags=[Flag(kind="weak bridge", location="paragraph 1", severity="High", issue="No bridge.",
+                        source_ids=ids[:1]),
+                   Flag(kind="length", location="paragraph 2", severity="Low", issue="A bit long.", source_ids=ids[1:2])],
+            changes=[Change(current=current, why="Too generic for me.", rewrite="Something sharper.",
+                            source_ids=ids[:1])])
+    if step in self.critic_edit:
+        result = self.critic_edit[step](result)
+    return ModelReply(result, input_tokens=len(user) // 4, output_tokens=2000, stop_reason="end_turn",
+                      served_by=model)
+
+
 def _synthesize(self, *, model, user, output_type):
+    if output_type in CRITIC_STEPS:
+        return _critic_reply(self, model=model, user=user, output_type=output_type)
     step = "profile" if output_type is Profile else "match"
     if step in self.fail_steps:
         return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")

@@ -128,3 +128,88 @@ class MatchResult(BaseModel):
     gap: Gap
     lead_angle: LeadAngle
     drafts: list[Draft]
+
+
+# --- persona critic (YAS-10) ----------------------------------------------------------------
+
+from . import config as _config  # noqa: E402  (the flag kinds live in config)
+
+FlagKind = Literal[_config.CRITIC_FLAG_KINDS]  # type: ignore[valid-type]
+Vibe = Literal["spam", "bot", "human", "gets_me"]
+
+
+class WorldPoint(BaseModel):
+    text: str
+    source_ids: list[str]  # profile IDs that support it; empty only when inferred
+    inferred: bool = False  # True: "unknown: inferred from role"
+
+
+class WorldModel(BaseModel):
+    """How the person lives, decides and treats their inbox, built once per profile."""
+
+    daily_reality: list[WorldPoint]
+    psychology: list[WorldPoint]
+    inbox_behavior: list[WorldPoint]
+
+
+class GutRead(BaseModel):
+    strategy: str
+    subject_reaction: str
+    opening_reaction: str
+    vibe: Vibe
+    survives: Literal["yes", "maybe", "no"]
+    source_ids: list[str]
+    uncited: bool = False  # set by the checker: no citation held up, text kept and marked
+
+
+class GutPass(BaseModel):
+    """The first two seconds on every draft, and which one gets the full read."""
+
+    reads: list[GutRead]
+    pick: str  # a strategy name
+    pick_reason: str
+
+
+class CloseItem(BaseModel):
+    text: str
+    source_ids: list[str]
+    uncited: bool = False
+
+
+class CloseRead(BaseModel):
+    motivation_fit: CloseItem
+    bridge: CloseItem
+    credibility: CloseItem
+    ask_worth_it: CloseItem
+
+
+class Flag(BaseModel):
+    kind: FlagKind
+    location: str  # "subject" or "paragraph N"
+    severity: Literal["High", "Medium", "Low"]
+    issue: str
+    source_ids: list[str]
+
+
+class Change(BaseModel):
+    current: str  # exact text from the draft
+    why: str
+    rewrite: str
+    needs_confirmation: bool = False  # the rewrite says something the writer's description doesn't support
+    source_ids: list[str]
+
+
+class Critique(BaseModel):
+    """The person's two-pass read of one draft."""
+
+    subject_reaction: str
+    opening_reaction: str
+    vibe: Vibe
+    red_flags: list[str]
+    survived_gut: bool
+    close_read: CloseRead | None = None  # only if it survived the gut pass
+    verdict: Literal["Yes", "Maybe", "No"]
+    verdict_reason: str
+    likely_action: Literal["reply", "forward", "skim_and_forget", "archive", "delete"]
+    flags: list[Flag]
+    changes: list[Change]

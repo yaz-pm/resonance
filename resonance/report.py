@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .checker import ReportCheck
-from .models import Finding, MatchResult, Profile, Source
+from .models import Critique, Finding, GutPass, MatchResult, Profile, Source, WorldModel
 
 SECTION_TITLES = {
     "background": "Background and motivations",
@@ -60,7 +60,7 @@ def opening_words(text: str, words: int = 30) -> str:
 def render(*, title: str, goal: str | None, created: str, models: dict[str, str], profile: Profile,
            match: MatchResult | None, match_skipped: str | None, sources: dict[str, Source],
            quotes: dict[str, str] | None, extraction: ExtractionStats | None, check: ReportCheck,
-           profile_from: str | None = None) -> str:
+           profile_from: str | None = None, critic=None, critic_note: str | None = None) -> str:
     """`quotes` maps source IDs to a checked quote; without it (a redraft), Sources shows each post's
     opening words. `profile_from` names the run whose profile was reused."""
     out: list[str] = [f"# Resonance report: {title}", ""]
@@ -95,6 +95,9 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
         for i, d in enumerate(match.drafts, 1):
             out += [f"### Draft {i}: {d.strategy} ({len(d.body.split())} words)", "",
                     f"**Subject:** {d.subject}", "", d.body.strip(), ""]
+
+    if critic is not None or critic_note:
+        out += critique_section(critic, match, title, critic_note)
 
     out += ["## Sources", ""]
     if quotes is None:
@@ -131,7 +134,101 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if profile_from:
         out.append(f"- **Profile:** reused from run {profile_from}, where its citations were checked. The match "
                    "may cite only the posts that profile cites.")
+    if critic is not None and critic.steps:
+        out.append(f"- **Critique:** played by {critic.record()['model']} from the profile; it may cite only "
+                   "posts the profile cites, and every suggested change quotes text that is really in the draft.")
     for w in check.warnings:
         out.append(f"- Warning: {w}")
     out.append("")
     return "\n".join(out)
+
+
+WORLD_TITLES = {"daily_reality": "Daily reality", "psychology": "How they decide",
+                "inbox_behavior": "Their inbox"}
+VIBES = {"spam": "spam", "bot": "bot", "human": "human", "gets_me": "gets me"}
+ACTIONS = {"reply": "reply", "forward": "forward it", "skim_and_forget": "skim and forget",
+           "archive": "archive", "delete": "delete"}
+
+
+def _cite_or_mark(ids: list[str], uncited: bool) -> str:
+    return " _(no citation)_" if uncited else _cite(ids)
+
+
+def critique_section(critic, match: MatchResult | None, name: str, note: str | None) -> list[str]:
+    out = ["## Critique", ""]
+    if critic is None:
+        return out + [f"_Skipped: {note}_", ""]
+    model = critic.record()["model"]
+    out += [f"_How {name} would likely read these drafts, played by {model} from the profile above. "
+            "A simulation to sharpen the drafts, not a prediction._", ""]
+    if critic.world is not None:
+        out += ["### Their world" + (" (reused)" if critic.world_reused else ""), ""]
+        for key, heading in WORLD_TITLES.items():
+            out += [f"**{heading}**", ""]
+            points = getattr(critic.world, key)
+            out += [f"- {p.text}" + (" _(unknown: inferred from role)_" if p.inferred else _cite(p.source_ids))
+                    for p in points] or ["_Nothing with enough evidence._"]
+            out.append("")
+    gut: GutPass | None = critic.gut
+    if gut is not None and match is not None:
+        out += ["### First two seconds", "", "| Draft | Subject | Opening | Vibe | Keeps reading? |",
+                "|---|---|---|---|---|"]
+        reads = {r.strategy.strip().lower(): r for r in gut.reads}
+        for i, d in enumerate(match.drafts):
+            r = reads.get(d.strategy.strip().lower())
+            if r is None:
+                out.append(f"| {i + 1}. {d.strategy} | _no reaction_ | | | |")
+                continue
+            mark = " ← picked" if i == critic.picked else ""
+            out.append(f"| {i + 1}. {d.strategy} | {_cell(r.subject_reaction)} | "
+                       f"{_cell(r.opening_reaction)}{_cite_or_mark(r.source_ids, r.uncited)} | {VIBES[r.vibe]} | "
+                       f"{r.survives}{mark} |")
+        out.append("")
+        if all(r.survives == "no" for r in gut.reads):
+            out += ["**None of the drafts survived the first two seconds.** The least bad one is read below anyway.",
+                    ""]
+        if critic.picked is not None:
+            out += [f"**Picked Draft {critic.picked + 1}:** {gut.pick_reason}", ""]
+    c: Critique | None = critic.critique
+    if c is not None and match is not None and critic.picked is not None:
+        d = match.drafts[critic.picked]
+        out += [f"### Full read: Draft {critic.picked + 1} ({d.strategy})", "",
+                f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}", "",
+                f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"]
+        if c.red_flags:
+            out.append(f"Red flags: {'; '.join(c.red_flags)}.")
+        out.append("")
+        if c.close_read is not None and c.survived_gut:
+            out += ["**The closer read**", ""]
+            for key, label in (("motivation_fit", "What they want vs what I offer"), ("bridge", "The bridge"),
+                               ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it")):
+                item = getattr(c.close_read, key)
+                out.append(f"- **{label}:** {item.text}{_cite_or_mark(item.source_ids, item.uncited)}")
+            out.append("")
+        else:
+            out += ["_It didn't survive the first two seconds, so there's no closer read._", ""]
+        out += ["**Flags**", ""]
+        if c.flags:
+            out += ["| Flag | Where | Severity | Issue |", "|---|---|---|---|"]
+            order = {"High": 0, "Medium": 1, "Low": 2}
+            for f in sorted(c.flags, key=lambda f: order[f.severity]):
+                out.append(f"| {f.kind} | {_cell(f.location)} | {f.severity} | {_cell(f.issue)}{_cite(f.source_ids)} |")
+        else:
+            out.append("_None._")
+        out += ["", "**Ranked changes**", ""]
+        if c.changes:
+            for i, ch in enumerate(c.changes, 1):
+                confirm = " **Confirm first:** this says something your about-me doesn't." if ch.needs_confirmation else ""
+                out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
+                        f"   **Why it fails for them:** {ch.why}{_cite(ch.source_ids)}  ",
+                        f"   **Try:** \"{' '.join(ch.rewrite.split())}\"{confirm}"]
+        else:
+            out.append("_None._")
+        out.append("")
+    if critic.error:
+        out += [f"**The critic stopped early:** {critic.error}", ""]
+    return out
+
+
+def _cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")

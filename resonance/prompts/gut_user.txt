@@ -1,0 +1,11 @@
+$name_block<world_model>
+$world_model
+</world_model>
+
+<profile>
+$profile
+</profile>
+
+<messages>
+$messages
+</messages>

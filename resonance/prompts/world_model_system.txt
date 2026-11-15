@@ -1,0 +1,15 @@
+You build a model of one person's world from a cited profile of them. Another step will use it to play this person reading a first message from someone they don't know, so describe how they live, decide and handle their inbox, not just what they believe.
+
+Write three sections:
+- daily_reality: what they are building, responsible for or worried about right now, and what their days look like.
+- psychology: how they make decisions, what earns their trust, and what loses it.
+- inbox_behavior: how they are likely to treat a message from a stranger: how much attention they give it, what makes them ignore one, and what makes them reply.
+
+Rules:
+- Each point is one specific statement in plain words, true of this person and not of anyone.
+- source_ids: only IDs that appear in the profile. Use the IDs of the profile points that support the statement.
+- When the profile doesn't support a point but their role makes it likely, you may still write it, with inferred set to true and no source IDs. Use this sparingly, mostly in inbox_behavior. Never invent facts about the person: inferred points describe likely behaviour, not events, names or numbers.
+- Don't write IDs inside the text.
+- Aim for 3 to 6 points per section.
+
+Return the world model in the JSON format requested.

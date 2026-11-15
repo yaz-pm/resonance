@@ -62,8 +62,8 @@ def test_report_has_all_five_parts_and_run_folder_is_complete(fake_api, tmp_path
     assert run["models"] == {"extraction": "claude-sonnet-5-5", "synthesis": "claude-opus-5-5"}
     for step in ("extraction", "profile", "match"):
         assert run[step]["input_tokens"] > 0 and run[step]["output_tokens"] > 0 and run[step]["cost_usd"] > 0
-    assert run["total_cost_usd"] == pytest.approx(sum(run[s]["cost_usd"] for s in ("extraction", "profile", "match")),
-                                                  abs=1e-3)
+    assert run["total_cost_usd"] == pytest.approx(
+        sum(run[s]["cost_usd"] for s in ("extraction", "profile", "match", "critic")), abs=1e-3)
     assert run["check"]["failures"] == 0
     # the CLI prints the report path, the citation summary and the actual cost
     assert f"Report: {d / 'report.md'}" in result.output
@@ -96,7 +96,7 @@ def test_three_drafts_one_per_strategy_with_subject_and_word_count(fake_api, tmp
 def test_synthesis_uses_opus_with_the_checked_findings(fake_api, tmp_path, about_me):
     full_run(fake_api)
     synth = [c for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"]
-    assert [c["output_type"] for c in synth] == ["Profile", "MatchResult"]
+    assert [c["output_type"] for c in synth] == ["Profile", "MatchResult", "WorldModel", "GutPass", "Critique"]
     assert all(c["model"] == "claude-opus-5-5" for c in synth)
     assert '"id": "P1"' in synth[0]["user"] and GOAL in synth[0]["user"]
     assert ABOUT in synth[1]["user"] and GOAL in synth[1]["user"]

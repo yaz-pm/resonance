@@ -146,6 +146,10 @@ class PersonStore:
         path.mkdir(parents=True)
         return path
 
+    def world_model_path(self, profile_run: str) -> Path:
+        """The shared world model built from the profile written by run `profile_run` (YAS-10)."""
+        return self.dir / "world_models" / f"{profile_run}.json"
+
     def latest_profile_run(self) -> Path | None:
         """The newest run folder that holds a checked profile.json, or None."""
         runs = self.dir / "runs"

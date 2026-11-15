@@ -58,7 +58,8 @@ def test_draft_reuses_the_profile_with_one_match_call_and_no_fetch(fake_api, tmp
     assert result.exit_code == 0, result.output
     assert fake_api.requests == []  # no Social Fetch calls
     assert (person_dir(tmp_path) / "fetch_log.jsonl").read_text() == fetch_log
-    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult"]  # no extraction, no profile
+    # no extraction and no profile; the critic reuses the world model the first run built
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult", "GutPass", "Critique"]
     assert fake_api.llm.calls[0]["model"] == "claude-opus-5-5"
     assert f"Using the profile from run {source.name}" in result.output
 
@@ -68,7 +69,8 @@ def test_draft_reuses_the_profile_with_one_match_call_and_no_fetch(fake_api, tmp
     run = json.loads((new / "run.json").read_text())
     assert run["command"] == "draft" and run["profile_from"] == source.name and run["goal"] == NEW_GOAL
     assert "extraction" not in run and "profile" not in run
-    assert run["match"]["cost_usd"] > 0 and run["total_cost_usd"] == run["match"]["cost_usd"]
+    assert run["match"]["cost_usd"] > 0 and run["critic"]["cost_usd"] > 0
+    assert run["total_cost_usd"] == pytest.approx(run["match"]["cost_usd"] + run["critic"]["cost_usd"], abs=1e-3)
     assert run["check"]["failures"] == 0
     assert (new / "match.json").exists() and (new / "about_me.md").read_text() == ABOUT
 
@@ -85,7 +87,8 @@ def test_draft_report_is_complete_and_the_new_goal_reaches_the_prompt(fake_api, 
     assert report.startswith("# Resonance report: Example Founder")
     assert f"**Goal:** {NEW_GOAL}" in report
     assert f"reused from run {source.name}" in report
-    assert "opening words of the post" in report
+    assert "opening words of the post" not in report  # quotes.json was copied from the source run
+    assert (new / "quotes.json").read_bytes() == (source / "quotes.json").read_bytes()
     # same profile section as the source run's report
     old_report = (source / "report.md").read_text()
     profile_of = lambda r: r.split("## Profile\n", 1)[1].split("\n## Match", 1)[0]

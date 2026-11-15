@@ -15,8 +15,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | Issue | Status |
 |---|---|
 | YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
-| YAS-12 Redraft from a saved profile | Merged (PR #10). Its live `run` regression check happens in YAS-10's live run. |
-| YAS-10 Persona critic (V2) | Next. Get the owner's OK on prompts, output format and file storage first, including whether `run` saves its checked quotes per run (that would also give `draft` reports real quotes in Sources). |
+| YAS-12 Redraft from a saved profile | Merged (PR #10). Its live `run` regression check is covered by YAS-10's live run. |
+| YAS-10 Persona critic (V2) | PR open. The owner approved the design on 2026-11-15. |
 | YAS-13 Critic rewrite loop | Blocked by YAS-10. |
 | YAS-14 Critique your own draft | Blocked by YAS-10. |
 
@@ -34,12 +34,13 @@ resonance forget <handle>          # deletes data/people/<handle>/
 ## Code layout
 - `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation. `draft` reuses the newest run with a `profile.json`: it copies that profile into a new run folder, records `profile_from` in `run.json`, and lets the match cite only the posts that profile cites. It never reads `findings/`. The owner chose this on 2026-11-15.
 - `resonance/socialfetch.py`: the Social Fetch client. It maps API fields into `RawPost` and tags reposts and reshares.
-- `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log.
+- `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log. Each `run` also saves `quotes.json` (the first checked quote per source), which `draft` copies so Sources shows real quotes.
 - `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
 - `resonance/chunking.py`: splits sources into token-sized chunks of whole posts, oldest first.
 - `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
 - `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. A citation holds up if its ID exists, was in its chunk, and its quote is in that source's own text. Citations that don't hold up are dropped (kept on file, never passed on), and a finding fails only if none hold up. The owner chose this on 2026-11-15; check before changing it. `check_profile` / `check_match` apply the same rule to what Opus writes: only IDs from checked findings stay, and a claim with none left is removed.
 - `resonance/synth.py`: the Opus steps (profile, then match and drafts) and their cost estimate.
+- `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile (saved in `world_models/<profile run>.json` and copied into each run), does a gut pass on all three drafts, then a full read of the one it picks. It may cite only the IDs the profile cites. A change is kept only if the text it replaces is really in the draft. `run` and `draft` run it unless `--no-critic` is given.
 - `resonance/report.py`: renders `report.md` (Profile, Match, Drafts, Sources, Citation check).
 - `resonance/prompts/`: prompt text files. Keep them domain-neutral. Draft strategies, channel and word limit live in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
