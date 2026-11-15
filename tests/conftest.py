@@ -22,7 +22,7 @@ def li_activity(n: int, *, repost: bool = False, reshare: bool = False) -> dict:
         "url": f"https://www.linkedin.com/feed/update/urn:li:activity:{n}",
         "text": f"LinkedIn post number {n}",
         "postedAt": {"timestamp": 1_700_000_000_000 + n * 86_400_000, "fullDate": "x", "relativeDay": "x"},
-        "author": {"entityId": "ACoAAOTHER" if repost else FOUNDER_ID, "name": "X"},
+        "author": {"entityId": "ACoAAOTHER", "name": "Someone Else"} if repost else {"entityId": FOUNDER_ID, "name": "Example Founder"},
         "engagements": {"totalReactions": n, "commentsCount": 1, "repostsCount": 0, "reactions": []},
         "repostedBy": {"name": "Founder"} if repost else None,
         "resharedPostContent": {"text": "original"} if reshare else None,
@@ -58,7 +58,7 @@ class FakeSocialFetch:
                 return httpx.Response(status, json={"error": "fail"})
         if path == "/v2/linkedin/profiles":
             return self._ok({"lookupStatus": "found",
-                             "profile": {"entityId": FOUNDER_ID, "displayName": "Example Founder"}}, 3)
+                             "profile": {"entityId": FOUNDER_ID}}, 3)
         if path.startswith("/v2/linkedin/people/") and path.endswith("/posts"):
             self._li_pages += 1
             if self._li_pages == self.li_fail_on_page:

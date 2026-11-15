@@ -220,3 +220,33 @@ def test_reposts_are_labelled_in_sources(fake_api, tmp_path, about_me):
     runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
     sources = section((run_dir(tmp_path) / "report.md").read_text(), "Sources")
     assert "repost (someone else's words)" in sources
+
+
+# --- the person's name -------------------------------------------------------------------
+
+def test_name_comes_from_linkedin_posts_and_reaches_the_title_and_drafts_prompt(fake_api, tmp_path, about_me):
+    fake_api.linkedin = [li_activity(1, repost=True), *[li_activity(i) for i in range(2, 21)]]
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
+    assert result.exit_code == 0, result.output
+    person = json.loads((tmp_path / "data/people/example-founder/person.json").read_text())
+    assert person["name"] == "Example Founder"  # the authored posts' author, not the reposted one
+    assert (run_dir(tmp_path) / "report.md").read_text().startswith("# Resonance report: Example Founder")
+    match_call = next(c for c in fake_api.llm.calls if c["output_type"] == "MatchResult")
+    assert "<person_name>\nExample Founder\n</person_name>" in match_call["user"]
+
+
+def test_person_name_flag_sets_the_name_without_a_fetch(fake_api, tmp_path, about_me):
+    runner.invoke(app, ["run", "--linkedin", LI, "--yes"])  # fetch first
+    fake_api.llm.calls.clear()
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--person-name", "Dee Example", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "Social Fetch:" not in result.output
+    assert json.loads((tmp_path / "data/people/example-founder/person.json").read_text())["name"] == "Dee Example"
+    match_call = next(c for c in fake_api.llm.calls if c["output_type"] == "MatchResult")
+    assert "Dee Example" in match_call["user"]
+
+
+def test_no_name_means_no_name_block():
+    profile = Profile(values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
+                      recurring_stories=[], writing_style=[])
+    assert "<person_name>" not in build_match_prompt(profile, ABOUT, GOAL, None)
