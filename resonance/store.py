@@ -146,6 +146,17 @@ class PersonStore:
         path.mkdir(parents=True)
         return path
 
+    def latest_profile_run(self) -> Path | None:
+        """The newest run folder that holds a checked profile.json, or None."""
+        runs = self.dir / "runs"
+        if not runs.is_dir():
+            return None
+        found = [d for d in runs.iterdir() if (d / "profile.json").is_file()]
+        def order(d: Path) -> tuple[str, int]:  # "<stamp>-2" is the second run in the same second
+            stamp, _, n = d.name.partition("-")
+            return stamp, int(n) if n.isdigit() else 1
+        return max(found, key=order) if found else None
+
     def delete(self) -> bool:
         if self.dir.exists():
             shutil.rmtree(self.dir)

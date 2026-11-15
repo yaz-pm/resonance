@@ -1,4 +1,4 @@
-"""Command line: `resonance run` and `resonance forget`."""
+"""Command line: `resonance run`, `resonance draft` and `resonance forget`."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import math
 import os
 import re
+import shutil
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -17,10 +18,10 @@ from . import config, pricing
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
-from .models import Person, Source
-from .report import ExtractionStats, render
+from .models import Person, Profile, Source
+from .report import ExtractionStats, first_quotes, render
 from .store import now_iso
-from .synth import StepResult, estimate_synthesis, write_match, write_profile
+from .synth import StepResult, estimate_match, estimate_synthesis, write_match, write_profile
 from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
                           SocialFetchError)
 from .store import PersonStore, slugify
@@ -323,7 +324,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     report = render(
         title=person.name or store.slug, goal=goal, created=record["created"][:10],
         models={"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
-        profile=profile, match=match, match_skipped=skip, sources=by_id, findings=passed,
+        profile=profile, match=match, match_skipped=skip, sources=by_id, quotes=first_quotes(passed),
         extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]), check=check)
     report_path = run_dir / "report.md"
     report_path.write_text(report, encoding="utf-8")
@@ -439,6 +440,106 @@ def _report_error(label: str, handle: str, e: SocialFetchError) -> bool:
         typer.secho(f"{label}: couldn't fetch @{handle} ({e}). "
                     "Continuing with the other sources.", fg="yellow", err=True)
     return False
+
+
+@app.command()
+def draft(
+    person: str = typer.Argument(..., help="The person's folder name, e.g. their handle."),
+    goal: str = typer.Option(..., "--goal", help="One line: what you want from this person."),
+    about: Path = typer.Option(Path("about_me.md"), "--about", help="Your reusable about-me file."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending model calls."),
+) -> None:
+    """Write a new match and drafts from the person's latest saved profile. No fetching, no re-reading."""
+    config.load_env()
+    store = PersonStore(config.data_dir(), person)
+    source_run = store.latest_profile_run() if store.dir.exists() else None
+    if source_run is None:
+        typer.secho(f"No saved profile for '{store.slug}'. Run `resonance run` for them first.", fg="red", err=True)
+        raise typer.Exit(1)
+    if not goal.strip():
+        raise typer.BadParameter("--goal can't be empty")
+    skip = _match_skip_reason(goal, about)
+    if skip:
+        typer.secho(f"Can't write drafts: {skip}.", fg="red", err=True)
+        raise typer.Exit(1)
+
+    who = store.load_person()
+    by_id = {s.id: s for s in store.all_sources()}
+    profile = Profile.model_validate_json((source_run / "profile.json").read_text(encoding="utf-8"))
+    # Only the posts the saved profile cites count as checked: they passed the citation check when
+    # that run wrote the profile. findings/ is not read, since a later run may have rewritten it.
+    verified = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
+    missing = sorted(verified - by_id.keys())
+    if missing:
+        typer.secho(f"The saved profile cites posts that are no longer saved ({', '.join(missing)}). "
+                    "Run `resonance run` again.", fg="red", err=True)
+        raise typer.Exit(1)
+    about_me = about.read_text(encoding="utf-8")
+
+    est = estimate_match(profile, about_me, goal)
+    typer.echo(f"Using the profile from run {source_run.name} ({len(verified)} cited posts). No fetching or extraction.")
+    typer.echo("\nAbout to run the model:")
+    typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f} "
+               "(if the call used its full output limit).")
+    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    if not config.anthropic_key_set():
+        typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
+        raise typer.Exit(1)
+    if not yes and not typer.confirm("Go ahead?", default=False):
+        typer.echo("No model calls made. Nothing charged.")
+        raise typer.Exit(0)
+
+    llm = make_llm()
+    run_dir = store.new_run_dir()
+    started = time.monotonic()
+    shutil.copyfile(source_run / "profile.json", run_dir / "profile.json")
+    (run_dir / "about_me.md").write_text(about_me, encoding="utf-8")
+    record: dict = {
+        "command": "draft", "goal": goal, "created": now_iso(), "profile_from": source_run.name,
+        "models": {"synthesis": config.SYNTH_MODEL}, "effort": {"synthesis": config.SYNTH_EFFORT},
+        "drafts": {"channel": config.DRAFT_CHANNEL, "max_words": config.DRAFT_MAX_WORDS,
+                   "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
+        "about_me_snapshot": "about_me.md",
+        "estimate_usd": {"about": round(est.typical_cost, 4), "at_most": round(est.max_cost, 4)},
+        "prices_checked": pricing.LAST_CHECKED,
+    }
+
+    check = ReportCheck()
+    profile = check_profile(profile, verified, by_id, check)  # keeps everything; counts its citations
+    step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
+                 lambda: write_match(llm, profile, about_me, goal, who.name))
+    record["match"] = step.record()
+    ok = not step.error
+    if step.error:
+        typer.secho(f"Match and drafts: failed: {step.error}. No report written.", fg="red", err=True)
+    else:
+        match = check_match(step.result, verified, by_id, check, config.DRAFT_MAX_WORDS,
+                            [n for n, _ in config.DRAFT_STRATEGIES])
+        (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
+        report = render(
+            title=who.name or store.slug, goal=goal, created=record["created"][:10],
+            models={"synthesis": config.SYNTH_MODEL}, profile=profile, match=match, match_skipped=None,
+            sources=by_id, quotes=None, extraction=None, check=check, profile_from=source_run.name)
+        report_path = run_dir / "report.md"
+        report_path.write_text(report, encoding="utf-8")
+        typer.echo(f"\nReport: {report_path}")
+        typer.echo(f"Citation check: {check.citations_kept} citations in the report, 0 failures"
+                   + (f" ({len(check.dropped)} dropped before writing)." if check.dropped else "."))
+        for w in check.warnings:
+            typer.secho(f"  Warning: {w}", fg="yellow")
+
+    record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
+                       "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                       "warnings": check.warnings}
+    record["total_input_tokens"] = step.input_tokens
+    record["total_output_tokens"] = step.output_tokens
+    record["total_cost_usd"] = round(step.cost, 4)
+    record["seconds"] = round(time.monotonic() - started, 1)
+    (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
+    typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f}. Took {record['seconds']:.0f}s.")
+    typer.echo(f"Run saved in {run_dir}")
+    if not ok:
+        raise typer.Exit(1)
 
 
 @app.command()

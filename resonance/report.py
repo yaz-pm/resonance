@@ -51,13 +51,25 @@ def first_quotes(findings: list[Finding]) -> dict[str, str]:
     return quotes
 
 
+def opening_words(text: str, words: int = 30) -> str:
+    """The start of a source's own text, for Sources when no checked quote is at hand."""
+    parts = text.strip().strip('"“”').split()  # the line wraps it in quotes already
+    return " ".join(parts[:words]) + (" …" if len(parts) > words else "")
+
+
 def render(*, title: str, goal: str | None, created: str, models: dict[str, str], profile: Profile,
            match: MatchResult | None, match_skipped: str | None, sources: dict[str, Source],
-           findings: list[Finding], extraction: ExtractionStats, check: ReportCheck) -> str:
+           quotes: dict[str, str] | None, extraction: ExtractionStats | None, check: ReportCheck,
+           profile_from: str | None = None) -> str:
+    """`quotes` maps source IDs to a checked quote; without it (a redraft), Sources shows each post's
+    opening words. `profile_from` names the run whose profile was reused."""
     out: list[str] = [f"# Resonance report: {title}", ""]
     if goal:
         out.append(f"**Goal:** {goal}  ")
-    out.append(f"**Made:** {created} with {', '.join(f'{v} ({k})' for k, v in models.items())}")
+    out.append(f"**Made:** {created} with {', '.join(f'{v} ({k})' for k, v in models.items())}"
+               + ("  " if profile_from else ""))
+    if profile_from:
+        out.append(f"**Profile:** reused from run {profile_from}")
     out += ["", "## Profile", ""]
     for name, heading in SECTION_TITLES.items():
         out += [f"### {heading}", ""]
@@ -85,7 +97,9 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
                     f"**Subject:** {d.subject}", "", d.body.strip(), ""]
 
     out += ["## Sources", ""]
-    quotes = first_quotes(findings)
+    if quotes is None:
+        out += ["_Each line shows the opening words of the post. The checked quotes are in the report of run "
+                f"{profile_from}._", ""]
     for sid in cited_ids(profile, match):
         s = sources[sid]
         bits = [f"**{sid}**"]
@@ -97,7 +111,7 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
         line = " · ".join(bits)
         if s.url:
             line += f" · [link]({s.url})"
-        quote = " ".join(quotes.get(sid, "").split())
+        quote = " ".join(quotes.get(sid, "").split()) if quotes is not None else opening_words(s.text)
         out.append(f"- {line}  \n  \"{quote}\"")
     out.append("")
 
@@ -111,8 +125,12 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if check.inline_ids_removed:
         out.append(f"- {check.inline_ids_removed} IDs written inside text were removed (citations go in brackets "
                    "at the end of a point).")
-    out.append(f"- **Extraction:** {extraction.findings_passed} findings passed, {extraction.findings_failed} failed, "
-               f"{extraction.citations_dropped} citations dropped.")
+    if extraction is not None:
+        out.append(f"- **Extraction:** {extraction.findings_passed} findings passed, "
+                   f"{extraction.findings_failed} failed, {extraction.citations_dropped} citations dropped.")
+    if profile_from:
+        out.append(f"- **Profile:** reused from run {profile_from}, where its citations were checked. The match "
+                   "may cite only the posts that profile cites.")
     for w in check.warnings:
         out.append(f"- Warning: {w}")
     out.append("")

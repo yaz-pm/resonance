@@ -118,6 +118,17 @@ class SynthEstimate:
         return pricing.model_cost(self.model, self.max_input, self.calls * config.SYNTH_MAX_TOKENS)
 
 
+def _match_overhead(about_me: str, goal: str) -> int:
+    return estimate_tokens(load_prompt("match_system.txt") + load_prompt("match_user.txt")
+                           + about_me + goal + strategies_text()) + 500
+
+
+def estimate_match(profile: Profile, about_me: str, goal: str) -> SynthEstimate:
+    """The match and drafts call alone, for a redraft from a saved profile (its size is known)."""
+    tokens = _match_overhead(about_me, goal) + estimate_tokens(profile.model_dump_json(indent=1))
+    return SynthEstimate(calls=1, typical_input=tokens, max_input=tokens)
+
+
 def estimate_synthesis(chunk_count: int, about_me: str | None, goal: str | None) -> SynthEstimate:
     """The findings don't exist yet, so their size is taken from the extraction output: about
     the typical output per chunk, and at most the full output limit per chunk."""
@@ -128,8 +139,7 @@ def estimate_synthesis(chunk_count: int, about_me: str | None, goal: str | None)
     calls = 1
     if about_me is not None and goal:
         calls = 2
-        match_overhead = estimate_tokens(load_prompt("match_system.txt") + load_prompt("match_user.txt")
-                                         + about_me + goal + strategies_text()) + 500
+        match_overhead = _match_overhead(about_me, goal)
         typical += match_overhead + config.SYNTH_TYPICAL_OUTPUT_TOKENS // 2  # the profile comes back in
         worst += match_overhead + config.SYNTH_MAX_TOKENS
     return SynthEstimate(calls=calls, typical_input=typical, max_input=worst)

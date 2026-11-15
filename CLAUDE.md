@@ -15,8 +15,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | Issue | Status |
 |---|---|
 | YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
-| YAS-12 Redraft from a saved profile | PR #10 open, waiting on the owner's Sources decision. |
-| YAS-10 Persona critic (V2) | Next, after PR #10 merges. Get the owner's OK on prompts, output format and file storage first. |
+| YAS-12 Redraft from a saved profile | Merged (PR #10). Its live `run` regression check happens in YAS-10's live run. |
+| YAS-10 Persona critic (V2) | Next. Get the owner's OK on prompts, output format and file storage first, including whether `run` saves its checked quotes per run (that would also give `draft` reports real quotes in Sources). |
 | YAS-13 Critic rewrite loop | Blocked by YAS-10. |
 | YAS-14 Critique your own draft | Blocked by YAS-10. |
 
@@ -27,11 +27,12 @@ The test founder is example-founder (LinkedIn `example-founder`). Their manual p
 source .venv/bin/activate          # Python 3.11+, installed with: pip install -e ".[dev]"
 pytest                             # run before every commit; uses a fake Social Fetch, so no keys or credits
 resonance run --linkedin <handle> --x <handle> --goal "..."   # live: spends Social Fetch credits after a prompt
+resonance draft <handle> --goal "..."   # new match and drafts from the latest saved profile; no fetch, no extraction
 resonance forget <handle>          # deletes data/people/<handle>/
 ```
 
 ## Code layout
-- `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation.
+- `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation. `draft` reuses the newest run with a `profile.json`: it copies that profile into a new run folder, records `profile_from` in `run.json`, and lets the match cite only the posts that profile cites. It never reads `findings/`. The owner chose this on 2026-11-15.
 - `resonance/socialfetch.py`: the Social Fetch client. It maps API fields into `RawPost` and tags reposts and reshares.
 - `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log.
 - `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
