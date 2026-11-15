@@ -85,6 +85,9 @@ def run(
     goal: Optional[str] = typer.Option(None, "--goal", help="One line: what you want from this person."),
     about: Path = typer.Option(Path("about_me.md"), "--about", help="Your reusable about-me file."),
     name: Optional[str] = typer.Option(None, "--name", help="Folder name for this person (default: their handle)."),
+    person_name: Optional[str] = typer.Option(None, "--person-name",
+                                              help="Their name, for the report title and drafts "
+                                                   "(default: taken from their LinkedIn posts)."),
     linkedin_id: Optional[str] = typer.Option(None, "--linkedin-id", help="LinkedIn entity ID, to skip the lookup."),
     linkedin_cap: int = typer.Option(config.DEFAULT_LINKEDIN_CAP, "--linkedin-max", min=1,
                                      help="Most LinkedIn posts to fetch."),
@@ -112,6 +115,8 @@ def run(
         person.linkedin_entity_id = linkedin_id
     if x_handle:
         person.x_handle = x_handle
+    if person_name and person_name.strip():
+        person.name = person_name.strip()
 
     fetch_li = bool(li_handle) and (refresh or not store.has_sources("linkedin"))
     fetch_x = bool(x_handle) and (refresh or not store.has_sources("x"))
@@ -153,7 +158,9 @@ def run(
                 if not person.linkedin_entity_id:
                     person.linkedin_entity_id, display = client.linkedin_entity_id(li_handle)
                     person.name = person.name or display
-                return client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
+                posts = client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
+                person.name = person.name or next((p.author_name for p in posts if p.author_name), None)
+                return posts
             out_of_credits = _fetch_source("LinkedIn", li_handle, "linkedin", fetch_linkedin, store, person)
         if fetch_x and not out_of_credits:
             client.budget = client.credits_used + est["x"]
@@ -298,7 +305,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         record["match"] = {"skipped": skip}
     else:
         match_step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
-                           lambda: write_match(llm, profile, about_me, goal))
+                           lambda: write_match(llm, profile, about_me, goal, person.name))
         record["match"] = match_step.record()
         if match_step.error:
             typer.secho(f"Match and drafts: failed: {match_step.error}", fg="red", err=True)

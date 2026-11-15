@@ -1,4 +1,4 @@
-<goal>
+$name_block<goal>
 $goal
 </goal>
 

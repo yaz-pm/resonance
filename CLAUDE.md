@@ -16,11 +16,11 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**, mile
 | YAS-5 Research Social Fetch API and model pricing | Done |
 | YAS-6 Fetch and cache a person's posts | Done (PR #5 merged) |
 | YAS-7 Chunked extraction with citation checker | Done (PR #6 merged) |
-| YAS-8 Generate the profile, match and drafts report | In progress. Owner decisions: strategies shared belief / proof of work / direct and brief; email of 150 words or fewer with a subject; Opus refusal fallback on. |
-| YAS-9 Verify v1 against the example-founder benchmark | Blocked by YAS-8 |
+| YAS-8 Generate the profile, match and drafts report | Done (PR #7 merged) |
+| YAS-9 Verify v1 against the example-founder benchmark | Next. The benchmark is saved locally (gitignored). |
 | YAS-10 Persona critic (V2) | Later |
 
-The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved as `benchmarks/example-founder_manual.md` once the owner provides it.
+The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
 
 ## Commands
 ```bash
@@ -49,7 +49,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Secrets:**
   - Never print, log, commit or paste API keys. Keys live only in `.env`, which is gitignored.
   - Don't open `.env`. To check that a key is set, test whether the variable exists, not its value.
-- **Personal data stays out of git:** that means `data/`, `about_me.md` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
+- **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.

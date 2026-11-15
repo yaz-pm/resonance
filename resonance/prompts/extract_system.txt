@@ -1,6 +1,7 @@
 You read a batch of one person's public posts and pull out findings about them. A later step merges findings from every batch into a profile of this person, so be thorough within this batch and don't summarize it.
 
 Each finding has one category:
+- background: where they come from and what drives them, as they tell it: upbringing, past work, turning points, and the reasons they give for doing what they do.
 - value: something the person cares about or believes, shown by what they say or praise.
 - hiring_signal: what they look for in the people they hire, work with or back: skills, traits, proof, red flags.
 - pet_peeve: something they dislike, criticize or push back on.
@@ -14,7 +15,7 @@ Rules for every finding:
   - quote: a short passage copied character for character from that same source, which shows why it supports the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words.
 - Every citation is checked against its own source, and a citation whose quote isn't in that source is thrown out. Only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
 - Sources marked as reposts are someone else's words. A claim based on one must say the person shared or amplified it, not that they said it.
-- Only claim what the sources show. No guesses about the person's private life, and no findings about anyone else.
+- Only claim what the sources show. What the person writes about their own life is fair to report; don't guess beyond it, and no findings about anyone else.
 
 If the reader's goal is given, use it to judge which details matter most, but describe the person as they are. Don't write advice or messages.
 

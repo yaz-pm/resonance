@@ -57,6 +57,7 @@ class RawPost:
     published_at: str | None
     text: str
     metrics: dict = field(default_factory=dict)
+    author_name: str | None = None  # the post author's display name, when the API gives one
 
 
 class SocialFetchClient:
@@ -174,6 +175,7 @@ def _linkedin_post(a: dict, founder_entity_id: str) -> RawPost:
     else:
         kind = "post"
     eng = a.get("engagements") or {}
+    author_name = (a.get("author") or {}).get("name") if kind != "repost" else None
     return RawPost(
         platform_id=str(a.get("entityId")),
         kind=kind,
@@ -181,6 +183,7 @@ def _linkedin_post(a: dict, founder_entity_id: str) -> RawPost:
         published_at=_ms_to_iso((a.get("postedAt") or {}).get("timestamp")),
         text=a.get("text") or "",
         metrics={k: eng.get(k) for k in ("totalReactions", "commentsCount", "repostsCount") if k in eng},
+        author_name=author_name,
     )
 
 

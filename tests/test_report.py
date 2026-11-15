@@ -137,7 +137,7 @@ def test_ids_written_into_text_and_draft_problems_are_caught(fake_api, tmp_path,
 
 def test_check_report_unit_rules():
     sources = {"P1": Source(id="P1", platform="x", text="a"), "P2": Source(id="P2", platform="x", text="b")}
-    profile = Profile(values=[ProfilePoint(text="ok [P1]", source_ids=["P1", "P1"]),
+    profile = Profile(background=[], values=[ProfilePoint(text="ok [P1]", source_ids=["P1", "P1"]),
                               ProfilePoint(text="unchecked", source_ids=["P2"])],
                       hiring_signals=[], pet_peeves=[], recurring_stories=[], writing_style=[])
     match = MatchResult(overlaps=[Overlap(their_side="t", your_side="y", source_ids=["P2"])],
@@ -207,7 +207,7 @@ def test_synthesis_prompts_are_domain_neutral_and_settings_come_from_config():
         text = load_prompt(name).lower()
         for word in ("founder", "job", "outreach", "interview", "example-founder"):
             assert word not in text, (name, word)
-    profile = Profile(values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
+    profile = Profile(background=[], values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
                       recurring_stories=[], writing_style=[])
     prompt = build_match_prompt(profile, ABOUT, GOAL)
     assert GOAL in prompt and ABOUT in prompt and "Channel: email" in prompt and "at most 150 words" in prompt
@@ -220,3 +220,42 @@ def test_reposts_are_labelled_in_sources(fake_api, tmp_path, about_me):
     runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
     sources = section((run_dir(tmp_path) / "report.md").read_text(), "Sources")
     assert "repost (someone else's words)" in sources
+
+
+# --- the person's name -------------------------------------------------------------------
+
+def test_name_comes_from_linkedin_posts_and_reaches_the_title_and_drafts_prompt(fake_api, tmp_path, about_me):
+    fake_api.linkedin = [li_activity(1, repost=True), *[li_activity(i) for i in range(2, 21)]]
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
+    assert result.exit_code == 0, result.output
+    person = json.loads((tmp_path / "data/people/example-founder/person.json").read_text())
+    assert person["name"] == "Example Founder"  # the authored posts' author, not the reposted one
+    assert (run_dir(tmp_path) / "report.md").read_text().startswith("# Resonance report: Example Founder")
+    match_call = next(c for c in fake_api.llm.calls if c["output_type"] == "MatchResult")
+    assert "<person_name>\nExample Founder\n</person_name>" in match_call["user"]
+
+
+def test_person_name_flag_sets_the_name_without_a_fetch(fake_api, tmp_path, about_me):
+    runner.invoke(app, ["run", "--linkedin", LI, "--yes"])  # fetch first
+    fake_api.llm.calls.clear()
+    result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--person-name", "Dee Example", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "Social Fetch:" not in result.output
+    assert json.loads((tmp_path / "data/people/example-founder/person.json").read_text())["name"] == "Dee Example"
+    match_call = next(c for c in fake_api.llm.calls if c["output_type"] == "MatchResult")
+    assert "Dee Example" in match_call["user"]
+
+
+def test_no_name_means_no_name_block():
+    profile = Profile(background=[], values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
+                      recurring_stories=[], writing_style=[])
+    assert "<person_name>" not in build_match_prompt(profile, ABOUT, GOAL, None)
+
+
+def test_background_section_comes_first_in_the_report(fake_api, tmp_path, about_me):
+    fake_api.llm.profile_extra = [("background", ProfilePoint(text="Grew up somewhere specific.", source_ids=["P1"]))]
+    full_run(fake_api)
+    profile = section((run_dir(tmp_path) / "report.md").read_text(), "Profile")
+    assert profile.lstrip().startswith("### Background and motivations")
+    assert "- Grew up somewhere specific. [P1]" in profile
+    assert "background:" in load_prompt("extract_system.txt") and "background:" in load_prompt("profile_system.txt")

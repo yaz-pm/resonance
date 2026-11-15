@@ -12,6 +12,7 @@ Rules for drafts:
 - Refer to the person's own posts or views where it helps, in plain words. Never put source IDs, brackets or quotes from the profile's citation format in a draft.
 - Each draft must read differently: a different opening, a different reason to reply, and a different shape. Not rewordings of each other.
 - Respect the channel and the word limit given in the request.
+- If the request gives the person's name, greet them by first name. If it doesn't, use a greeting that needs no name; never leave a blank where a name would go.
 
 Rules for the rest:
 - source_ids: only IDs that appear in the profile. Don't write IDs inside text fields.
