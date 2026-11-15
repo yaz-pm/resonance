@@ -14,9 +14,9 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 
 | Issue | Status |
 |---|---|
-| YAS-11 Test an Extruct-style critic on a example-founder draft | Next. Go/no-go for the critic; needs the owner's judgement. |
-| YAS-12 Redraft from a saved profile | Next. Can run in parallel with YAS-11. |
-| YAS-10 Persona critic (V2) | Blocked by YAS-11 and YAS-12. |
+| YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
+| YAS-12 Redraft from a saved profile | PR #10 open, waiting on the owner's Sources decision. |
+| YAS-10 Persona critic (V2) | Next, after PR #10 merges. Get the owner's OK on prompts, output format and file storage first. |
 | YAS-13 Critic rewrite loop | Blocked by YAS-10. |
 | YAS-14 Critique your own draft | Blocked by YAS-10. |
 
@@ -65,5 +65,6 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Branches:** one per Linear issue, using Linear's branch name (for example `yasoelmehrek/yas-7-chunked-extraction-with-citation-checker`).
 - **Linear:** set the issue to **In Progress** when you start. When the PR opens, comment with what was verified and what wasn't. Set it to **Done** only when every acceptance criterion is met, including live checks.
 - **Commits:** start the subject with the issue key, for example `YAS-7: Add citation checker`. Add a short body that says why.
-- **PRs:** one per issue, titled `YAS-N: <issue title>`. The description says what changed, what was verified (tests, end-to-end run) and what still needs the owner. The owner merges unless they say otherwise.
+- **PRs:** one per issue, titled `YAS-N: <issue title>`. The description says what changed, what was verified (tests, end-to-end run) and what still needs the owner. The PR's "What still needs the owner" section lists only open decisions; if there are none, it says "Nothing".
+- **Merging (the owner chose this on 2026-11-15):** Claude merges its own PRs when `pytest` passes and the "What still needs the owner" section says "Nothing". Use `gh pr merge <n> --squash --delete-branch` with a squash message in the usual format (subject `YAS-N: <title> (#n)`, why, what changed, what was verified, the Co-Authored-By line). Then sync `main` locally. A PR with an open owner decision stays open for the owner. Things unverified only because of cost or access don't hold a PR; say so in it and on the Linear issue.
 - **Verification:** go by each issue's "Acceptance Criteria and Verification" section, and exercise the real `resonance` command, not only unit tests. Say plainly what couldn't be verified and why.
