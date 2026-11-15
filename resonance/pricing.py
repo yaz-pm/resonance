@@ -22,5 +22,14 @@ SF_DOLLARS_PER_CREDIT = 14 / 1000  # Starter pack, the most expensive rate
 # Claude prices, dollars per million tokens (used by later steps).
 MODELS = {
     "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0},  # Sonnet 5.5's refusal fallback
     "claude-opus-5-5": {"input": 4.0, "output": 20.0},
 }
+
+
+def model_cost(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Dollars for one call or a total. Thinking tokens are billed as output."""
+    # A model missing from the table (say, a fallback Anthropic adds later) is priced at the
+    # most expensive known rate, so the reported cost leans high rather than low.
+    p = MODELS.get(model) or max(MODELS.values(), key=lambda m: m["output"])
+    return (input_tokens * p["input"] + output_tokens * p["output"]) / 1_000_000

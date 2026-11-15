@@ -7,6 +7,8 @@ Layout:
   sources/pasted/S#.md     pasted text, one file per source
   sources/pasted.json      list of Source (S#) with the text included
   fetch_log.jsonl          one line per Social Fetch call: time, route, requestId, credits, items
+  findings/chunk_NN.json   checked findings from the latest extraction, one file per chunk
+  runs/<timestamp>/        one folder per run: settings, token counts, cost and check results
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ class PersonStore:
         self.slug = slugify(slug)
         self.dir = root / "people" / self.slug
         self.sources_dir = self.dir / "sources"
+        self.findings_dir = self.dir / "findings"
 
     # --- person -----------------------------------------------------------------------
 
@@ -132,6 +135,16 @@ class PersonStore:
             f.write(json.dumps({"time": now_iso(), "route": record.route,
                                 "requestId": record.request_id, "credits": record.credits,
                                 "items": record.items}) + "\n")
+
+    def new_run_dir(self) -> Path:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        path = self.dir / "runs" / stamp
+        n = 1
+        while path.exists():  # two runs in the same second
+            n += 1
+            path = self.dir / "runs" / f"{stamp}-{n}"
+        path.mkdir(parents=True)
+        return path
 
     def delete(self) -> bool:
         if self.dir.exists():

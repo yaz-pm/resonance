@@ -33,3 +33,49 @@ class Person(BaseModel):
     fetched_at: dict[str, str] = Field(default_factory=dict)  # platform -> ISO time of last fetch
     next_post_number: int = 1
     next_pasted_number: int = 1
+
+
+Category = Literal["value", "hiring_signal", "pet_peeve", "recurring_story", "writing_style"]
+CheckStatus = Literal["passed", "failed"]
+
+
+class Citation(BaseModel):
+    """One cited source and a passage copied exactly from that source."""
+
+    source_id: str
+    quote: str
+
+
+class ExtractedFinding(BaseModel):
+    """One finding as the model returns it, before checking. Every cited source carries its
+    own quote, so each citation can be checked against that source's text."""
+
+    category: Category
+    claim: str
+    citations: list[Citation]
+
+
+class ExtractionResult(BaseModel):
+    """The structured output schema for one chunk."""
+
+    findings: list[ExtractedFinding]
+
+
+class CheckedCitation(Citation):
+    ok: bool
+    problem: str | None = None
+
+
+class Finding(BaseModel):
+    """A checked finding, saved to findings/chunk_NN.json. Only `passed` findings go to later
+    steps. A finding passes if at least one citation checked out; citations that didn't are
+    moved to `dropped_citations` and never used."""
+
+    category: Category
+    claim: str
+    source_ids: list[str]  # IDs of the citations that checked out, the only ones later steps may cite
+    citations: list[CheckedCitation]  # the citations that checked out
+    dropped_citations: list[CheckedCitation] = Field(default_factory=list)  # each with its problem
+    chunk: int
+    status: CheckStatus
+    problems: list[str] = Field(default_factory=list)  # why citations were dropped, or why it failed

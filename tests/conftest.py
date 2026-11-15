@@ -1,13 +1,16 @@
-"""Fake Social Fetch API for tests. No real calls, no credits."""
+"""Fakes for tests: Social Fetch and Claude. No real calls, no credits, no keys."""
 
 from __future__ import annotations
 
 import json
+import re
 
 import httpx
 import pytest
 
 from resonance import cli
+from resonance.extract import ModelReply
+from resonance.models import Citation, ExtractedFinding, ExtractionResult
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
 
@@ -81,12 +84,46 @@ class FakeSocialFetch:
             {"data": data, "meta": {"requestId": "req_test", "creditsCharged": credits}}))
 
 
+SOURCE_RE = re.compile(r'<source id="([^"]+)"[^>]*>\n(.*?)\n</source>', re.S)
+
+
+class FakeLLM:
+    """Stands in for Claude. For every source in the chunk it returns one finding that
+    quotes the source exactly. Tests can add bad findings or make chunks fail."""
+
+    def __init__(self):
+        self.calls: list[dict] = []
+        self.extra: list[ExtractedFinding] = []  # added to every chunk's reply
+        self.fail_chunks: set[int] = set()  # chunk numbers that come back with an error
+        self.fallback_chunks: set[int] = set()  # chunks the main model declines and the fallback finishes
+
+    def extract(self, *, model, system, user, max_tokens, effort):
+        self.calls.append({"model": model, "system": system, "user": user, "max_tokens": max_tokens})
+        number = int(re.search(r"This is batch (\d+) of", user).group(1))
+        if number in self.fail_chunks:
+            return ModelReply(None, 1000, 0, "refusal", "the model declined this chunk (category: None)")
+        findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}",
+                                     citations=[Citation(source_id=sid, quote=text.strip()[:60])])
+                    for sid, text in SOURCE_RE.findall(user)]
+        reply = ModelReply(ExtractionResult(findings=findings + self.extra),
+                           input_tokens=len(user) // 4, output_tokens=200 * len(findings), stop_reason="end_turn",
+                           served_by=model)
+        if number in self.fallback_chunks:
+            reply.served_by, reply.fell_back = "claude-sonnet-5", True
+            reply.usage_by_model = {model: [reply.input_tokens, 50],
+                                    "claude-sonnet-5": [reply.input_tokens, reply.output_tokens]}
+        return reply
+
+
 @pytest.fixture
 def fake_api(monkeypatch, tmp_path):
     fake = FakeSocialFetch()
+    fake.llm = FakeLLM()
     monkeypatch.setattr(cli, "make_http", lambda: httpx.Client(
         base_url="https://api.socialfetch.dev", transport=httpx.MockTransport(fake.handler)))
+    monkeypatch.setattr(cli, "make_llm", lambda: fake.llm)
     monkeypatch.setenv("SOCIALFETCH_API_KEY", "sfk_test_not_real")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-real")
     monkeypatch.setenv("RESONANCE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.chdir(tmp_path)  # so no real .env is picked up
     return fake
