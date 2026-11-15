@@ -1,0 +1,166 @@
+"""Thin Social Fetch client: the three calls Resonance needs, with credit tracking.
+
+Field names come from the test call recorded in plans/research_notes.md (section 2a).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Callable
+
+import httpx
+
+BASE_URL = "https://api.socialfetch.dev"
+
+
+class SocialFetchError(Exception):
+    """A call failed. Failed calls are not charged by Social Fetch."""
+
+
+class OutOfCredits(SocialFetchError):
+    """HTTP 402: the account has no credits left."""
+
+
+class NotFound(SocialFetchError):
+    """The profile was not found or is not public."""
+
+
+@dataclass
+class CallRecord:
+    route: str
+    request_id: str | None
+    credits: int
+
+
+@dataclass
+class RawPost:
+    platform_id: str
+    kind: str
+    url: str | None
+    published_at: str | None
+    text: str
+    metrics: dict = field(default_factory=dict)
+
+
+class SocialFetchClient:
+    def __init__(self, api_key: str, http: httpx.Client | None = None,
+                 on_call: Callable[[CallRecord], None] | None = None):
+        self._http = http or httpx.Client(base_url=BASE_URL, timeout=120)
+        self._headers = {"x-api-key": api_key}
+        self._on_call = on_call
+        self.calls: list[CallRecord] = []
+
+    @property
+    def credits_used(self) -> int:
+        return sum(c.credits for c in self.calls)
+
+    def _get(self, route: str, params: dict | None = None) -> dict:
+        try:
+            resp = self._http.get(route, params=params, headers=self._headers)
+        except httpx.HTTPError as e:
+            raise SocialFetchError(f"network error on {route}: {e}") from e
+        if resp.status_code == 402:
+            raise OutOfCredits("Social Fetch says the account is out of credits (HTTP 402).")
+        if resp.status_code == 404:
+            raise NotFound(f"not found ({route})")
+        if resp.status_code >= 400:
+            raise SocialFetchError(f"HTTP {resp.status_code} on {route}: {resp.text[:200]}")
+        body = resp.json()
+        meta = body.get("meta") or {}
+        record = CallRecord(route=route, request_id=meta.get("requestId"),
+                            credits=int(meta.get("creditsCharged") or 0))
+        self.calls.append(record)
+        if self._on_call:
+            self._on_call(record)
+        data = body.get("data") or {}
+        if data.get("lookupStatus") == "not_found":
+            raise NotFound(f"not found or not public ({route})")
+        return data
+
+    # --- LinkedIn -------------------------------------------------------------------
+
+    def linkedin_entity_id(self, handle: str) -> tuple[str, str | None]:
+        """Return (entityId, display name) for a LinkedIn handle."""
+        data = self._get("/v2/linkedin/profiles", {"handle": handle})
+        profile = data.get("profile") or {}
+        entity_id = profile.get("entityId")
+        if not entity_id:
+            raise SocialFetchError("LinkedIn profile response had no entityId")
+        return entity_id, profile.get("displayName") or profile.get("name")
+
+    def linkedin_posts(self, entity_id: str, cap: int) -> list[RawPost]:
+        posts: list[RawPost] = []
+        cursor: str | None = None
+        while len(posts) < cap:
+            params = {"cursor": cursor} if cursor else None
+            data = self._get(f"/v2/linkedin/people/{entity_id}/posts", params)
+            for a in data.get("activities") or []:
+                posts.append(_linkedin_post(a, entity_id))
+            page = data.get("page") or {}
+            cursor = page.get("nextCursor")
+            if not page.get("hasMore") or not cursor:
+                break
+        return posts[:cap]
+
+    # --- X --------------------------------------------------------------------------
+
+    def x_tweets(self, handle: str, cap: int) -> list[RawPost]:
+        posts: list[RawPost] = []
+        cursor: str | None = None
+        while len(posts) < cap:
+            params: dict = {"limit": min(100, cap - len(posts))}
+            if cursor:
+                params["cursor"] = cursor
+            data = self._get(f"/v1/twitter/profiles/{handle}/tweets", params)
+            for t in data.get("tweets") or []:
+                posts.append(_x_post(t))
+            page = data.get("page") or {}
+            cursor = page.get("nextCursor")
+            if not page.get("hasMore") or not cursor:
+                break
+        return posts[:cap]
+
+
+def _ms_to_iso(ms) -> str | None:
+    try:
+        return datetime.fromtimestamp(int(ms) / 1000, tz=timezone.utc).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _linkedin_post(a: dict, founder_entity_id: str) -> RawPost:
+    author_id = (a.get("author") or {}).get("entityId")
+    if a.get("repostedBy") or (author_id and author_id != founder_entity_id):
+        kind = "repost"  # someone else's words that the founder amplified
+    elif a.get("resharedPostContent"):
+        kind = "reshare"  # the founder's commentary is in `text`
+    else:
+        kind = "post"
+    eng = a.get("engagements") or {}
+    return RawPost(
+        platform_id=str(a.get("entityId")),
+        kind=kind,
+        url=a.get("url"),
+        published_at=_ms_to_iso((a.get("postedAt") or {}).get("timestamp")),
+        text=a.get("text") or "",
+        metrics={k: eng.get(k) for k in ("totalReactions", "commentsCount", "repostsCount") if k in eng},
+    )
+
+
+def _x_post(t: dict) -> RawPost:
+    if t.get("isRetweet"):
+        kind = "repost"
+    elif t.get("isQuote"):
+        kind = "reshare"
+    else:
+        kind = "post"
+    m = t.get("metrics") or {}
+    return RawPost(
+        platform_id=str(t.get("id")),
+        kind=kind,
+        url=t.get("url"),
+        published_at=t.get("createdAt"),
+        text=t.get("text") or "",
+        metrics={k: m.get(k) for k in ("favorites", "retweets", "replies", "views") if k in m},
+    )
