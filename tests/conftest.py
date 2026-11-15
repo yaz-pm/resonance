@@ -136,7 +136,7 @@ def fake_api(monkeypatch, tmp_path):
     return fake
 
 
-SECTION_OF = {"value": "values", "hiring_signal": "hiring_signals", "pet_peeve": "pet_peeves",
+SECTION_OF = {"background": "background", "value": "values", "hiring_signal": "hiring_signals", "pet_peeve": "pet_peeves",
               "recurring_story": "recurring_stories", "writing_style": "writing_style"}
 
 

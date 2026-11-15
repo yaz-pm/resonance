@@ -35,7 +35,7 @@ class Person(BaseModel):
     next_pasted_number: int = 1
 
 
-Category = Literal["value", "hiring_signal", "pet_peeve", "recurring_story", "writing_style"]
+Category = Literal["background", "value", "hiring_signal", "pet_peeve", "recurring_story", "writing_style"]
 CheckStatus = Literal["passed", "failed"]
 
 
@@ -91,6 +91,7 @@ class ProfilePoint(BaseModel):
 class Profile(BaseModel):
     """What Opus writes from the checked findings."""
 
+    background: list[ProfilePoint]
     values: list[ProfilePoint]
     hiring_signals: list[ProfilePoint]
     pet_peeves: list[ProfilePoint]

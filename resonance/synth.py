@@ -15,7 +15,7 @@ from .chunking import estimate_tokens
 from .extract import LLM, ModelReply, load_prompt
 from .models import Finding, MatchResult, Profile, Source
 
-PROFILE_SECTIONS = ["values", "hiring_signals", "pet_peeves", "recurring_stories", "writing_style"]
+PROFILE_SECTIONS = ["background", "values", "hiring_signals", "pet_peeves", "recurring_stories", "writing_style"]
 
 
 @dataclass

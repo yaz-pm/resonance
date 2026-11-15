@@ -43,7 +43,7 @@ Everything for a person is saved under `data/people/<handle>/`, which is gitigno
 
 After the sources are saved, `run` shows one estimate for all the model calls and asks before going on (`--yes` skips the question). Then:
 
-1. **Extraction:** Claude Sonnet 5.5 reads the sources in chunks (`--chunk-tokens`, default 20,000) and returns findings, each citing posts with an exact quote from each. A citation checker drops any citation whose quote isn't in its post. Findings are saved to `data/people/<slug>/findings/chunk_NN.json`.
+1. **Extraction:** Claude Sonnet 5.5 reads the sources in chunks (`--chunk-tokens`, default 10,000) and returns findings, each citing posts with an exact quote from each. A citation checker drops any citation whose quote isn't in its post. Findings are saved to `data/people/<slug>/findings/chunk_NN.json`.
 2. **Profile:** Claude Opus 5.5 merges the checked findings into a profile: values, what they look for in people, pet peeves, recurring stories and writing style.
 3. **Match and drafts:** Opus compares the profile with your `about_me.md` and the `--goal`, then writes the three strongest overlaps, your biggest gap, a lead angle, and three email drafts of 150 words or fewer (shared belief, proof of work, direct and brief). This step is skipped if `--goal` or `about_me.md` is missing.
 4. **Report:** the checker runs again on everything Opus wrote, so every claim in the report cites a checked post. `report.md` has five parts: Profile, Match, Drafts, Sources and Citation check.

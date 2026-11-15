@@ -8,6 +8,7 @@ from .checker import ReportCheck
 from .models import Finding, MatchResult, Profile, Source
 
 SECTION_TITLES = {
+    "background": "Background and motivations",
     "values": "What they value",
     "hiring_signals": "What they look for in people",
     "pet_peeves": "Pet peeves",
