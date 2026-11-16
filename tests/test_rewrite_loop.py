@@ -115,7 +115,7 @@ def test_yes_after_the_first_rewrite_stops_there(fake_api, tmp_path, about_me):
     full_run(fake_api)
     assert critic_types(fake_api) == ["Critique", "Draft", "Critique"]
     run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["stop_reason"] == "yes with no High or Medium flags" and run["critic"]["best_version"] == 1
+    assert run["critic"]["stop_reason"] == "yes with no High or Medium flags"
 
 
 # --- what the writer gets and keeps ----------------------------------------------------------
@@ -167,7 +167,7 @@ def test_confirm_first_changes_are_applied_and_highlighted(fake_api, tmp_path, a
 
 # --- the report ------------------------------------------------------------------------------
 
-def test_every_version_is_shown_with_the_best_marked(fake_api, tmp_path, about_me):
+def test_every_version_is_shown_for_the_owner_to_pick(fake_api, tmp_path, about_me):
     fake_api.llm.critic_edit = {"critique": verdicts(("No", 1), ("Maybe", 0), ("Maybe", 2))}
     result = full_run(fake_api)
     assert result.exit_code == 0, result.output
@@ -175,18 +175,11 @@ def test_every_version_is_shown_with_the_best_marked(fake_api, tmp_path, about_m
     assert "### Rewrites" in crit
     rows = [l for l in crit.splitlines() if l.startswith(("| Original", "| Rewrite"))]
     assert len(rows) == 3
-    assert rows[1].startswith("| Rewrite 1 ← best | Maybe | 0 |")
-    assert "**Best version: Rewrite 1.**" in crit
+    assert rows[1].startswith("| Rewrite 1 | Maybe | 0 |") and rows[1].endswith("| no |")
+    assert "← best" not in crit and "**You pick which version to send.**" in crit
     assert "#### Rewrite 1" in crit and "#### Rewrite 2" in crit
     assert crit.count("**Verdict: ") == 3  # the original's read plus one per rewrite
-    assert "Best version: rewrite 1." in result.output
-
-
-def test_ties_go_to_the_earlier_version(fake_api, tmp_path, about_me):
-    fake_api.llm.critic_edit = {"critique": verdicts(("Maybe", 1), ("Maybe", 1), ("Maybe", 1))}
-    full_run(fake_api)
-    run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["best_version"] == 0
+    assert "3 versions in the report; you pick which to send." in result.output
 
 
 def test_a_failed_rewrite_keeps_earlier_versions_and_exits_non_zero(fake_api, tmp_path, about_me):

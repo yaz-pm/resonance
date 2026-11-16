@@ -65,15 +65,20 @@ CRITIC_MAX_TOKENS = 32_000  # per call, includes thinking; the "at most" figure 
 CRITIC_TYPICAL_OUTPUT_TOKENS = 4_500  # per call, for the "about" figure (a guess until the first live run)
 CRITIC_MAX_CHANGES = 5
 CRITIC_FLAG_KINDS = ("broke their rule", "wrong motivation", "weak bridge", "bad personalization", "CTA mismatch",
-                     "tone clash", "credibility gap", "unclear wording", "length", "spam")
+                     "tone clash", "credibility gap", "unclear wording", "length", "spam", "confessed weakness")
 # YAS-16 (owner, 2026-11-15): flags about the message's own wording need no source ID; they're labelled instead.
-WORDING_FLAG_KINDS = ("unclear wording", "length", "spam", "tone clash")
+WORDING_FLAG_KINDS = ("unclear wording", "length", "spam", "tone clash", "confessed weakness")
+# YAS-16 follow-up (owner, 2026-11-16): a message that admits a weakness is flagged at least Medium, so it
+# can't end the loop on a Yes. Severities below are enforced by the checker, whatever the critic said.
+FORCED_SEVERITY = {"broke their rule": "High"}
+MIN_SEVERITY = {"confessed weakness": "Medium"}
 CRITIC_FLAG_HINTS = {"bad personalization": "including \"I noticed…\" openers and flattery",
                      "weak bridge": "the proof isn't connected to what you care about most; High if the connection is missing",
+                     "confessed weakness": "the message admits a gap or lack of experience; at least Medium",
                      "unclear wording": "a phrase you'd misread or have to reread, such as an ambiguous claim",
                      "broke their rule": "the message breaks one of your rules from the world model; always High"}
 # YAS-15 (owner, 2026-11-15): the person's own rules are hard constraints. Breaking one, or going over the
-# word limit, is always a High flag, and such a version can't be marked best while another version isn't.
+# word limit, is always a High flag, and the report marks such a version (the owner picks which to send, YAS-16).
 
 # Critic rewrite loop (YAS-13): the owner's choices of 2026-11-15. Ask before changing them.
 CRITIC_MAX_REWRITES = 2  # so at most 3 full reads of the picked draft

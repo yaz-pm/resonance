@@ -220,12 +220,26 @@ def check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict[
     """Apply the citation rules, force broken-rule flags to High, and add a High length flag when the
     body is over the word limit (counted here, not judged by the model)."""
     c = _check_critique(c, draft, verified, sources, check)
-    flags = [f.model_copy(update={"severity": "High"}) if f.kind == RULE_FLAG else f for f in c.flags]
+    flags = [_enforce_severity(f) for f in c.flags]
     words, limit = len(draft.body.split()), word_limit(world)
     if words > limit:
         flags.append(Flag(kind="length", location="whole message", severity="High",
                           issue=f"{words} words, over their {limit}-word limit (counted).", source_ids=_rule_ids(world)))
     return c.model_copy(update={"flags": flags})
+
+
+SEVERITY_RANK = {"High": 0, "Medium": 1, "Low": 2}
+
+
+def _enforce_severity(f: Flag) -> Flag:
+    """Severities the owner fixed: a broken rule is always High (YAS-15), a confessed weakness at least
+    Medium (YAS-16)."""
+    if f.kind in config.FORCED_SEVERITY:
+        return f.model_copy(update={"severity": config.FORCED_SEVERITY[f.kind]})
+    floor = config.MIN_SEVERITY.get(f.kind)
+    if floor and SEVERITY_RANK[f.severity] > SEVERITY_RANK[floor]:
+        return f.model_copy(update={"severity": floor})
+    return f
 
 
 def breaks_rules(c: Critique | None) -> bool:
@@ -280,12 +294,9 @@ class Version:
     change_share: float | None = None  # share of words changed from the previous version
     cut_from: int | None = None  # body words before the cut, if the writer had to cut it to the limit
 
-    def score(self) -> tuple:
-        """Lower is better. A version that breaks one of the person's rules ranks below any that doesn't."""
-        c = self.critique
-        # YAS-16: Low flags are nitpicks and don't count, so a fuller version isn't beaten on minor flags alone.
-        return (breaks_rules(c), VERDICT_RANK[c.verdict], sum(f.severity == "High" for f in c.flags),
-                sum(f.severity == "Medium" for f in c.flags))
+    @property
+    def breaks_rules(self) -> bool:
+        return breaks_rules(self.critique)
 
 
 def word_change(a: Draft, b: Draft) -> float:
@@ -310,12 +321,6 @@ class CriticResult:
     def cost(self) -> float:
         return sum(s.cost for s in self.steps.values())
 
-    @property
-    def best(self) -> int | None:
-        """The version with the best verdict, then fewest High flags, then fewest flags; earlier wins ties."""
-        read = [i for i, v in enumerate(self.versions) if v.critique is not None]
-        return min(read, key=lambda i: (self.versions[i].score(), i)) if read else None
-
     def record(self) -> dict:
         out: dict = {"model": config.CRITIC_MODEL, "world_model": "reused" if self.world_reused else "built",
                      "error": self.error, "cost_usd": round(self.cost, 4),
@@ -330,12 +335,12 @@ class CriticResult:
         if self.versions:
             out["rewrites"] = len(self.versions) - 1
             out["stop_reason"] = self.stop_reason
-            out["best_version"] = self.best
             out["versions"] = [{"verdict": v.critique.verdict if v.critique else None,
                                 "high_flags": sum(f.severity == "High" for f in v.critique.flags) if v.critique else None,
                                 "words": len(v.draft.body.split()), "change_share":
                                     round(v.change_share, 3) if v.change_share is not None else None,
-                                "confirm_first": len(v.confirm), "cut_from": v.cut_from} for v in self.versions]
+                                "confirm_first": len(v.confirm), "cut_from": v.cut_from,
+                                "breaks_rules": v.breaks_rules} for v in self.versions]
         return out
 
 

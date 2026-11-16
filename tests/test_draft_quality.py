@@ -10,9 +10,8 @@ import pytest
 from typer.testing import CliRunner
 
 from resonance.cli import app
-from resonance.critic import Version
 from resonance.extract import load_prompt
-from resonance.models import Change, Critique, Draft, Flag
+from resonance.models import Change, Flag
 from tests.conftest import li_activity
 
 runner = CliRunner()
@@ -37,17 +36,6 @@ def full_run(fake_api):
     return runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
 
 
-def critique(verdict: str, *severities: str) -> Critique:
-    return Critique(subject_reaction="s", opening_reaction="o", vibe="human", red_flags=[], survived_gut=True,
-                    verdict=verdict, verdict_reason="r", likely_action="reply", changes=[],
-                    flags=[Flag(kind="credibility gap", location="p1", severity=s, issue="i", source_ids=["P1"])
-                           for s in severities])
-
-
-def version(c: Critique) -> Version:
-    return Version(draft=Draft(strategy="s", subject="x", body="y"), critique=c)
-
-
 # --- 1. every draft makes the full case; 4. no confessions ------------------------------------
 
 def test_the_drafts_prompt_asks_every_draft_for_the_full_case_and_no_confessions():
@@ -60,40 +48,17 @@ def test_the_drafts_prompt_asks_every_draft_for_the_full_case_and_no_confessions
     assert "Keep the case intact" in rewrite and "Don't add confessions of weakness" in rewrite
 
 
-# --- 2. scoring ignores Low flags ---------------------------------------------------------------
+# --- 2. the owner picks the version (2026-11-16); the critic no longer scores versions ------------
 
-def test_low_flags_no_longer_decide_the_best_version():
-    thin = version(critique("Yes", "Low"))
-    fuller = version(critique("Yes", "Low", "Low", "Low"))  # the CityStream case: more nitpicks, nothing real
-    assert thin.score() == fuller.score()  # a tie, so the earlier version wins only on equal real problems
-    assert version(critique("Yes", "Medium")).score() > version(critique("Yes", "Low", "Low")).score()
-    assert version(critique("Maybe")).score() > version(critique("Yes", "Medium")).score()
-
-
-def test_a_fuller_rewrite_with_more_low_flags_is_not_beaten(fake_api, tmp_path, about_me):
-    state = {"n": 0}
-
-    def edit(c):
-        state["n"] += 1
-        ids = c.flags[0].source_ids
-        c.verdict = "Maybe" if state["n"] == 1 else "Yes"
-        lows = 1 if state["n"] == 1 else 3
-        c.flags = [Flag(kind="credibility gap", location="p1", severity="Medium" if state["n"] == 1 else "Low",
-                        issue="m", source_ids=ids)] + [
-                  Flag(kind="credibility gap", location="p2", severity="Low", issue=f"l{i}", source_ids=ids)
-                  for i in range(lows)]
-        return c
-    fake_api.llm.critic_edit = {"critique": edit}
-    full_run(fake_api)
-    run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["best_version"] == 1
-
-
-# --- 3. strictness -------------------------------------------------------------------------------
-
-def test_the_critic_is_told_a_missing_bridge_is_high():
-    text = load_prompt("critique_system.txt")
-    assert 'If it doesn\'t make that connection, flag "weak bridge" as High.' in text
+def test_the_critic_no_longer_picks_a_best_version(fake_api, tmp_path, about_me):
+    result = full_run(fake_api)
+    d = last_run(tmp_path)
+    run = json.loads((d / "run.json").read_text())
+    assert "best_version" not in run["critic"] and "best_version" not in json.loads((d / "critique.json").read_text())
+    report = (d / "report.md").read_text()
+    assert "best" not in report.lower().replace("strongest", "")
+    assert "**You pick which version to send.**" in report
+    assert "you pick which to send" in result.output
 
 
 def test_a_yes_with_a_medium_flag_keeps_the_loop_going(fake_api, tmp_path, about_me):
@@ -129,3 +94,32 @@ def test_uncited_wording_flags_and_changes_are_kept_and_labelled(fake_api, tmp_p
     removed = json.loads((d / "run.json").read_text())["check"]["removed"]
     assert "flag (credibility gap): Uncited claim about me." in removed  # claims about the person still need a cite
     assert "change: A short body" in removed
+
+
+# --- owner's decisions of 2026-11-16 -----------------------------------------------------------
+
+def test_the_critic_flags_confessions_and_reads_first_line_rules_by_paragraph():
+    text = load_prompt("critique_system.txt")
+    assert 'flag "confessed weakness", at least Medium' in text
+    assert "Don't count it as honesty in the writer's favour." in text
+    assert "is met when the main point lands in the first paragraph" in text
+
+
+def _with_flags(*flags):
+    def edit(c):
+        ids = c.flags[0].source_ids
+        c.verdict = "Yes"
+        c.flags = [Flag(kind=k, location="paragraph 2", severity=sev, issue=f"{k}.", source_ids=ids if cite else [])
+                   for k, sev, cite in flags]
+        return c
+    return edit
+
+
+@pytest.mark.parametrize("given,kept", [("Low", "Medium"), ("Medium", "Medium"), ("High", "High")])
+def test_a_confession_is_at_least_medium_and_needs_no_citation(fake_api, tmp_path, about_me, given, kept):
+    fake_api.llm.critic_edit = {"critique": _with_flags(("confessed weakness", given, False),
+                                                        ("weak bridge", "Low", True))}
+    full_run(fake_api)
+    flags = json.loads((last_run(tmp_path) / "critique.json").read_text())["versions"][0]["critique"]["flags"]
+    assert {f["kind"]: f["severity"] for f in flags} == {"confessed weakness": kept, "weak bridge": "Low"}
+    assert flags[0]["about_wording"] and flags[0]["source_ids"] == []

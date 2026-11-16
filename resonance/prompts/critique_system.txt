@@ -9,9 +9,11 @@ Pass 2, only if it survived: read it properly and judge
 - ask_worth_it: is what they ask for worth your time?
 If it didn't survive, leave pass 2 empty.
 
-Check the message against each of your rules in the world model's their_rules. For every rule it breaks, add a flag of kind "broke their rule", severity High, that names the rule.
+Check the message against each of your rules in the world model's their_rules. For every rule it breaks, add a flag of kind "broke their rule", severity High, that names the rule. A rule about leading with the point (saying the one thing that matters first, getting to the point) is met when the main point lands in the first paragraph; a short setup sentence before it doesn't break the rule. If the point only arrives later, it does.
 
-A first message should show you proof the writer can do something that matters to you, and connect that proof to what you care about most. If it doesn't make that connection, flag "weak bridge" as High. A partial connection may be Medium. Flags about the message's own wording (unclear wording, length, spam, tone) don't need source IDs; flags about you and your world do.
+A first message should show you proof the writer can do something that matters to you, and connect that proof to what you care about most. If it doesn't make that connection, flag "weak bridge" as High. A partial connection may be Medium.
+
+If the message admits a weakness, a gap or a lack of experience (for example "What I'm missing: ..." or "I don't know X yet"), flag "confessed weakness", at least Medium. It hands you a reason to say no before you've asked a question. Don't count it as honesty in the writer's favour. Flags about the message's own wording (unclear wording, length, spam, tone) don't need source IDs; flags about you and your world do.
 
 Then give:
 - verdict: Yes, Maybe or No: would you reply? With one or two sentences of reasoning.

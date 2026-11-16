@@ -302,26 +302,23 @@ def _rewrites_block(critic) -> list[str]:
     versions = critic.versions
     if len(versions) < 2:
         return [f"_No rewrite: {critic.stop_reason}._", ""] if critic.stop_reason and not critic.error else []
-    best = critic.best
     out = ["### Rewrites", "",
            f"_The writer applied the critic's top {_top_changes()} changes each round, and the critic read the "
            f"result again. Stopped: {critic.stop_reason}._", "",
-           "| Version | Verdict | High flags | All flags | Words | Words changed |", "|---|---|---|---|---|---|"]
+           "| Version | Verdict | High flags | All flags | Words | Words changed | Breaks their rules |",
+           "|---|---|---|---|---|---|---|"]
     for i, v in enumerate(versions):
         c = v.critique
-        mark = " ← best" if i == best else ""
         changed = f"{v.change_share:.0%}" if v.change_share is not None else "—"
         if c is None:
-            out.append(f"| {_version_name(i)}{mark} | _not read_ | | | {len(v.draft.body.split())} | {changed} |")
+            out.append(f"| {_version_name(i)} | _not read_ | | | {len(v.draft.body.split())} | {changed} | |")
         else:
             highs = sum(f.severity == "High" for f in c.flags)
-            out.append(f"| {_version_name(i)}{mark} | {c.verdict} | {highs} | {len(c.flags)} | "
-                       f"{len(v.draft.body.split())} | {changed} |")
+            out.append(f"| {_version_name(i)} | {c.verdict} | {highs} | {len(c.flags)} | "
+                       f"{len(v.draft.body.split())} | {changed} | {'**yes**' if v.breaks_rules else 'no'} |")
     out.append("")
-    if best is not None:
-        tie = " Ties go to the earlier version, to avoid over-polishing." if best == 0 else ""
-        out += [f"**Best version: {_version_name(best)}.** Every version is kept here, so you can send any of them.{tie}",
-                ""]
+    out += ["**You pick which version to send.** The critic doesn't choose: in blind tests its pick and the owner's "
+            "differed. Don't send a version that breaks their rules.", ""]
     for i, v in enumerate(versions[1:], 1):
         cut = f", cut from {v.cut_from} to fit their limit" if v.cut_from else ""
         out += [f"#### {_version_name(i)} ({len(v.draft.body.split())} words{cut})", "",

@@ -157,7 +157,7 @@ def test_a_broken_rule_is_forced_to_high_and_forces_another_round(fake_api, tmp_
     assert run["critic"]["versions"][1]["high_flags"] == 1 and run["critic"]["rewrites"] == 2
     saved = json.loads((d / "critique.json").read_text())
     assert saved["versions"][1]["critique"]["flags"][-1]["severity"] == "High"
-    assert run["critic"]["best_version"] != 1
+    assert run["critic"]["versions"][1]["breaks_rules"] is True
 
 
 def test_an_over_limit_draft_gets_a_counted_high_flag(fake_api, tmp_path, about_me):
@@ -173,7 +173,7 @@ def test_an_over_limit_draft_gets_a_counted_high_flag(fake_api, tmp_path, about_
     assert any(f["kind"] == "length" and f["severity"] == "High" and "120 words, over their 100-word limit (counted)"
                in f["issue"] for f in flags)
     run = json.loads((d / "run.json").read_text())
-    assert run["critic"]["best_version"] != 0  # the over-limit original can't be best once a rewrite fits
+    assert run["critic"]["versions"][0]["breaks_rules"] is True  # marked, so the owner doesn't send it
     assert "120 words, over their 100-word limit (counted)." in section((d / "report.md").read_text(), "Critique")
 
 
@@ -202,18 +202,21 @@ def test_a_rewrite_still_over_after_the_cut_is_discarded(fake_api, tmp_path, abo
     full_run(fake_api)
     d = last_run(tmp_path)
     run = json.loads((d / "run.json").read_text())
-    assert run["critic"]["rewrites"] == 0 and run["critic"]["best_version"] == 0
+    assert run["critic"]["rewrites"] == 0
     assert "stayed over the 100-word limit after a cut" in run["critic"]["stop_reason"]
     assert any("still 104 after a cut" in w for w in run["check"]["warnings"])
     assert [c["output_type"] for c in fake_api.llm.calls].count("Critique") == 1  # never read
 
 
-def test_a_rule_breaking_version_is_never_best_while_another_is_clean(fake_api, tmp_path, about_me):
+def test_a_rule_breaking_version_is_marked_in_the_report(fake_api, tmp_path, about_me):
     # the original says Yes but breaks a rule; rewrite 1 is only a Maybe but breaks nothing
     fake_api.llm.critic_edit = {"critique": _critique_script(("Yes", [broke_rule]), ("Maybe", []), ("Maybe", []))}
     full_run(fake_api)
-    run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["versions"][0]["verdict"] == "Yes" and run["critic"]["best_version"] in (1, 2)
+    d = last_run(tmp_path)
+    run = json.loads((d / "run.json").read_text())
+    assert [v["breaks_rules"] for v in run["critic"]["versions"]] == [True, False, False]
+    rows = [l for l in section((d / "report.md").read_text(), "Critique").splitlines() if l.startswith("| Original")]
+    assert rows[0].endswith("| **yes** |")
 
 
 # --- old world models and --no-critic ------------------------------------------------------------

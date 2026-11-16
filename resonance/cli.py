@@ -453,7 +453,7 @@ def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Pa
                  "versions": [{"draft": v.draft.model_dump(), "critique": v.critique.model_dump() if v.critique else None,
                                "applied": [ch.model_dump() for ch in v.applied], "confirm_first": v.confirm,
                                "change_share": v.change_share, "cut_from": v.cut_from} for v in critic.versions],
-                 "stop_reason": critic.stop_reason, "best_version": critic.best, "error": critic.error}
+                 "stop_reason": critic.stop_reason, "error": critic.error}
         (run_dir / "critique.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False))
     if critic.gut is not None and critic.picked is not None:
         typer.echo(f"Gut pass: picked Draft {critic.picked + 1} ({match.drafts[critic.picked].strategy}).")
@@ -467,9 +467,8 @@ def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Pa
             typer.echo(f"Rewrite {i}: {v.critique.verdict}, {highs} High flags, {v.change_share:.0%} of words changed.")
         else:
             typer.echo(f"Rewrite {i}: only {v.change_share:.0%} of words changed, so it wasn't read again.")
-    if len(critic.versions) > 1 and critic.best is not None:
-        name = "the original" if critic.best == 0 else f"rewrite {critic.best}"
-        typer.echo(f"Stopped: {critic.stop_reason}. Best version: {name}.")
+    if len(critic.versions) > 1:
+        typer.echo(f"Stopped: {critic.stop_reason}. {len(critic.versions)} versions in the report; you pick which to send.")
     if critic.error:
         typer.secho(f"Persona critic: failed: {critic.error}. Match and drafts are kept.", fg="red", err=True)
     return critic
