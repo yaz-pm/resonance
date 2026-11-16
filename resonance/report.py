@@ -323,7 +323,8 @@ def _rewrites_block(critic) -> list[str]:
         out += [f"**Best version: {_version_name(best)}.** Every version is kept here, so you can send any of them.{tie}",
                 ""]
     for i, v in enumerate(versions[1:], 1):
-        out += [f"#### {_version_name(i)} ({len(v.draft.body.split())} words)", "",
+        cut = f", cut from {v.cut_from} to fit their limit" if v.cut_from else ""
+        out += [f"#### {_version_name(i)} ({len(v.draft.body.split())} words{cut})", "",
                 f"**Subject:** {v.draft.subject}", "", v.draft.body.strip(), ""]
         if v.confirm:
             out += ["**Check before sending.** These lines come from changes marked \"confirm first\": your "

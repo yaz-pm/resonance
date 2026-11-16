@@ -452,7 +452,7 @@ def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Pa
                  "critique": critic.critique.model_dump() if critic.critique else None,
                  "versions": [{"draft": v.draft.model_dump(), "critique": v.critique.model_dump() if v.critique else None,
                                "applied": [ch.model_dump() for ch in v.applied], "confirm_first": v.confirm,
-                               "change_share": v.change_share} for v in critic.versions],
+                               "change_share": v.change_share, "cut_from": v.cut_from} for v in critic.versions],
                  "stop_reason": critic.stop_reason, "best_version": critic.best, "error": critic.error}
         (run_dir / "critique.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False))
     if critic.gut is not None and critic.picked is not None:

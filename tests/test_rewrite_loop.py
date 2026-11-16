@@ -137,7 +137,7 @@ def test_the_writer_gets_only_the_top_changes(fake_api, tmp_path, about_me):
     assert "at most 100 words" in first["user"] and '<message strategy="Proof of work">' in first["user"]
 
 
-def test_rewrites_keep_the_strategy_and_long_ones_are_flagged(fake_api, tmp_path, about_me):
+def test_rewrites_keep_the_strategy_and_long_ones_are_cut(fake_api, tmp_path, about_me):
     long_body = " ".join(["word"] * 160)
     fake_api.llm.critic_edit = {"rewrite": lambda d: Draft(strategy="Something else", subject=d.subject, body=long_body)}
     full_run(fake_api)
@@ -146,7 +146,8 @@ def test_rewrites_keep_the_strategy_and_long_ones_are_flagged(fake_api, tmp_path
     assert all(v["draft"]["strategy"] == "Proof of work" for v in saved["versions"])
     warnings = json.loads((d / "run.json").read_text())["check"]["warnings"]
     assert any("Rewrite 1 came back as strategy 'Something else'" in w for w in warnings)
-    assert any("Rewrite 1 is 160 words, over the 100-word limit." in w for w in warnings)
+    assert any("Rewrite 1 came back at 160 words, over the 100-word limit, and was cut to 95." in w for w in warnings)
+    assert all(len(v["draft"]["body"].split()) <= 100 for v in saved["versions"])
 
 
 def test_confirm_first_changes_are_applied_and_highlighted(fake_api, tmp_path, about_me):

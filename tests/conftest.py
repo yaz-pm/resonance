@@ -152,10 +152,17 @@ CHANGE_RE = re.compile(r'Current: "(.*?)"\n.*?Suggested rewrite: "(.*?)"', re.S)
 
 
 def _fake_rewrite(self, user):
-    """The writer: apply each listed change by plain replacement."""
+    """The writer: apply each listed change by plain replacement. A cut prompt (YAS-15) keeps the first
+    max_words words, unless critic_edit["cut"] says otherwise."""
     m = re.search(r'<message strategy="([^"]+)">\n(.*?)\n</message>', user, re.S)
     strategy, message = m.group(1), m.group(2)
     subject, body = message.split("\n\n", 1)
+    if "<cut>" in user:
+        self.critic_calls["cut"] = self.critic_calls.get("cut", 0) + 1
+        limit = int(re.search(r"at most (\d+) words", _between(user, "cut")).group(1))
+        result = Draft(strategy=strategy, subject=subject.removeprefix("Subject: "),
+                       body=" ".join(body.split()[:limit - 5]))
+        return self.critic_edit["cut"](result) if "cut" in self.critic_edit else result
     for current, rewrite in CHANGE_RE.findall(_between(user, "changes_to_apply")):
         body = body.replace(current, rewrite)
     result = Draft(strategy=strategy, subject=subject.removeprefix("Subject: "), body=body)

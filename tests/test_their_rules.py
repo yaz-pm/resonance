@@ -160,18 +160,52 @@ def test_a_broken_rule_is_forced_to_high_and_forces_another_round(fake_api, tmp_
     assert run["critic"]["best_version"] != 1
 
 
-def test_going_over_the_limit_adds_a_counted_high_flag(fake_api, tmp_path, about_me):
-    fake_api.llm.critic_edit = {"critique": _critique_script(("Yes", [])),
-                                "rewrite": lambda d: d.model_copy(update={"body": "word " * 120})}
+def test_an_over_limit_draft_gets_a_counted_high_flag(fake_api, tmp_path, about_me):
+    def long_draft(m):
+        m.drafts[1].body = "word " * 120  # the draft the gut pass picks
+        return m
+    fake_api.llm.match_edit = long_draft
+    fake_api.llm.critic_edit = {"critique": _critique_script(("Yes", []))}
     full_run(fake_api)
     d = last_run(tmp_path)
     saved = json.loads((d / "critique.json").read_text())
-    flags = saved["versions"][1]["critique"]["flags"]
+    flags = saved["versions"][0]["critique"]["flags"]
     assert any(f["kind"] == "length" and f["severity"] == "High" and "120 words, over their 100-word limit (counted)"
                in f["issue"] for f in flags)
     run = json.loads((d / "run.json").read_text())
-    assert run["critic"]["best_version"] == 0  # the over-limit rewrite can't be best
+    assert run["critic"]["best_version"] != 0  # the over-limit original can't be best once a rewrite fits
     assert "120 words, over their 100-word limit (counted)." in section((d / "report.md").read_text(), "Critique")
+
+
+def test_an_over_limit_rewrite_is_cut_before_it_is_read(fake_api, tmp_path, about_me):
+    fake_api.llm.critic_edit = {"critique": _critique_script(("Yes", [])),
+                                "rewrite": lambda d: d.model_copy(update={"body": "word " * 102})}
+    result = full_run(fake_api)
+    assert "Cutting rewrite 1 from 102 to 100 words" in result.output
+    d = last_run(tmp_path)
+    run = json.loads((d / "run.json").read_text())
+    assert run["critic"]["versions"][1]["words"] == 95 and run["critic"]["versions"][1]["cut_from"] == 102
+    assert "cut_1" in run["critic"]["calls"]
+    cut_prompt = next(c["user"] for c in fake_api.llm.calls if "<cut>" in c["user"])
+    assert "The body below is 102 words. Cut it to at most 100 words." in cut_prompt and RULE in cut_prompt
+    # the critic reads the cut version, never the long one
+    read = [c["user"] for c in fake_api.llm.calls if c["output_type"] == "Critique"][1]
+    assert "word " * 96 not in read
+    report = (d / "report.md").read_text()
+    assert "#### Rewrite 1 (95 words, cut from 102 to fit their limit)" in report
+
+
+def test_a_rewrite_still_over_after_the_cut_is_discarded(fake_api, tmp_path, about_me):
+    fake_api.llm.critic_edit = {"critique": _critique_script(("Yes", [])),
+                                "rewrite": lambda d: d.model_copy(update={"body": "word " * 120}),
+                                "cut": lambda d: d.model_copy(update={"body": "word " * 104})}
+    full_run(fake_api)
+    d = last_run(tmp_path)
+    run = json.loads((d / "run.json").read_text())
+    assert run["critic"]["rewrites"] == 0 and run["critic"]["best_version"] == 0
+    assert "stayed over the 100-word limit after a cut" in run["critic"]["stop_reason"]
+    assert any("still 104 after a cut" in w for w in run["check"]["warnings"])
+    assert [c["output_type"] for c in fake_api.llm.calls].count("Critique") == 1  # never read
 
 
 def test_a_rule_breaking_version_is_never_best_while_another_is_clean(fake_api, tmp_path, about_me):
@@ -206,7 +240,7 @@ def test_no_critic_drafts_use_the_100_word_ceiling_without_rules(fake_api, tmp_p
     assert "WorldModel" not in [c["output_type"] for c in fake_api.llm.calls]
 
 
-def test_an_over_limit_rewrite_with_no_changes_left_is_still_cut(fake_api, tmp_path, about_me):
+def test_an_over_limit_rewrite_with_no_changes_left_is_cut_at_once(fake_api, tmp_path, about_me):
     state = {"n": 0}
 
     def no_more_changes(c):
@@ -224,7 +258,6 @@ def test_an_over_limit_rewrite_with_no_changes_left_is_still_cut(fake_api, tmp_p
     fake_api.llm.critic_edit = {"critique": no_more_changes, "rewrite": writer}
     full_run(fake_api)
     run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["rewrites"] == 2  # rewrite 1 broke the limit, so rewrite 2 cut it
-    assert [v["words"] for v in run["critic"]["versions"]][1:] == [120, 80]
-    second = prompts(fake_api, "Draft")[1]
-    assert "The body is 120 words; their limit is 100. This rule comes first." in second
+    # rewrite 1 came back at 120 and was cut before the critic read it, so no second round was needed
+    assert run["critic"]["rewrites"] == 1 and run["critic"]["versions"][1]["cut_from"] == 120
+    assert run["critic"]["versions"][1]["words"] == 95 and run["critic"]["versions"][1]["verdict"] == "Yes"

@@ -108,6 +108,12 @@ def build_rewrite_prompt(draft: Draft, changes: list[Change], about_me: str, per
         message=message_text(draft), changes=changes_text(changes))
 
 
+def build_cut_prompt(draft: Draft, person_name: str | None, world: WorldModel | None = None) -> str:
+    return Template(load_prompt("cut_user.txt")).substitute(
+        name_block=_name_block(person_name), rules_block=rules_block(world), words=len(draft.body.split()),
+        max_words=word_limit(world), strategy=draft.strategy, message=message_text(draft))
+
+
 # --- calls ----------------------------------------------------------------------------------
 
 def _call(llm: LLM, name: str, system: str, user: str, output_type) -> StepResult:
@@ -140,6 +146,14 @@ def write_rewrite(llm: LLM, draft: Draft, changes: list[Change], about_me: str, 
                      user=build_rewrite_prompt(draft, changes, about_me, person_name, world),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=Draft)
     return StepResult.from_reply("rewrite", reply, config.SYNTH_MODEL)
+
+
+def write_cut(llm: LLM, draft: Draft, person_name: str | None, world: WorldModel | None = None) -> StepResult:
+    """The writer cutting an over-limit rewrite to the person's word limit (YAS-15). Cuts only; adds nothing."""
+    reply = llm.call(model=config.SYNTH_MODEL, system=load_prompt("cut_system.txt"),
+                     user=build_cut_prompt(draft, person_name, world),
+                     max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=Draft)
+    return StepResult.from_reply("cut", reply, config.SYNTH_MODEL)
 
 
 # --- checks ---------------------------------------------------------------------------------
@@ -264,6 +278,7 @@ class Version:
     applied: list[Change] = field(default_factory=list)  # the changes the writer applied to get here
     confirm: list[str] = field(default_factory=list)  # applied "confirm first" rewrites to check before sending
     change_share: float | None = None  # share of words changed from the previous version
+    cut_from: int | None = None  # body words before the cut, if the writer had to cut it to the limit
 
     def score(self) -> tuple:
         """Lower is better. A version that breaks one of the person's rules ranks below any that doesn't."""
@@ -320,7 +335,7 @@ class CriticResult:
                                 "high_flags": sum(f.severity == "High" for f in v.critique.flags) if v.critique else None,
                                 "words": len(v.draft.body.split()), "change_share":
                                     round(v.change_share, 3) if v.change_share is not None else None,
-                                "confirm_first": len(v.confirm)} for v in self.versions]
+                                "confirm_first": len(v.confirm), "cut_from": v.cut_from} for v in self.versions]
         return out
 
 
@@ -413,13 +428,10 @@ def _clean_yes(c: Critique) -> bool:
     return c.verdict == "Yes" and not any(f.severity in ("High", "Medium") for f in c.flags)
 
 
-def _check_rewrite(new: Draft, old: Draft, n: int, check: ReportCheck, world: WorldModel | None = None) -> Draft:
+def _check_rewrite(new: Draft, old: Draft, n: int, check: ReportCheck) -> Draft:
     body = _strip_inline(new.body, check)
     if new.strategy.strip().lower() != old.strategy.strip().lower():
         check.warnings.append(f"Rewrite {n} came back as strategy '{new.strategy}'; kept '{old.strategy}'.")
-    words, limit = len(body.split()), word_limit(world)
-    if words > limit:
-        check.warnings.append(f"Rewrite {n} is {words} words, over the {limit}-word limit.")
     return Draft(strategy=old.strategy, subject=_strip_inline(new.subject, check), body=body)
 
 
@@ -450,9 +462,28 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
         if s.error:
             out.error, out.stop_reason = f"rewrite {n}: {s.error}", "error"
             return
-        new = _check_rewrite(s.result, last.draft, n, check, out.world)
+        new = _check_rewrite(s.result, last.draft, n, check)
+        cut_from, limit = None, word_limit(out.world)
+        if len(new.body.split()) > limit:  # their limit is a hard rule: cut it, then count again
+            over, cut_from = new, len(new.body.split())
+            s = step(f"Cutting rewrite {n} from {cut_from} to {limit} words",
+                     lambda: write_cut(llm, over, person_name, out.world))
+            out.steps[f"cut_{n}"] = s
+            if s.error:
+                out.error, out.stop_reason = f"cut of rewrite {n}: {s.error}", "error"
+                return
+            new = _check_rewrite(s.result, over, n, check)
+            words = len(new.body.split())
+            if words > limit:
+                check.warnings.append(f"Rewrite {n} was {cut_from} words and still {words} after a cut, over the "
+                                      f"{limit}-word limit, so it was discarded.")
+                out.stop_reason = f"rewrite {n} stayed over the {limit}-word limit after a cut, so it was discarded"
+                return
+            check.warnings.append(f"Rewrite {n} came back at {cut_from} words, over the {limit}-word limit, "
+                                  f"and was cut to {words}.")
         confirm = [ch.rewrite for ch in top if ch.needs_confirmation]
-        version = Version(draft=new, applied=top, confirm=confirm, change_share=word_change(last.draft, new))
+        version = Version(draft=new, applied=top, confirm=confirm, change_share=word_change(last.draft, new),
+                          cut_from=cut_from)
         out.versions.append(version)
         if version.change_share < config.REWRITE_MIN_CHANGE:
             out.stop_reason = f"rewrite {n} changed under {config.REWRITE_MIN_CHANGE:.0%} of words"
@@ -499,9 +530,13 @@ def estimate_critic(profile_tokens: tuple[int, int], about_me: str, build_world:
     first = CriticEstimate(calls=calls, typical_input=base + crit + (wm if build_world else 0) + calls * profile_tokens[0],
                            max_input=base + crit + (wm if build_world else 0) + calls * profile_tokens[1])
     # Each round is one rewrite and one more full read. "About" assumes one round, "at most" every round.
+    # A round may also need a cut (YAS-15): counted in "at most" as a third call.
+    cut = estimate_tokens(load_prompt("cut_system.txt") + load_prompt("cut_user.txt")) + 500
     one_round = CriticEstimate(calls=2, typical_input=rewrite + crit + profile_tokens[0],
                                max_input=rewrite + crit + profile_tokens[1])
-    return LoopEstimate(first, one_round, config.CRITIC_MAX_REWRITES)
+    worst_round = CriticEstimate(calls=3, typical_input=rewrite + crit + cut + profile_tokens[0],
+                                 max_input=rewrite + crit + cut + profile_tokens[1])
+    return LoopEstimate(first, one_round, config.CRITIC_MAX_REWRITES, worst_round)
 
 
 @dataclass
@@ -509,6 +544,7 @@ class LoopEstimate:
     first: CriticEstimate
     round: CriticEstimate
     max_rounds: int
+    worst_round: "CriticEstimate | None" = None  # a round with a cut, for "at most"
     model: str = config.CRITIC_MODEL
 
     @property
@@ -517,7 +553,7 @@ class LoopEstimate:
 
     @property
     def max_cost(self) -> float:
-        return self.first.max_cost + self.max_rounds * self.round.max_cost
+        return self.first.max_cost + self.max_rounds * (self.worst_round or self.round).max_cost
 
 
 def estimate_own_critique(profile_tokens: int, about_me: str, draft: Draft) -> CriticEstimate:
