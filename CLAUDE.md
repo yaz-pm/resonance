@@ -17,10 +17,10 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
 | YAS-12 Redraft from a saved profile | Done (PR #10). |
 | YAS-10 Persona critic (V2) | Done (PR #12). |
-| YAS-13 Critic rewrite loop | Merged (PR #13). Waiting on the owner's blind comparison. |
-| YAS-15 Follow the person's own rules strictly | Merged (PR #14). Waiting on a live run that cuts an over-limit rewrite. |
-| YAS-16 Draft quality: benchmark and fix the regressions | PR open. The benchmark is `benchmarks/example-founder_best_draft.md` (local). |
-| YAS-14 Critique your own draft | Next. |
+| YAS-13 Critic rewrite loop | Merged (PR #13). Ran live on 2026-11-15 (run 20261115T231814Z): 2 rewrites, best was the original. |
+| YAS-15 Follow the person's own rules strictly | Merged (PR #14). Live check failed on 2026-11-15: a rewrite told to cut to 100 words came back at 102. The over-limit rewrite wasn't marked best. Fix not built yet. |
+| YAS-16 Draft quality: benchmark and fix the regressions | Merged (PR #15). The owner judged new drafts about equal to the benchmark, `benchmarks/example-founder_best_draft.md` (local, 111 words). |
+| YAS-14 Critique your own draft | Done (PR #16). Saves to a new run folder (owner, 2026-11-15). |
 
 The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
 
@@ -30,6 +30,7 @@ source .venv/bin/activate          # Python 3.11+, installed with: pip install -
 pytest                             # run before every commit; uses a fake Social Fetch, so no keys or credits
 resonance run --linkedin <handle> --x <handle> --goal "..."   # live: spends Social Fetch credits after a prompt
 resonance draft <handle> --goal "..."   # new match and drafts from the latest saved profile; no fetch, no extraction
+resonance critique <handle> --draft my_edit.md   # one critic read of your own text; needs a saved world model
 resonance forget <handle>          # deletes data/people/<handle>/
 ```
 
@@ -42,7 +43,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
 - `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. A citation holds up if its ID exists, was in its chunk, and its quote is in that source's own text. Citations that don't hold up are dropped (kept on file, never passed on), and a finding fails only if none hold up. The owner chose this on 2026-11-15; check before changing it. `check_profile` / `check_match` apply the same rule to what Opus writes: only IDs from checked findings stay, and a claim with none left is removed.
 - `resonance/synth.py`: the Opus steps (profile, then match and drafts) and their cost estimate.
-- `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile (saved in `world_models/<profile run>.json` and copied into each run), does a gut pass on all three drafts, then a full read of the one it picks. It may cite only the IDs the profile cites. A change is kept only if the text it replaces is really in the draft. Then the rewrite loop (YAS-13): the writer (Opus, `rewrite_*.txt`) applies the top 3 changes, including "confirm first" ones, which the report highlights. The critic reads the result again. The loop stops on Yes with no High flags, on a rewrite that changes under 10% of words, or after 2 rewrites. Every version stays in the report; the best is marked, and ties go to the earlier one. These are the owner's settings of 2026-11-15, in `config.py`. `run` and `draft` run the critic unless `--no-critic` is given.
+- `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile (saved in `world_models/<profile run>.json` and copied into each run), does a gut pass on all three drafts, then a full read of the one it picks. It may cite only the IDs the profile cites. A change is kept only if the text it replaces is really in the draft. Then the rewrite loop (YAS-13): the writer (Opus, `rewrite_*.txt`) applies the top 3 changes, including "confirm first" ones, which the report highlights. The critic reads the result again. The loop stops on Yes with no High flags, on a rewrite that changes under 10% of words, or after 2 rewrites. Every version stays in the report; the best is marked, and ties go to the earlier one. These are the owner's settings of 2026-11-15, in `config.py`. `run` and `draft` run the critic unless `--no-critic` is given. `critique` (YAS-14) gives one full read of the owner's own text against the saved world model, with no gut pass over other drafts and no rewrites. It writes a new run folder holding `draft.md`, `critique.json`, `critique.md` and `run.json`, and no `profile.json`, so `draft` still finds the right profile.
 - `resonance/report.py`: renders `report.md` (Profile, Match, Drafts, Sources, Citation check).
 - `resonance/prompts/`: prompt text files. Keep them domain-neutral. Draft strategies, channel and word limit live in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.

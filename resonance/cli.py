@@ -1,4 +1,4 @@
-"""Command line: `resonance run`, `resonance draft` and `resonance forget`."""
+"""Command line: `resonance run`, `resonance draft`, `resonance critique` and `resonance forget`."""
 
 from __future__ import annotations
 
@@ -18,10 +18,11 @@ from . import config, pricing
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
-from .critic import CriticResult, build_world, estimate_critic, rules_block, run_critic, word_limit
+from .critic import (CriticResult, build_world, critique_own, estimate_critic, estimate_own_critique,
+                     parse_own_draft, rules_block, run_critic, word_limit)
 from .chunking import estimate_tokens
 from .models import Person, Profile, Source, WorldModel
-from .report import ExtractionStats, first_quotes, render
+from .report import ExtractionStats, first_quotes, render, render_own_critique
 from .store import now_iso
 from .synth import StepResult, estimate_match, estimate_synthesis, write_match, write_profile
 from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
@@ -703,6 +704,116 @@ def draft(
     typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
     typer.echo(f"Run saved in {run_dir}")
     if not ok:
+        raise typer.Exit(1)
+
+
+@app.command()
+def critique(
+    person: str = typer.Argument(..., help="The person's folder name, e.g. their handle."),
+    draft_file: Path = typer.Option(..., "--draft", help="Your message: an optional 'Subject: ...' line, then the body."),
+    about: Path = typer.Option(Path("about_me.md"), "--about", help="Your about-me, so the critic can mark claims "
+                                                                    "it doesn't support."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending the model call."),
+) -> None:
+    """Critique your own message against the person's saved world model. One call, no rewrites."""
+    config.load_env()
+    # The draft first: a missing or empty file is an error before anything else happens.
+    if not draft_file.is_file():
+        typer.secho(f"Draft file not found: {draft_file}", fg="red", err=True)
+        raise typer.Exit(1)
+    own = parse_own_draft(draft_file.read_text(encoding="utf-8"))
+    if not own.body:
+        typer.secho(f"The draft file {draft_file} has no message body.", fg="red", err=True)
+        raise typer.Exit(1)
+    if not about.is_file() or not about.read_text(encoding="utf-8").strip():
+        typer.secho(f"About-me file not found or empty: {about}. Pass one with --about.", fg="red", err=True)
+        raise typer.Exit(1)
+
+    store = PersonStore(config.data_dir(), person)
+    source_run = store.latest_profile_run() if store.dir.exists() else None
+    if source_run is None:
+        typer.secho(f"No saved profile for '{store.slug}'. Run `resonance run` for them first.", fg="red", err=True)
+        raise typer.Exit(1)
+    origin = _profile_origin(source_run)
+    world_path = store.world_model_path(origin)
+    world = _load_world(world_path) if _world_reusable(world_path) else None
+    if world is None:
+        typer.secho(f"No world model for the latest profile of '{store.slug}' yet. Run "
+                    f"`resonance draft {store.slug} --goal \"...\"` first; it builds one.", fg="red", err=True)
+        raise typer.Exit(1)
+
+    who = store.load_person()
+    by_id = {s.id: s for s in store.all_sources()}
+    profile = Profile.model_validate_json((source_run / "profile.json").read_text(encoding="utf-8"))
+    verified = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
+    missing = sorted(verified - by_id.keys())
+    if missing:
+        typer.secho(f"The saved profile cites posts that are no longer saved ({', '.join(missing)}). "
+                    "Run `resonance run` again.", fg="red", err=True)
+        raise typer.Exit(1)
+    about_me = about.read_text(encoding="utf-8")
+    est = estimate_own_critique(estimate_tokens(profile.model_dump_json(indent=1)), about_me, own)
+    limit = word_limit(world)
+    typer.echo(f"Your draft: {len(own.body.split())} words in the body (their limit is {limit})"
+               + ("" if own.subject else "; no subject line found") + ".")
+    typer.echo(f"Using the profile and world model from run {origin}. No fetching, extraction or rewrites.")
+    typer.echo("\nAbout to run the model:")
+    typer.echo(f"  One full read ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
+    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    if not config.anthropic_key_set():
+        typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
+        raise typer.Exit(1)
+    if not yes and not typer.confirm("Go ahead?", default=False):
+        typer.echo("No model calls made. Nothing charged.")
+        raise typer.Exit(0)
+
+    llm = make_llm()
+    run_dir = store.new_run_dir()
+    started = time.monotonic()
+    shutil.copyfile(draft_file, run_dir / "draft.md")
+    (run_dir / "about_me.md").write_text(about_me, encoding="utf-8")
+    quotes = None
+    if (source_run / "quotes.json").is_file():
+        quotes = json.loads((source_run / "quotes.json").read_text(encoding="utf-8"))
+    check = ReportCheck()
+    critic = build_world(llm, profile, who.name, world, verified, by_id, check, _critic_print)  # reused, no call
+    (run_dir / "world_model.json").write_text(critic.world.model_dump_json(indent=2))
+    critic = critique_own(llm, critic, profile=profile, draft=own, about_me=about_me, person_name=who.name,
+                          verified=verified, sources=by_id, check=check, step=_critic_print)
+    created = now_iso()
+    if critic.critique is not None:
+        (run_dir / "critique.json").write_text(json.dumps(
+            {"world_model_from": origin, "draft": own.model_dump(), "critique": critic.critique.model_dump()},
+            indent=2, ensure_ascii=False))
+        md = render_own_critique(title=who.name or store.slug, created=created[:10], draft_file=str(draft_file),
+                                 draft=own, critic=critic, sources=by_id, quotes=quotes, check=check,
+                                 profile_from=origin)
+        (run_dir / "critique.md").write_text(md, encoding="utf-8")
+        c = critic.critique
+        highs = sum(f.severity == "High" for f in c.flags)
+        typer.echo(f"Critique: {c.verdict} (likely: {c.likely_action.replace('_', ' ')}), {len(c.flags)} flags "
+                   f"({highs} High), {len(c.changes)} changes.")
+        typer.echo(f"\nCritique: {run_dir / 'critique.md'}")
+        typer.echo(f"Citation check: {check.citations_kept} citations, 0 failures"
+                   + (f" ({len(check.dropped)} dropped before writing)." if check.dropped else "."))
+        for w in check.warnings:
+            typer.secho(f"  Warning: {w}", fg="yellow")
+    else:
+        typer.secho(f"Critique failed: {critic.error}. Nothing written but the run record.", fg="red", err=True)
+    rec = critic.record()
+    record = {"command": "critique", "created": created, "profile_from": origin, "draft_file": str(draft_file),
+              "draft_snapshot": "draft.md", "about_me_snapshot": "about_me.md",
+              "estimate_usd": {"about": round(est.typical_cost, 4), "at_most": round(est.max_cost, 4)},
+              "prices_checked": pricing.LAST_CHECKED, "critic": rec,
+              "check": {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
+                        "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                        "warnings": check.warnings},
+              "total_input_tokens": rec["input_tokens"], "total_output_tokens": rec["output_tokens"],
+              "total_cost_usd": rec["cost_usd"], "seconds": round(time.monotonic() - started, 1)}
+    (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
+    typer.echo(f"Actual cost: ${rec['cost_usd']:.2f}. Took {record['seconds']:.0f}s.")
+    typer.echo(f"Run saved in {run_dir}")
+    if critic.error:
         raise typer.Exit(1)
 
 

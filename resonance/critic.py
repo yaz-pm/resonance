@@ -13,6 +13,7 @@ kept only if the text it says it replaces is really in the draft.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from string import Template
@@ -371,6 +372,39 @@ def run_critic(llm: LLM, out: CriticResult, *, profile: Profile, drafts: list[Dr
     return out
 
 
+OWN_DRAFT = "Your draft"
+_SUBJECT_RE = re.compile(r"^[*_]*subject[*_]*\s*:\s*[*_]*\s*(.*?)\s*$", re.I)
+
+
+def parse_own_draft(text: str) -> Draft:
+    """The owner's own message (YAS-14): an optional "Subject: ..." line first, then the body."""
+    lines = text.strip().splitlines()
+    subject = ""
+    if lines:
+        m = _SUBJECT_RE.match(lines[0].strip())
+        if m:
+            subject, lines = m.group(1).strip("*_ "), lines[1:]
+    return Draft(strategy=OWN_DRAFT, subject=subject, body="\n".join(lines).strip())
+
+
+def critique_own(llm: LLM, out: CriticResult, *, profile: Profile, draft: Draft, about_me: str,
+                 person_name: str | None, verified: set[str], sources: dict[str, Source], check: ReportCheck,
+                 step) -> CriticResult:
+    """One full read of the owner's own text against the saved world model (YAS-14). No gut pass over
+    other drafts and no rewrites: the read itself covers the first two seconds."""
+    if out.world is None:
+        return out
+    s = step("Full read of your draft", lambda: write_critique(llm, out.world, profile, draft, about_me,
+                                                                person_name))
+    out.steps["critique"] = s
+    if s.error:
+        out.error = f"critique: {s.error}"
+        return out
+    out.critique = check_critique(s.result, draft, verified, sources, check, out.world)
+    out.versions = [Version(draft=draft, critique=out.critique)]
+    return out
+
+
 STOP_CLEAN = "yes with no High or Medium flags"
 
 
@@ -484,3 +518,10 @@ class LoopEstimate:
     @property
     def max_cost(self) -> float:
         return self.first.max_cost + self.max_rounds * self.round.max_cost
+
+
+def estimate_own_critique(profile_tokens: int, about_me: str, draft: Draft) -> CriticEstimate:
+    """One full read with a saved world model (YAS-14)."""
+    text = critique_system() + load_prompt("critique_user.txt") + about_me + flag_kinds_text() + message_text(draft)
+    return CriticEstimate(calls=1, typical_input=estimate_tokens(text) + 2_000 + profile_tokens,
+                          max_input=estimate_tokens(text) + 2_000 + profile_tokens)

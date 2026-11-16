@@ -103,19 +103,7 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if quotes is None:
         out += ["_Each line shows the opening words of the post. The checked quotes are in the report of run "
                 f"{profile_from}._", ""]
-    for sid in cited_ids(profile, match):
-        s = sources[sid]
-        bits = [f"**{sid}**"]
-        if s.published_at:
-            bits.append(s.published_at[:10])
-        bits.append(f"{PLATFORM_LABELS.get(s.platform, s.platform)} {KIND_LABELS.get(s.kind, s.kind)}"
-                    if s.platform != "pasted"
-                    else f"pasted: {s.title or 'text'}")
-        line = " · ".join(bits)
-        if s.url:
-            line += f" · [link]({s.url})"
-        quote = " ".join(quotes.get(sid, "").split()) if quotes is not None else opening_words(s.text)
-        out.append(f"- {line}  \n  \"{quote}\"")
+    out += [_source_line(sid, sources[sid], quotes) for sid in cited_ids(profile, match)]
     out.append("")
 
     out += ["## Citation check", ""]
@@ -137,6 +125,66 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if critic is not None and critic.steps:
         out.append(f"- **Critique:** played by {critic.record()['model']} from the profile; it may cite only "
                    "posts the profile cites, and every suggested change quotes text that is really in the draft.")
+    for w in check.warnings:
+        out.append(f"- Warning: {w}")
+    out.append("")
+    return "\n".join(out)
+
+
+def _source_line(sid: str, s: Source, quotes: dict[str, str] | None) -> str:
+    bits = [f"**{sid}**"]
+    if s.published_at:
+        bits.append(s.published_at[:10])
+    bits.append(f"{PLATFORM_LABELS.get(s.platform, s.platform)} {KIND_LABELS.get(s.kind, s.kind)}"
+                if s.platform != "pasted"
+                else f"pasted: {s.title or 'text'}")
+    line = " · ".join(bits)
+    if s.url:
+        line += f" · [link]({s.url})"
+    quote = " ".join(quotes.get(sid, "").split()) if quotes is not None else opening_words(s.text)
+    return f"- {line}  \n  \"{quote}\""
+
+
+def _critique_ids(critic) -> list[str]:
+    ids: set[str] = set()
+    if critic.world is not None:
+        ids |= {i for name in WORLD_TITLES for p in getattr(critic.world, name) for i in p.source_ids}
+    c = critic.critique
+    if c is not None:
+        ids |= {i for f in c.flags for i in f.source_ids} | {i for ch in c.changes for i in ch.source_ids}
+        if c.close_read is not None:
+            ids |= {i for name in type(c.close_read).model_fields for i in getattr(c.close_read, name).source_ids}
+    return sorted(ids, key=_id_key)
+
+
+def render_own_critique(*, title: str, created: str, draft_file: str, draft, critic, sources: dict[str, Source],
+                        quotes: dict[str, str] | None, check: ReportCheck, profile_from: str) -> str:
+    """critique.md for `resonance critique` (YAS-14): the owner's text, its one full read, and its sources."""
+    from .critic import word_limit
+    model = critic.record()["model"]
+    words, limit = len(draft.body.split()), word_limit(critic.world)
+    out = [f"# Critique of your draft: {title}", "",
+           f"**Made:** {created} with {model}  ", f"**Draft:** `{draft_file}` ({words} words; their limit is {limit})  ",
+           f"**Profile and world model:** from run {profile_from}", "",
+           f"_How {title} would likely read your message, played by {model} from their saved profile. "
+           "A simulation to sharpen the message, not a prediction. No rewrites are made._", "",
+           "## Your draft", "", f"**Subject:** {draft.subject or '_(none)_'}", "", draft.body.strip(), ""]
+    if critic.world is not None:
+        out += ["## Their rules", ""]
+        out += [f"- {r.text}{_cite(r.source_ids)}" for r in critic.world.their_rules] or ["_None found._"]
+        out += [f"- **Word limit:** {limit} words for the body.", ""]
+    out += ["## Full read", ""]
+    out += _read_block(critic.critique) if critic.critique is not None else [f"_No read: {critic.error}_", ""]
+    out += ["## Sources", ""]
+    if quotes is None:
+        out += ["_Each line shows the opening words of the post._", ""]
+    out += [_source_line(sid, sources[sid], quotes) for sid in _critique_ids(critic) if sid in sources]
+    out += ["", "## Citation check", "",
+            f"- **Critique:** {check.citations_kept} citations, all to posts the saved profile cites. **0 failures.**"]
+    if check.dropped:
+        out.append(f"- Dropped ({len(check.dropped)}): " + "; ".join(check.dropped))
+    if check.removed:
+        out.append(f"- Removed ({len(check.removed)}): " + "; ".join(check.removed))
     for w in check.warnings:
         out.append(f"- Warning: {w}")
     out.append("")
