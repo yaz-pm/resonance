@@ -49,6 +49,25 @@ def _citations(node) -> int:
     return sum(_citations(v) for v in node) if isinstance(node, list) else 0
 
 
+def _corrected(entry: dict, run_dir: Path) -> tuple[dict, dict]:
+    """The profile and match with the hand corrections in samples.json applied. The page lists every one."""
+    texts = [(run_dir / f"{n}.json").read_text(encoding="utf-8") for n in ("profile", "match")]
+    fixes = entry.get("corrections", [])
+    if fixes and _shows_critique(entry):
+        raise ExportError("corrections aren't supported for a sample that shows its critique")
+    quoted = lambda t: json.dumps(t, ensure_ascii=False)[1:-1]  # as it looks inside the JSON file
+    for fix in fixes:
+        if sum(t.count(quoted(fix["from"])) for t in texts) != 1:
+            raise ExportError(f"correction doesn't match exactly one place: {fix['from']!r}")
+        texts = [t.replace(quoted(fix["from"]), quoted(fix["to"])) for t in texts]
+    return json.loads(texts[0]), json.loads(texts[1])
+
+
+def _titles(entry: dict) -> dict[str, str]:
+    """Softer wording for a real person."""
+    return SECTION_TITLES if _shows_critique(entry) else {**SECTION_TITLES, "pet_peeves": "What they push back on"}
+
+
 def _shows_critique(entry: dict) -> bool:
     return entry["kind"] == "fictional"
 
@@ -58,15 +77,15 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
     run = _read(run_dir / "run.json")
     if run.get("command"):
         raise ExportError(f"{run_dir.name} is a `{run['command']}` run; export a full `resonance run`")
-    profile, match = _read(run_dir / "profile.json"), _read(run_dir / "match.json")
+    profile, match = _corrected(entry, run_dir)
     critique, world = _read(run_dir / "critique.json"), _read(run_dir / "world_model.json")
     versions = [{**v, "breaks_rules": r["breaks_rules"], "words": r["words"]}
                 for v, r in zip(critique["versions"], run["critic"]["versions"], strict=True)]
     bundle = {
         "id": entry["id"], "name": entry["name"], "about": entry["about"], "kind": entry["kind"],
-        "note": entry["note"], "goal": run["goal"], "created": run["created"][:10], "models": run["models"],
+        "note": entry["note"], "corrections": entry.get("corrections", []), "goal": run["goal"], "created": run["created"][:10], "models": run["models"],
         "cost_usd": run["total_cost_usd"], "seconds": run["seconds"],
-        "profile": [{"title": title, "points": profile[key]} for key, title in SECTION_TITLES.items()],
+        "profile": [{"title": title, "points": profile[key]} for key, title in _titles(entry).items()],
         "match": {k: match[k] for k in ("overlaps", "gap", "lead_angle")},
         "drafts": match["drafts"],
         "word_limit": word_limit(WorldModel.model_validate(world)),
@@ -112,13 +131,20 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
 
 
 def report_without_critique(entry: dict, store: PersonStore, run_dir: Path) -> str:
-    run, profile, match = (_read(run_dir / f"{n}.json") for n in ("run", "profile", "match"))
+    run, (profile, match) = _read(run_dir / "run.json"), _corrected(entry, run_dir)
     ext = run["extraction"]
-    return render(title=entry["name"], goal=run["goal"], created=run["created"][:10], models=run["models"],
+    text = render(title=entry["name"], goal=run["goal"], created=run["created"][:10], models=run["models"],
                   profile=Profile.model_validate(profile), match=MatchResult.model_validate(match), match_skipped=None,
                   sources={s.id: s for s in store.all_sources()}, quotes=_read(run_dir / "quotes.json"),
                   extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]),
                   check=ReportCheck(citations_kept=_citations([profile, match])))
+    for key, title in _titles(entry).items():
+        text = text.replace(f"### {SECTION_TITLES[key]}\n", f"### {title}\n")
+    fixes = entry.get("corrections", [])
+    if fixes:
+        text += "\n## Corrected by hand\n\n" + "".join(
+            f"- \"{f['from']}\" became \"{f['to']}\". {f['why']}\n" for f in fixes)
+    return text
 
 
 def export(sample_id: str, run_name: str | None = None, root: Path = ROOT) -> Path:

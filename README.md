@@ -6,7 +6,7 @@
 
 <sub>A real run on a made-up founder. The waiting is sped up.</sub>
 
-**[See a sample report](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
+**[See sample reports](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
 
 - **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
 - **It argues with itself.** A second pass reads the drafts as the recipient would, then rewrites the strongest one.
@@ -33,7 +33,7 @@ The result is one report with the profile, the match, the drafts, the critique, 
 
 ## Results and what I learned
 
-**The citations hold up.** Across every profile saved so far, 2,237 of 2,241 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still spot-check.
+**The citations hold up.** Across every profile saved so far, 2,237 of 2,241 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still check by hand. In one sample, that caught a podcast guest's opinion credited to the host. The sample page lists every correction.
 
 **The drafts are good, but not yet the best I can get.** My benchmark is a message I worked out with Claude in one guided session, by merging the best parts of two drafts and trimming the result. I compared it with the automated versions without knowing which was which:
 
@@ -56,7 +56,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the drafts and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **167 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing.
+- **168 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing.
 
 ## Design decisions and tradeoffs
 

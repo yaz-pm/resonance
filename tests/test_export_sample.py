@@ -66,6 +66,22 @@ def test_a_real_persons_sample_has_no_simulated_reactions(site):
     assert f"{bundle['check']['citations_in_report']} citations, every one" in report
 
 
+def test_hand_corrections_are_applied_and_listed(site):
+    entry = {**ENTRY, "kind": "public", "full_text": False}
+    (site / "examples" / "samples.json").write_text(json.dumps([entry]))
+    first = json.loads(exporter.export("sample", root=site).read_text())
+    old = first["match"]["gap"]["gap"]
+    fix = {"from": old, "to": "A clearer \"gap\".", "why": "Unclear."}
+    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [fix]}]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert bundle["match"]["gap"]["gap"] == fix["to"] and bundle["corrections"] == [fix]
+    report = (site / "examples/sample/report.md").read_text()
+    assert "## Corrected by hand" in report and "### What they push back on" in report and "Pet peeves" not in report
+    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [{**fix, "from": "Not there"}]}]))
+    with pytest.raises(exporter.ExportError, match="exactly one place"):
+        exporter.export("sample", root=site)
+
+
 def test_a_quote_that_isnt_in_its_source_stops_the_export(site, tmp_path):
     path = next((tmp_path / "data/people/made-up/findings").glob("*.json"))
     data = json.loads(path.read_text())

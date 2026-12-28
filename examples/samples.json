@@ -7,5 +7,66 @@
     "kind": "fictional",
     "note": "Odette Marlowe and Pantry Relay are made up. Claude wrote the 40 posts, and the real pipeline did the rest.",
     "full_text": true
+  },
+  {
+    "id": "lenny-rachitsky",
+    "person": "lennyrachitsky",
+    "name": "Lenny Rachitsky",
+    "about": "Lenny's Newsletter and Lenny's Podcast",
+    "kind": "public",
+    "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
+    "full_text": false,
+    "corrections": [
+      {
+        "from": "They call the job-displacement fear overblown, use data",
+        "to": "They shared a guest's view that the job-displacement fear is overblown, use data",
+        "why": "P37 lists a podcast guest's takeaways, not Lenny's own opinion."
+      },
+      {
+        "from": "They say they take no affiliate money from their gift guide and make no profit on side experiments, and they see",
+        "to": "They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see",
+        "why": "P78 is about one project, not side projects in general."
+      },
+      {
+        "from": "Lead with their view that",
+        "to": "Lead with a view they've shared: that",
+        "why": "The view comes from a guest Lenny quoted."
+      },
+      {
+        "from": "That's the business work you describe,",
+        "to": "That's the business work you've highlighted,",
+        "why": "The view comes from a guest Lenny quoted."
+      },
+      {
+        "from": "is the business side you say matters more as building gets easier",
+        "to": "is the business side you've highlighted as building gets easier",
+        "why": "The view comes from a guest Lenny quoted."
+      },
+      {
+        "from": "- At Gemini Exchange, interviewed",
+        "to": "- At crypto exchange Gemini, interviewed",
+        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
+      },
+      {
+        "from": "Then at Gemini Exchange I rebuilt",
+        "to": "Then at crypto exchange Gemini I rebuilt",
+        "why": "Same: the crypto exchange, not Google's Gemini."
+      },
+      {
+        "from": "- Rebuilt Gemini Exchange's fraud",
+        "to": "- Rebuilt crypto exchange Gemini's fraud",
+        "why": "Same: the crypto exchange, not Google's Gemini."
+      },
+      {
+        "from": "At Gemini Exchange they rebuilt",
+        "to": "At crypto exchange Gemini they rebuilt",
+        "why": "Same: the crypto exchange, not Google's Gemini."
+      },
+      {
+        "from": "Point to Gemini as cross-functional",
+        "to": "Point to Gemini (the crypto exchange) as cross-functional",
+        "why": "Same: the crypto exchange, not Google's Gemini."
+      }
+    ]
   }
 ]

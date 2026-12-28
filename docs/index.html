@@ -279,8 +279,10 @@ function render() {
     el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
     el("p", { class: "note" }, d.note),
+    d.corrections.length ? el("details", { class: "small" }, el("summary", {}, `${d.corrections.length} wording corrections made by hand after review`),
+      el("ul", {}, d.corrections.map(c => el("li", {}, `“${c.from}” became “${c.to}”. `, el("span", { class: "soft" }, c.why))))) : "",
     el("div", { class: "check", role: "group", "aria-label": "Citation check" },
-      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their post"),
+      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
       stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
     el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes.`));
   $("tabbar").hidden = false;
