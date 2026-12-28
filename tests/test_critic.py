@@ -297,5 +297,5 @@ def test_critic_prompts_are_domain_neutral():
     for name in ("world_model_system.txt", "world_model_user.txt", "gut_system.txt", "gut_user.txt",
                  "critique_system.txt", "critique_user.txt", "rewrite_system.txt", "rewrite_user.txt"):
         text = load_prompt(name).lower()
-        for word in ("founder", "job", "outreach", "interview", "example-founder", "hiring"):
+        for word in ("founder", "job", "outreach", "interview", "hiring"):
             assert word not in text, (name, word)

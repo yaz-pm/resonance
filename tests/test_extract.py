@@ -132,7 +132,7 @@ def test_reposts_are_labelled_for_the_model():
 def test_prompts_are_domain_neutral_and_goal_comes_from_input():
     for name in ("extract_system.txt", "extract_user.txt"):
         text = load_prompt(name).lower()
-        for word in ("founder", "job", "outreach", "interview", "example-founder"):
+        for word in ("founder", "job", "outreach", "interview"):
             assert word not in text, (name, word)
     chunk = chunk_sources([src(1)], 1000)[0]
     assert "Future AI Founder role" in build_user_prompt(chunk, 1, "I want an interview for the Future AI Founder role")

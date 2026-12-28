@@ -7,7 +7,7 @@ data/
 # Personal profile (resume, stories) - commit about_me.example.md instead
 about_me.md
 
-# Manual benchmark profiles of real people (about real people, kept local)
+# Hand-made benchmark profiles and drafts (about real people, kept local)
 benchmarks/
 
 # Python

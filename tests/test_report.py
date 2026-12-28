@@ -207,7 +207,7 @@ def test_one_estimate_covers_extraction_and_synthesis_and_no_means_no(fake_api, 
 def test_synthesis_prompts_are_domain_neutral_and_settings_come_from_config():
     for name in ("profile_system.txt", "profile_user.txt", "match_system.txt", "match_user.txt"):
         text = load_prompt(name).lower()
-        for word in ("founder", "job", "outreach", "interview", "example-founder"):
+        for word in ("founder", "job", "outreach", "interview"):
             assert word not in text, (name, word)
     profile = Profile(background=[], values=[ProfilePoint(text="v", source_ids=["P1"])], hiring_signals=[], pet_peeves=[],
                       recurring_stories=[], writing_style=[])

@@ -10,19 +10,21 @@ Resonance is a personal Python CLI. It builds a cited profile of one person from
 The brainstorm is in `plans/brainstorm_resonance.md`.
 
 ## Where things stand (update this section when an issue moves)
-Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The **MVP** milestone is done (YAS-5 to YAS-9, PRs #1–#8). The **V2** milestone is next.
+Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The **MVP** milestone is done (YAS-5 to YAS-9, PRs #1–#8). The **V2** work (YAS-10 to YAS-16) is merged. Now: making the repo ready to share publicly.
 
 | Issue | Status |
 |---|---|
-| YAS-11 Test an Extruct-style critic on a example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
+| YAS-11 Test an Extruct-style critic on an example-founder draft | Done. Go: the owner preferred the critic's rewrite. Notes are on the issue. |
 | YAS-12 Redraft from a saved profile | Done (PR #10). |
 | YAS-10 Persona critic (V2) | Done (PR #12). |
 | YAS-13 Critic rewrite loop | Merged (PR #13). Ran live on 2026-11-15 (run 20261115T231814Z): 2 rewrites, best was the original. |
 | YAS-15 Follow the person's own rules strictly | Cut fix merged (PR #17). Ran live: over-limit rewrites cut to 95–99 words. |
 | YAS-16 Draft quality: benchmark and fix the regressions | Merged (PR #15); follow-up in PR #19: the owner picks the version, confessions are flagged, first-line rules read by paragraph. The benchmark (99 words) still beat every pipeline version in the blind test of 2026-11-16. |
 | YAS-14 Critique your own draft | Done (PR #16). Saves to a new run folder (owner, 2026-11-15). |
+| YAS-17 Phase 0: Update `about_me.md` | Done. Local file only, so no PR. |
+| YAS-18 Phase 1: Make the repo safe to click | PR open. For the public-repo phases (YAS-17 on), don't merge without the owner's yes. |
 
-The test founder is example-founder (LinkedIn `example-founder`). Their manual profile is the benchmark, saved locally as `benchmarks/example-founder_manual.md`. `benchmarks/` is gitignored because it is about a real person.
+The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
 ## Commands
 ```bash
@@ -57,7 +59,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
-- **Draft quality is judged against the owner's benchmark** (YAS-16). Before merging a change to how drafts are written, compare its best live version blind with `benchmarks/example-founder_best_draft.md`. Citations, word counts and the critic's verdict aren't evidence of quality. Every draft makes the full case (proof, bridge, ask), and drafts don't confess weaknesses.
+- **Draft quality is judged against the owner's benchmark** (YAS-16). Before merging a change to how drafts are written, compare its best live version blind with the owner's benchmark draft in `benchmarks/`. Citations, word counts and the critic's verdict aren't evidence of quality. Every draft makes the full case (proof, bridge, ask), and drafts don't confess weaknesses.
 - **The person's rules are hard constraints** (the owner's rule of 2026-11-15, YAS-15). What a person says about how they want to be written to (length, directness, what they can't stand) must reach the writer before it drafts, and breaking one is a High flag. Drafts are capped at 100 words; a person's rule can only lower the cap.
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.
 

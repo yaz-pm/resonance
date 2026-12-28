@@ -50,8 +50,17 @@ After the sources are saved, `run` shows one estimate for all the model calls an
 
 Each run is saved in `data/people/<slug>/runs/<timestamp>/` with `report.md`, a snapshot of `about_me.md`, `profile.json`, `match.json` and `run.json` (goal, models, tokens and actual cost). The command prints the report's path, the citation summary and the actual cost.
 
+## Privacy
+- **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text you paste in yourself.
+- **Saved data stays on your computer.** Posts, profiles and drafts are saved under `data/`. That folder, `about_me.md` and `benchmarks/` are gitignored. To do its work, Resonance sends the person's handle to Social Fetch, and the posts and your `about_me.md` to the Claude API.
+- **Easy to delete.** `resonance forget <handle>` deletes everything Resonance saved for that person.
+- **It never sends messages.** It handles one person at a time, and you choose, edit and send the message yourself.
+
 ## Tests
 ```bash
 pytest
 ```
 The tests use a fake Social Fetch API, so they need no keys and spend no credits.
+
+## License
+[MIT](LICENSE)
