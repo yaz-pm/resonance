@@ -1,0 +1,1149 @@
+{
+ "id": "fictional-founder",
+ "name": "Odette Marlowe",
+ "about": "Founder of Pantry Relay, ordering software for independent grocers",
+ "kind": "fictional",
+ "note": "Odette Marlowe and Pantry Relay are made up. Claude wrote the 40 posts, and the real pipeline did the rest.",
+ "goal": "Ask for a 15-minute call about the first business operations role at Pantry Relay",
+ "created": "2026-12-28",
+ "models": {
+  "extraction": "claude-sonnet-5-5",
+  "synthesis": "claude-opus-5-5"
+ },
+ "cost_usd": 0.5193,
+ "seconds": 171.8,
+ "profile": [
+  {
+   "title": "Background and motivations",
+   "points": [
+    {
+     "text": "Before founding Pantry Relay they spent 11 years in grocery distribution, working up from night dispatch to routing to running a 60-person warehouse.",
+     "source_ids": [
+      "S4"
+     ]
+    },
+    {
+     "text": "Their parents ran a corner market for 22 years. They started Pantry Relay partly because of their mother's Sunday-night ordering clipboard in the cooler, which nobody ever tried to make easier, and they say they think about it most days.",
+     "source_ids": [
+      "S2"
+     ]
+    },
+    {
+     "text": "Pantry Relay builds ordering and receiving software for independent grocers. It started with four people at a borrowed desk above a produce market in Fresno.",
+     "source_ids": [
+      "S1"
+     ]
+    },
+    {
+     "text": "In one year the company went from a notebook and a hunch to 51 stores and nine people. They left a previous job to do it.",
+     "source_ids": [
+      "S40"
+     ]
+    },
+    {
+     "text": "They apply their father's store-running rules to the company: count the drawer yourself once a week, learn the name of whoever cleans the floor, and never argue about a dollar.",
+     "source_ids": [
+      "S26"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "What they value",
+   "points": [
+    {
+     "text": "They trust only what they've seen firsthand. They once timed a receiving workflow themselves with a kitchen timer on three mornings in a row because they don't trust numbers they didn't watch happen.",
+     "source_ids": [
+      "S11"
+     ]
+    },
+    {
+     "text": "They believe in being where the work happens. After losing a pilot, they required everyone on the team to do a receiving shift before writing any code or copy. In their words, nobody fixes a warehouse from a conference room.",
+     "source_ids": [
+      "S6",
+      "S33"
+     ]
+    },
+    {
+     "text": "They measure success by whether people's real work got easier, not by metrics or how many stores requested a feature. They once turned off a feature that 12 stores asked for and only 1 used, and they called all 12.",
+     "source_ids": [
+      "S12",
+      "S32"
+     ]
+    },
+    {
+     "text": "They want processes written down instead of living in one person's head, which they call a \"hostage situation.\" They prefer lightweight process, and they replaced a 14-tab consultant template with a whiteboard of three questions: what broke, who's on it, what did we learn.",
+     "source_ids": [
+      "S18",
+      "S20"
+     ]
+    },
+    {
+     "text": "They put customer trust first. They froze all releases for ten days over Thanksgiving week, and they want bad news to reach customers fast.",
+     "source_ids": [
+      "S13",
+      "S25"
+     ]
+    },
+    {
+     "text": "They admit mistakes publicly and change course. They said they were wrong about flat pricing and switched to delivery-based pricing, accepting a 6% drop in revenue per store in exchange for near-zero churn.",
+     "source_ids": [
+      "S29"
+     ]
+    },
+    {
+     "text": "They want AI used cautiously with a human in the loop. It should say when it isn't sure so a person can check, and they would rather hire a second human reviewer than chase full automation.",
+     "source_ids": [
+      "S14",
+      "S34"
+     ]
+    },
+    {
+     "text": "They pay attention to the human details of grocers' work. They added notes to the ordering screen after their mother asked where to write down that a delivery driver's daughter had a recital.",
+     "source_ids": [
+      "S17"
+     ]
+    },
+    {
+     "text": "They are modest about funding and growth. They refused to post a big-check photo and point out that growth came without an outbound sales team.",
+     "source_ids": [
+      "S16",
+      "S28"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "What they look for in people",
+   "points": [
+    {
+     "text": "For the first operations hire, they want someone who finishes things, writes clearly, calls the customer instead of guessing, and isn't above taping a box. They say they can teach grocery but not those traits.",
+     "source_ids": [
+      "S23"
+     ]
+    },
+    {
+     "text": "They describe the first business operations role as handling whatever is on fire, then making sure it can't catch fire again. The current focus is cutting new-store go-live time from 23 days to 7.",
+     "source_ids": [
+      "S37"
+     ]
+    },
+    {
+     "text": "They are open to a 15-minute call while they walk to the loading dock if you ask one real question, but they say they're bad at coffee.",
+     "source_ids": [
+      "S35"
+     ]
+    },
+    {
+     "text": "They want short, concrete outreach instead of a deck: three sentences on the first thing you'd check and why. They promise to answer. Their email rule is to say what you did, say what you want, and stop.",
+     "source_ids": [
+      "S38",
+      "S10"
+     ]
+    },
+    {
+     "text": "They were won over by a candidate who visited two of their stores unprompted and sent a one-page note of observations. They made an offer within two days.",
+     "source_ids": [
+      "S31"
+     ]
+    },
+    {
+     "text": "They screen for initiative by asking about something broken that nobody asked you to fix, and what it looked like a month later. They won't ask where you went to school.",
+     "source_ids": [
+      "S8"
+     ]
+    },
+    {
+     "text": "They value finishing over performing well in meetings. They let go of someone who was brilliant in meetings but finished nothing in four months, and they regret waiting too long while the quiet finishers noticed.",
+     "source_ids": [
+      "S22"
+     ]
+    },
+    {
+     "text": "They don't want to hear generic passion for \"the grocery space.\" They want to hear that you like fixing things.",
+     "source_ids": [
+      "S24"
+     ]
+    },
+    {
+     "text": "They respect sharp questions. They singled out an interviewee who asked \"who gets annoyed if this role does a great job?\"",
+     "source_ids": [
+      "S30"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Pet peeves",
+   "points": [
+    {
+     "text": "They won't finish a long cold email (anything longer than a grocery receipt), and they ask people not to send decks.",
+     "source_ids": [
+      "S10",
+      "S38"
+     ]
+    },
+    {
+     "text": "They dislike vague business-speak, like a slide with \"strategy\" on it or resumes that say \"spearheaded\" without saying what, with whom, and what happened.",
+     "source_ids": [
+      "S7",
+      "S27"
+     ]
+    },
+    {
+     "text": "They distrust self-described \"big picture\" people, because it raises the question of who does the small picture.",
+     "source_ids": [
+      "S15"
+     ]
+    },
+    {
+     "text": "They dismiss claims of user research that didn't change a decision. They want to know what you stopped building because of it.",
+     "source_ids": [
+      "S3"
+     ]
+    },
+    {
+     "text": "They see most onboarding problems as cases where nobody decided who owns the task.",
+     "source_ids": [
+      "S19"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Stories and themes they come back to",
+   "points": [
+    {
+     "text": "They keep coming back to their mother's clipboard hanging in the cooler as a symbol of hidden manual work. Their line is that every company has a clipboard in a cooler somewhere, and the job is to go find it.",
+     "source_ids": [
+      "S2",
+      "S39",
+      "S5"
+     ]
+    },
+    {
+     "text": "They tell stories about phoning customers directly. During a cilantro bug, they called the other 30 stores before those stores could call them. When they cut the feature, they called all 12 stores that had asked for it and built a spreadsheet for the one who actually used it.",
+     "source_ids": [
+      "S25",
+      "S32"
+     ]
+    },
+    {
+     "text": "They often bring up 4:40am, gloves-on receiving shifts as the reality of their customers' work.",
+     "source_ids": [
+      "S6",
+      "S40"
+     ]
+    },
+    {
+     "text": "They make running jokes about the walk-in cooler humming in their office, for example that it now hums in B flat, or that it didn't explode when they took a day off.",
+     "source_ids": [
+      "S1",
+      "S21",
+      "S36"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "How they write",
+   "points": [
+    {
+     "text": "Their posts are short and concrete, built around a specific scene or number, and often end on a dry one-line takeaway like \"That's the whole trick. Go look.\" or \"Software should be masking tape.\"",
+     "source_ids": [
+      "S4",
+      "S31",
+      "S25"
+     ]
+    },
+    {
+     "text": "Their humor is dry and self-deprecating, often with grocery and warehouse imagery, such as their toddler's \"the big fork\" being better branding, or \"paying for a truck to move a sandwich.\"",
+     "source_ids": [
+      "S9",
+      "S29",
+      "S35"
+     ]
+    },
+    {
+     "text": "On X they write in a casual, all-lowercase voice.",
+     "source_ids": [
+      "S9",
+      "S24",
+      "S36"
+     ]
+    }
+   ]
+  }
+ ],
+ "match": {
+  "overlaps": [
+   {
+    "their_side": "They believe in being where the work happens. They required everyone to do a receiving shift before writing code, timed a receiving workflow themselves on three mornings, and dismiss user research that didn't change a decision.",
+    "your_side": "At Gemini they found out why the fraud tools were failing by shadowing analysts and interviewing everyone from the Head of Fraud Ops to the frontline. That research led directly to a decision: pitching the Head of Risk on a full rebuild, then shipping every critical feature in 16 weeks, projected to save about 3,100 analyst hours a year.",
+    "source_ids": [
+     "S6",
+     "S33",
+     "S11",
+     "S3"
+    ]
+   },
+   {
+    "their_side": "They want AI used cautiously, with a human in the loop. It should flag when it isn't sure so a person can check, and they would rather hire a second reviewer than chase full automation.",
+    "your_side": "At CityStream, after 500+ conversations with city clerks, the writer decided which AI-drafted reports could be accepted automatically and which had to go to a person for review. On Resonance, they changed the design so a person picks the final version instead of the AI critic, after the critic's picks lost two blind tests.",
+    "source_ids": [
+     "S14",
+     "S34"
+    ]
+   },
+   {
+    "their_side": "For the first ops hire they want someone who finishes things, calls the customer instead of guessing, and isn't above taping a box. The role handles whatever is on fire, with a current focus on cutting go-live from 23 days to 7.",
+    "your_side": "The writer ran their AI agency end to end: sales, billing, onboarding and delivery for 10 clients, $60K in revenue at a 95% gross margin, plus hiring a freelance builder. At Gemini they shipped every critical feature in 16 weeks.",
+    "source_ids": [
+     "S23",
+     "S22",
+     "S37"
+    ]
+   }
+  ],
+  "gap": {
+   "gap": "The writer has no grocery, warehouse or distribution experience and hasn't seen a Pantry Relay store or a receiving shift firsthand. That matters to someone who trusts only what they've watched happen and once made an offer to a candidate who visited two stores unprompted.",
+   "how_to_handle": "Don't apologize for it. They say they can teach grocery but not finishing or calling the customer, so point to the Gemini shadowing and the agency's end-to-end delivery as proof of those traits. Better still, before the call, visit an independent grocer that uses Pantry Relay, or ask to stand in on a receiving shift. Then bring a one-page note of what you saw."
+  },
+  "lead_angle": {
+   "angle": "Approach the 23-to-7-day go-live goal the way the writer handled the Gemini fraud tools: watch the work firsthand, time each step, and find the steps nobody owns. This builds on their view that most onboarding problems come from nobody deciding who owns the task, and that knowledge stuck in one person's head is a hostage situation.",
+   "source_ids": [
+    "S37",
+    "S19",
+    "S18",
+    "S11"
+   ]
+  }
+ },
+ "drafts": [
+  {
+   "strategy": "Shared belief",
+   "subject": "Nobody fixes a warehouse from a conference room",
+   "body": "Hi Odette,\n\nYou wrote that nobody fixes a warehouse from a conference room. At Gemini I shadowed fraud analysts, found why their tools failed, rebuilt the platform and shipped every critical feature in 16 weeks. Your 23-to-7-day go-live goal is the same problem: I'd first sit in on one store's go-live and time each step myself. Could I have 15 minutes on your dock walk to ask which go-live step has no owner?"
+  },
+  {
+   "strategy": "Proof of work",
+   "subject": "Shadowed the analysts, then rebuilt their tools",
+   "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts and interviewed everyone from the Head of Fraud Ops to the frontline, then rebuilt their failing investigation platform and shipped every critical feature in 16 weeks. That's how I'd approach go-live: sit in on one store's 23 days, time each step, and find the ones nobody owns. Could I have 15 minutes on your dock walk about the ops role? One question: who gets stuck waiting during go-live?"
+  },
+  {
+   "strategy": "Direct and brief",
+   "subject": "15 minutes about the ops role?",
+   "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
+  }
+ ],
+ "world": [
+  {
+   "title": "Their rules",
+   "points": [
+    {
+     "text": "Keep it short: say what you did, say what you want, and stop.",
+     "source_ids": [
+      "S10"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't send a deck or a long cold email; if it's longer than a grocery receipt, they won't finish it.",
+     "source_ids": [
+      "S10",
+      "S38"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Lead with something concrete, ideally around three sentences on the first thing you'd check in their business and why.",
+     "source_ids": [
+      "S38"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Show something you did firsthand, like visiting a store or watching a workflow, rather than claiming insight from a distance.",
+     "source_ids": [
+      "S31",
+      "S11",
+      "S6"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Skip vague business-speak like 'strategy' or 'spearheaded'; say what, with whom, and what happened.",
+     "source_ids": [
+      "S7",
+      "S27"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't pitch generic passion for 'the grocery space' or call yourself a big-picture person; show that you like fixing small, real things.",
+     "source_ids": [
+      "S24",
+      "S15"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "If you want a call, ask one real, sharp question; offer 15 minutes, not coffee.",
+     "source_ids": [
+      "S35",
+      "S30"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "title": "Daily reality",
+   "points": [
+    {
+     "text": "They run Pantry Relay, a nine-person company making ordering and receiving software for independent grocers, which grew to 51 stores in about a year without an outbound sales team.",
+     "source_ids": [
+      "S1",
+      "S40",
+      "S28"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They are hiring a first business operations person, and the current fire is cutting new-store go-live time from 23 days to 7.",
+     "source_ids": [
+      "S37",
+      "S23"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They spend real time where the work happens: early receiving shifts, loading-dock walks, and phoning stores directly when something breaks.",
+     "source_ids": [
+      "S6",
+      "S35",
+      "S25",
+      "S32"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They work from an office with a humming walk-in cooler, and they joke about it often.",
+     "source_ids": [
+      "S1",
+      "S21",
+      "S36"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They are pushing to get processes written down and kept light, using a three-question whiteboard instead of heavy templates.",
+     "source_ids": [
+      "S18",
+      "S20"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They have a toddler at home alongside running the company.",
+     "source_ids": [
+      "S9"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "title": "How they decide",
+   "points": [
+    {
+     "text": "They trust only what they've seen firsthand and will personally verify numbers rather than accept someone else's figures.",
+     "source_ids": [
+      "S11"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They judge work by whether real people's jobs got easier, not by metrics or feature requests.",
+     "source_ids": [
+      "S12",
+      "S32"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They value finishers over performers and are wary of people who shine in meetings but don't ship.",
+     "source_ids": [
+      "S22",
+      "S23"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Unprompted initiative wins them fast: a candidate who visited two stores and sent a one-page note got an offer within two days.",
+     "source_ids": [
+      "S31",
+      "S8"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They respect people who admit mistakes and change course, and they do it publicly themselves.",
+     "source_ids": [
+      "S29"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They lose trust in claims that can't be backed up, such as user research that never changed a decision.",
+     "source_ids": [
+      "S3"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "title": "Their inbox",
+   "points": [
+    {
+     "text": "They skim cold messages quickly and stop reading once one runs long or attaches a deck.",
+     "source_ids": [
+      "S10",
+      "S38"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They promise to answer short, concrete notes that name a specific thing to check and why.",
+     "source_ids": [
+      "S38"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "A message describing something the sender actually observed in a store or workflow is likely to get a reply and possibly a call.",
+     "source_ids": [
+      "S31",
+      "S35"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Buzzwords, credentials, or school names are likely to earn little attention, since they don't screen on those.",
+     "source_ids": [
+      "S8",
+      "S27",
+      "S7"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Sales pitches about AI automation without a human check are likely to be met with skepticism.",
+     "source_ids": [
+      "S14",
+      "S34"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "They likely reply briefly and plainly, in a dry, casual voice.",
+     "source_ids": [],
+     "inferred": true
+    }
+   ]
+  }
+ ],
+ "word_limit": 75,
+ "gut": {
+  "reads": [
+   {
+    "strategy": "Shared belief",
+    "subject_reaction": "That's my own line quoted back at me. Mildly flattering, mostly makes me wonder if they read one post and stopped.",
+    "opening_reaction": "Quoting me again, then fraud analysts at Gemini. The bit about timing each step themselves is my kitchen-timer move, and the question about which step has no owner is actually a good one.",
+    "vibe": "human",
+    "survives": "maybe",
+    "source_ids": [
+     "S33",
+     "S6",
+     "S11",
+     "S19",
+     "S35",
+     "S10"
+    ],
+    "uncited": false
+   },
+   {
+    "strategy": "Proof of work",
+    "subject_reaction": "Shadowing is the right instinct, but they shadowed analysts, not anybody I know. Still concrete enough to open.",
+    "opening_reaction": "Listing everyone from the Head of Fraud Ops down reads a little like a resume, and \"shipped every critical feature\" is fuzzy. 'Who gets stuck waiting' is a decent question, though it's getting long for a cold note.",
+    "vibe": "human",
+    "survives": "maybe",
+    "source_ids": [
+     "S7",
+     "S27",
+     "S10",
+     "S38",
+     "S30",
+     "S37"
+    ],
+    "uncited": false
+   },
+   {
+    "strategy": "Direct and brief",
+    "subject_reaction": "Plain and a bit generic, but at least it tells me what they want right up front.",
+    "opening_reaction": "Short. They say what they did and what they want, then stop. 'Watch before changing anything' is right, and asking which go-live step lives in one person's head is exactly the hostage situation I'm trying to kill.",
+    "vibe": "gets_me",
+    "survives": "yes",
+    "source_ids": [
+     "S10",
+     "S38",
+     "S18",
+     "S35",
+     "S30",
+     "S37",
+     "S6"
+    ],
+    "uncited": false
+   }
+  ],
+  "pick": "Direct and brief",
+  "pick_reason": "It's the shortest, it doesn't flatter me, and its one question goes straight at the stuff living in someone's head that's slowing go-live down."
+ },
+ "picked": 3,
+ "versions": [
+  {
+   "draft": {
+    "strategy": "Direct and brief",
+    "subject": "15 minutes about the ops role?",
+    "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
+   },
+   "critique": {
+    "subject_reaction": "Plain and uses my own 15-minute offer, so I open it. No hype.",
+    "opening_reaction": "It opens with something they did: shadowed the people doing the work, rebuilt the platform, shipped it. Watching first and then finishing is exactly my language.",
+    "vibe": "gets_me",
+    "red_flags": [],
+    "survived_gut": true,
+    "close_read": {
+     "motivation_fit": {
+      "text": "They want the ops role, and they're aiming at the actual fire: cutting go-live from 23 days. That's the job I described.",
+      "source_ids": [
+       "S37",
+       "S23"
+      ],
+      "uncited": false
+     },
+     "bridge": {
+      "text": "Strong. Watching a store's go-live before changing anything is the receiving-shift rule. The question about which step lives in one person's head is my 'hostage situation' in their words.",
+      "source_ids": [
+       "S6",
+       "S33",
+       "S18"
+      ],
+      "uncited": false
+     },
+     "credibility": {
+      "text": "'Shipped in 16 weeks' tells me they finish, which I care about. But it doesn't say whether the analysts' jobs actually got easier. That's what I'd want to know, and I can't verify a fraud platform I've never seen.",
+      "source_ids": [
+       "S22",
+       "S12",
+       "S11"
+      ],
+      "uncited": false
+     },
+     "ask_worth_it": {
+      "text": "Fifteen minutes on a dock walk with one real question is exactly what I offered. Easy yes.",
+      "source_ids": [
+       "S35",
+       "S30"
+      ],
+      "uncited": false
+     }
+    },
+    "verdict": "Yes",
+    "verdict_reason": "It's short, concrete and aimed at go-live, and the question is sharp and points at the right thing. I'd say yes to the walk. A line about what changed for the analysts, or a visit to one of our stores, would make it an eager yes.",
+    "likely_action": "reply",
+    "flags": [
+     {
+      "kind": "credibility gap",
+      "location": "paragraph 1",
+      "severity": "Medium",
+      "issue": "'Shipped every critical feature' is about output, not whether the analysts' work got easier, and that's how I judge work.",
+      "source_ids": [
+       "S12",
+       "S32"
+      ],
+      "about_wording": false
+     },
+     {
+      "kind": "weak bridge",
+      "location": "paragraph 1",
+      "severity": "Low",
+      "issue": "The firsthand proof comes from a fraud team, not from anything they saw in a grocery store or one of our customers' workflows. Unprompted store visits are what win me fastest.",
+      "source_ids": [
+       "S31",
+       "S6"
+      ],
+      "about_wording": false
+     }
+    ],
+    "changes": [
+     {
+      "current": "rebuilt their investigation platform and shipped every critical feature in 16 weeks.",
+      "why": "Shipping tells me they finish, but I measure work by whether real people's jobs got easier. Without that, it reads as output.",
+      "rewrite": "What got easier for the fraud analysts after the rebuild shipped? What did they stop doing by hand?",
+      "needs_confirmation": true,
+      "about_wording": false,
+      "source_ids": [
+       "S12",
+       "S32",
+       "S11"
+      ]
+     },
+     {
+      "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
+      "why": "A promise to watch later is weaker than having already watched. A candidate who visited two of our stores unprompted got an offer in two days.",
+      "rewrite": "Have you visited any store using Pantry Relay, or watched a grocery receiving shift? If so, what did you see that relates to go-live?",
+      "needs_confirmation": true,
+      "about_wording": false,
+      "source_ids": [
+       "S31",
+       "S6",
+       "S35"
+      ]
+     },
+     {
+      "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
+      "why": "I asked for the first thing you'd check and why. 'Watch' is a method, not a target. Naming who owns each handoff points at where I think most onboarding problems live.",
+      "rewrite": "I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff.",
+      "needs_confirmation": false,
+      "about_wording": false,
+      "source_ids": [
+       "S38",
+       "S19"
+      ]
+     }
+    ]
+   },
+   "applied": [],
+   "change_share": null,
+   "cut_from": null,
+   "breaks_rules": false,
+   "words": 58
+  },
+  {
+   "draft": {
+    "strategy": "Direct and brief",
+    "subject": "15 minutes about the ops role?",
+    "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
+   },
+   "critique": null,
+   "applied": [
+    {
+     "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
+     "why": "I asked for the first thing you'd check and why. 'Watch' is a method, not a target. Naming who owns each handoff points at where I think most onboarding problems live.",
+     "rewrite": "I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff.",
+     "needs_confirmation": false,
+     "about_wording": false,
+     "source_ids": [
+      "S38",
+      "S19"
+     ]
+    }
+   ],
+   "change_share": 0.06569343065693434,
+   "cut_from": null,
+   "breaks_rules": false,
+   "words": 65
+  }
+ ],
+ "stop_reason": "rewrite 1 changed under 10% of words",
+ "sources": {
+  "S1": {
+   "date": "2025-09-02",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "We build ordering and receiving software for independent grocers. Four people, one borrowed desk above a produce market in Fresno",
+    "a walk-in cooler that hums through every call"
+   ],
+   "text": "Day one of Pantry Relay, officially. We build ordering and receiving software for independent grocers. Four people, one borrowed desk above a produce market in Fresno, and a walk-in cooler that hums through every call. If you hear a hum, that's not your headphones."
+  },
+  "S2": {
+   "date": "2025-09-08",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "My parents ran a corner market for 22 years.",
+    "Nobody ever asked her what would make that easier. I think about that clipboard most days.",
+    "Every Sunday night my mother did the week's orders from a clipboard hanging in the cooler"
+   ],
+   "text": "Why grocers? My parents ran a corner market for 22 years. Every Sunday night my mother did the week's orders from a clipboard hanging in the cooler, in a coat, with a pencil because pens freeze. Nobody ever asked her what would make that easier. I think about that clipboard most days."
+  },
+  "S3": {
+   "date": "2025-09-15",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "\"we interviewed users\" means nothing until you tell me what you stopped building because of it."
+   ],
+   "text": "Unpopular opinion: \"we interviewed users\" means nothing until you tell me what you stopped building because of it."
+  },
+  "S4": {
+   "date": "2025-09-22",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I spent 11 years in grocery distribution before this. Night dispatch, then routing, then running a 60-person warehouse.",
+    "Software should be masking tape."
+   ],
+   "text": "I spent 11 years in grocery distribution before this. Night dispatch, then routing, then running a 60-person warehouse. The best process I ever saw was a guy named Lou who wrote every mis-pick on a strip of masking tape and stuck it to the rack where it happened. By Friday you could see the problem from the door. Software should be masking tape."
+  },
+  "S5": {
+   "date": "2025-09-29",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "went back to her clipboard"
+   ],
+   "text": "A grocer told me today our demo was \"very nice\" and then went back to her clipboard. Best product feedback I've had all month."
+  },
+  "S6": {
+   "date": "2025-10-06",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "Everybody on the team now does a receiving shift before they write a line of code or a line of copy.",
+    "receiving happens at 4:40am with gloves on"
+   ],
+   "text": "We lost our first pilot. The store manager stopped logging in after nine days. I drove down to find out why. Turns out receiving happens at 4:40am with gloves on, and our buttons were the size of a grain of rice. We had never once been there at 4:40am. That's on me. Everybody on the team now does a receiving shift before they write a line of code or a line of copy."
+  },
+  "S7": {
+   "date": "2025-10-13",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "Things that are not a strategy: a slide with the word \"strategy\" on it."
+   ],
+   "text": "Things that are not a strategy: a slide with the word \"strategy\" on it."
+  },
+  "S8": {
+   "date": "2025-10-20",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I don't care where you went to school and I won't ask.",
+    "tell me about something that was broken, that nobody asked you to fix, and what it looked like a month later."
+   ],
+   "text": "Hiring note. I don't care where you went to school and I won't ask. I will ask you to tell me about something that was broken, that nobody asked you to fix, and what it looked like a month later. Bring the numbers if you have them. Bring the mess either way."
+  },
+  "S9": {
+   "date": "2025-10-24",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "my toddler calls the forklift \"the big fork\" and honestly that's better branding than ours"
+   ],
+   "text": "my toddler calls the forklift \"the big fork\" and honestly that's better branding than ours"
+  },
+  "S10": {
+   "date": "2025-11-03",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "Tell me what you did, tell me what you want, and stop.",
+    "If yours is longer than the list on a grocery receipt, I won't finish it."
+   ],
+   "text": "Cold emails: I read all of them, usually standing up. If yours is longer than the list on a grocery receipt, I won't finish it. Tell me what you did, tell me what you want, and stop."
+  },
+  "S11": {
+   "date": "2025-11-10",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I timed it myself with a kitchen timer, three mornings in a row, because I don't trust numbers I didn't watch happen."
+   ],
+   "text": "New receiving screen is live. Six big buttons. Works with gloves. Our second pilot store went from 50 minutes of receiving paperwork each morning to 18. I timed it myself with a kitchen timer, three mornings in a row, because I don't trust numbers I didn't watch happen."
+  },
+  "S12": {
+   "date": "2025-11-17",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "If your metric went up and nobody's morning got easier, check the metric."
+   ],
+   "text": "If your metric went up and nobody's morning got easier, check the metric."
+  },
+  "S13": {
+   "date": "2025-11-24",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "We froze all releases for ten days. A customer's worst week is not the week to be clever."
+   ],
+   "text": "Thanksgiving week is the Super Bowl for independent grocers. We froze all releases for ten days. A customer's worst week is not the week to be clever."
+  },
+  "S14": {
+   "date": "2025-12-01",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "When it isn't sure, it says so and a person looks."
+   ],
+   "text": "Someone asked what our \"AI strategy\" is. We use it for one thing right now: reading supplier invoices, which arrive as photos of crumpled paper. When it isn't sure, it says so and a person looks. The day it guesses quietly is the day a store pays for 40 cases of celery it never got."
+  },
+  "S15": {
+   "date": "2025-12-08",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "\"I'm a big picture person\" is a thing people say right before you find out who does the small picture"
+   ],
+   "text": "\"I'm a big picture person\" is a thing people say right before you find out who does the small picture"
+  },
+  "S16": {
+   "date": "2025-12-15",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I'm grateful and I'm not going to post a photo of a big check."
+   ],
+   "text": "We raised a small seed round. I'm grateful and I'm not going to post a photo of a big check. The money buys us about 20 months and two hires. If you're a grocer, nothing changes except we answer the phone faster."
+  },
+  "S17": {
+   "date": "2025-12-22",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "Then she asked where you write the note about the delivery driver's daughter having a recital. We are adding notes."
+   ],
+   "text": "My mother visited the office and used our ordering screen. She did a full week's order in 14 minutes. Then she asked where you write the note about the delivery driver's daughter having a recital. We are adding notes."
+  },
+  "S18": {
+   "date": "2026-01-05",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "If it only lives in someone's head, it isn't a process, it's a hostage situation."
+   ],
+   "text": "A goal for this year: write down how every job here is done, badly at first, then better. If it only lives in someone's head, it isn't a process, it's a hostage situation."
+  },
+  "S19": {
+   "date": "2026-01-12",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "most onboarding problems are really \"nobody decided who owns this\" problems"
+   ],
+   "text": "hot take: most onboarding problems are really \"nobody decided who owns this\" problems"
+  },
+  "S20": {
+   "date": "2026-01-19",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "Now it's a whiteboard with three questions: what broke, who's on it, what did we learn."
+   ],
+   "text": "We tried a consultant's template for our weekly review. 14 tabs. We used it once. Now it's a whiteboard with three questions: what broke, who's on it, what did we learn. It takes 20 minutes and people actually come."
+  },
+  "S21": {
+   "date": "2026-01-26",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "Cooler hum update: it now hums in B flat. I checked."
+   ],
+   "text": "Cooler hum update: it now hums in B flat. I checked."
+  },
+  "S22": {
+   "date": "2026-02-02",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "We let someone go this month who was brilliant in meetings. In four months nothing they started was finished.",
+    "I waited too long, and the people who were quietly finishing things noticed."
+   ],
+   "text": "We let someone go this month who was brilliant in meetings. In four months nothing they started was finished. I waited too long, and the people who were quietly finishing things noticed. I won't make them wait like that again."
+  },
+  "S23": {
+   "date": "2026-02-09",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "finishes things. Writes clearly. Calls the customer instead of guessing. Isn't above taping a box. I can teach grocery."
+   ],
+   "text": "What I look for in an early operations hire: finishes things. Writes clearly. Calls the customer instead of guessing. Isn't above taping a box. I can teach grocery. I can't teach any of those four."
+  },
+  "S24": {
+   "date": "2026-02-16",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "nobody is passionate about the grocery space. tell me you like fixing things."
+   ],
+   "text": "please stop telling me you're passionate about the grocery space. nobody is passionate about the grocery space. tell me you like fixing things."
+  },
+  "S25": {
+   "date": "2026-02-23",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "Bad news should travel faster than cilantro.",
+    "I called the other 30 stores before they could call me.",
+    "He laughed. I didn't."
+   ],
+   "text": "A store owner in Visalia called because our reorder suggestion told him to buy 90 pounds of cilantro. He laughed. I didn't. We found the bug, credited the order, and I called the other 30 stores before they could call me. Bad news should travel faster than cilantro."
+  },
+  "S26": {
+   "date": "2026-03-02",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "count the drawer yourself once a week. Learn the name of whoever cleans the floor. Never argue about a dollar."
+   ],
+   "text": "Things my dad said about running a store that turned out to be about running a company: count the drawer yourself once a week. Learn the name of whoever cleans the floor. Never argue about a dollar."
+  },
+  "S27": {
+   "date": "2026-03-09",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "Reading a resume that says \"spearheaded.\" Of what? With whom? What happened??"
+   ],
+   "text": "Reading a resume that says \"spearheaded.\" Of what? With whom? What happened??"
+  },
+  "S28": {
+   "date": "2026-03-16",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "38 stores. No outbound sales team."
+   ],
+   "text": "38 stores. No outbound sales team. Almost every one came from another grocer who told them at a funeral, a wedding or the wholesale market. I'm starting to think our growth plan is to be the thing people mention while waiting in line for coffee."
+  },
+  "S29": {
+   "date": "2026-03-23",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I was wrong about pricing.",
+    "Revenue per store dropped 6% and churn went to nearly zero. I'll take that trade.",
+    "paying for a truck to move a sandwich"
+   ],
+   "text": "I was wrong about pricing. I wanted one flat price because it was simple for us. Small stores told me it felt like paying for a truck to move a sandwich. We changed it to go by number of deliveries. Revenue per store dropped 6% and churn went to nearly zero. I'll take that trade."
+  },
+  "S30": {
+   "date": "2026-03-30",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "the best question I got in an interview this week was \"who gets annoyed if this role does a great job?\""
+   ],
+   "text": "the best question I got in an interview this week was \"who gets annoyed if this role does a great job?\""
+  },
+  "S31": {
+   "date": "2026-04-06",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "A candidate sent me a one-page note after visiting two of our stores on her own.",
+    "We made an offer in two days.",
+    "That's the whole trick. Go look."
+   ],
+   "text": "A candidate sent me a one-page note after visiting two of our stores on her own. Not a pitch. Just what she saw: where people waited, what they wrote on their hands, what they'd stopped asking for. We made an offer in two days. That's the whole trick. Go look."
+  },
+  "S32": {
+   "date": "2026-04-13",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "We turned off a feature 12 stores asked for and 1 store used. I called all 12.",
+    "The twelfth was the one using it, and we built him a spreadsheet."
+   ],
+   "text": "We turned off a feature 12 stores asked for and 1 store used. I called all 12. Eleven had forgotten asking. The twelfth was the one using it, and we built him a spreadsheet."
+  },
+  "S33": {
+   "date": "2026-04-20",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "Nobody has ever fixed a warehouse from a conference room."
+   ],
+   "text": "Nobody has ever fixed a warehouse from a conference room."
+  },
+  "S34": {
+   "date": "2026-04-27",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I would rather hire a second Priya than chase 10 out of 10."
+   ],
+   "text": "Our invoice reader now handles 9 out of 10 supplier invoices without a person touching them. The tenth is why we still have Priya, who catches what the machine is confident and wrong about. I would rather hire a second Priya than chase 10 out of 10."
+  },
+  "S35": {
+   "date": "2026-05-04",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "I'm good at a 15 minute call while I walk to the loading dock. Ask me one real question and I'll give you a real answer.",
+    "I'm bad at coffee."
+   ],
+   "text": "I get asked for coffee a lot. I'm bad at coffee. I'm good at a 15 minute call while I walk to the loading dock. Ask me one real question and I'll give you a real answer."
+  },
+  "S36": {
+   "date": "2026-05-11",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "took one full day off. the cooler did not explode. learning."
+   ],
+   "text": "took one full day off. the cooler did not explode. learning."
+  },
+  "S37": {
+   "date": "2026-05-18",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "The job is whatever is on fire, then making sure it can't catch fire again.",
+    "a new store takes 23 days to go live and it should take 7."
+   ],
+   "text": "Hiring our first business operations person. The job is whatever is on fire, then making sure it can't catch fire again. This week that's onboarding: a new store takes 23 days to go live and it should take 7. If that sentence makes you want to see the 23 days written out step by step, we should talk."
+  },
+  "S38": {
+   "date": "2026-05-26",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "If you have an idea about how we work, tell me the first thing you'd check and why. Three sentences. I'll answer.",
+    "Please don't send me a deck."
+   ],
+   "text": "Please don't send me a deck. If you have an idea about how we work, tell me the first thing you'd check and why. Three sentences. I'll answer."
+  },
+  "S39": {
+   "date": "2026-06-01",
+   "label": "X post",
+   "url": null,
+   "quotes": [
+    "Every company has a clipboard hanging in a cooler somewhere. The job is to go find it."
+   ],
+   "text": "Every company has a clipboard hanging in a cooler somewhere. The job is to go find it."
+  },
+  "S40": {
+   "date": "2026-06-08",
+   "label": "LinkedIn post",
+   "url": null,
+   "quotes": [
+    "One year ago this was a notebook and a hunch. Today it's 51 stores and nine people, and my mother has stopped asking when I'm going back to my old job.",
+    "Thank you to every grocer who let us stand in the way at 4:40am."
+   ],
+   "text": "One year ago this was a notebook and a hunch. Today it's 51 stores and nine people, and my mother has stopped asking when I'm going back to my old job. Thank you to every grocer who let us stand in the way at 4:40am."
+  }
+ },
+ "check": {
+  "sources_read": 40,
+  "quotes_matched": 59,
+  "quotes_dropped": 0,
+  "citations_in_report": 157,
+  "claims_removed": 0
+ }
+}

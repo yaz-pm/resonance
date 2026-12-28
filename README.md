@@ -2,9 +2,11 @@
 
 **Resonance reads one person's public posts, works out what they care about, and drafts a first message to them. Every claim in the profile links back to a real post.**
 
-> **[Placeholder: demo GIF]**
+![Resonance reading 40 posts by a made-up founder: the cost estimate, each step, and the actual cost](docs/demo.gif)
 
-**[Placeholder: see sample reports]** · **[Placeholder: watch the 2-minute video]**
+<sub>A real run on a made-up founder. The waiting is sped up.</sub>
+
+**[See a sample report](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
 
 - **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
 - **It argues with itself.** A second pass reads the drafts as the recipient would, then rewrites the strongest one.
@@ -27,11 +29,11 @@ flowchart TD
     H --> I["I pick, edit and send"]
 ```
 
-The result is one report with the profile, the match, the drafts, the critique, the sources and the citation check. A full run has cost me $0.82 to $1.66 in Claude usage and taken 4 to 8 minutes, not counting the fetch.
+The result is one report with the profile, the match, the drafts, the critique, the sources and the citation check. A full run has cost me $0.52 to $1.66 in Claude usage and taken 3 to 8 minutes, not counting the fetch.
 
 ## Results and what I learned
 
-**The citations hold up.** Across every profile saved so far, 2,072 of 2,075 quotes matched their post, and the other 3 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still spot-check.
+**The citations hold up.** Across every profile saved so far, 2,237 of 2,241 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still spot-check.
 
 **The drafts are good, but not yet the best I can get.** My benchmark is a message I worked out with Claude in one guided session, by merging the best parts of two drafts and trimming the result. I compared it with the automated versions without knowing which was which:
 
@@ -62,8 +64,9 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 |---|---|---|
 | **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
 | **Two models** | Sonnet 5.5 does the bulk reading for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
-| **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. | One or two extra prompts per run. |
+| **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
 | **100 words at most** | Busy people skim. If someone's posts ask for even shorter messages, the limit drops. Rewrites that are still too long after a trim are thrown out. | Good details get cut. |
+| **Ask me, don't invent** | A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. | Some good suggestions wait for my answer. |
 | **I pick the version** | The critic's picks lost two blind tests. | It isn't fully automatic, on purpose. |
 
 ## Privacy and responsible use
