@@ -1,4 +1,4 @@
-"""Synthesis: Opus merges the checked findings into a profile, then writes the match and drafts.
+"""Synthesis: Opus merges the checked findings into a profile, then writes the talking points.
 
 Only `passed` findings come in, and only the source IDs they checked are offered to the model.
 The final citation pass (checker.check_report) runs on whatever comes back.
@@ -70,17 +70,13 @@ def build_profile_prompt(findings: list[Finding], sources: dict[str, Source], go
         goal_block=goal_block(goal), finding_count=len(findings), findings=findings_payload(findings, sources))
 
 
-def strategies_text() -> str:
-    return "\n".join(f"{i}. {name}: {desc}" for i, (name, desc) in enumerate(config.DRAFT_STRATEGIES, 1))
-
-
 def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                       rules_block: str = "", max_words: int = config.DRAFT_MAX_WORDS) -> str:
-    """`rules_block` holds the person's own rules (YAS-15), hard constraints for every draft."""
+                       rules_block: str = "") -> str:
+    """`rules_block` holds the person's own rules (YAS-15), which the lead must not break."""
     name_block = f"<person_name>\n{person_name.strip()}\n</person_name>\n\n" if person_name and person_name.strip() else ""
     return Template(load_prompt("match_user.txt")).substitute(
         name_block=name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),
-        rules_block=rules_block, channel=config.DRAFT_CHANNEL, max_words=max_words, strategies=strategies_text())
+        rules_block=rules_block)
 
 
 # --- calls ----------------------------------------------------------------------------------
@@ -94,10 +90,9 @@ def write_profile(llm: LLM, findings: list[Finding], sources: dict[str, Source],
 
 
 def write_match(llm: LLM, profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                model: str = config.SYNTH_MODEL, rules_block: str = "",
-                max_words: int = config.DRAFT_MAX_WORDS) -> StepResult:
+                model: str = config.SYNTH_MODEL, rules_block: str = "") -> StepResult:
     reply = llm.call(model=model, system=load_prompt("match_system.txt"),
-                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block, max_words),
+                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=MatchResult)
     return StepResult.from_reply("match", reply, model)
 
@@ -123,11 +118,11 @@ class SynthEstimate:
 
 def _match_overhead(about_me: str, goal: str) -> int:
     return estimate_tokens(load_prompt("match_system.txt") + load_prompt("match_user.txt")
-                           + about_me + goal + strategies_text()) + 500
+                           + about_me + goal) + 500
 
 
 def estimate_match(profile: Profile, about_me: str, goal: str) -> SynthEstimate:
-    """The match and drafts call alone, for a redraft from a saved profile (its size is known)."""
+    """The talking points call alone, for `resonance match` on a saved profile (its size is known)."""
     tokens = _match_overhead(about_me, goal) + estimate_tokens(profile.model_dump_json(indent=1))
     return SynthEstimate(calls=1, typical_input=tokens, max_input=tokens)
 

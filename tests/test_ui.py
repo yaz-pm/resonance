@@ -42,10 +42,10 @@ def test_fancy_run_finishes_and_writes_the_same_files(fake_api, tmp_path, monkey
     assert result.exit_code == 0, result.output
     assert result.output.count("Go ahead?") == 2 and "Most credits" in result.output
     run = next((tmp_path / "data/people/example-founder/runs").iterdir())
-    assert {"report.md", "run.json", "critique.json", "quotes.json"} <= {p.name for p in run.iterdir()}
+    assert {"report.md", "run.json", "match.json", "world_model.json", "quotes.json"} <= {p.name for p in run.iterdir()}
     assert f"${json.loads((run / 'run.json').read_text())['total_cost_usd']:.2f}" in result.output
-    drafted = runner.invoke(app, ["draft", "example-founder", "--goal", GOAL], input="n\n")
-    assert "Match and drafts" in drafted.output and drafted.output.count("Go ahead?") == 1
+    matched = runner.invoke(app, ["match", "example-founder", "--goal", GOAL], input="n\n")
+    assert "Talking points" in matched.output and matched.output.count("Go ahead?") == 1
 
 
 def test_a_failed_step_gets_a_cross_not_a_tick(fake_api, tmp_path, monkeypatch):

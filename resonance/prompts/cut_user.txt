@@ -1,7 +1,0 @@
-$name_block$rules_block<cut>
-The body below is $words words. Cut it to at most $max_words words.
-</cut>
-
-<message strategy="$strategy">
-$message
-</message>

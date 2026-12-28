@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resonance: sample reports</title>
-<meta name="description" content="Real output from Resonance: a cited profile of one person, the overlap with the writer, and drafts of a first message.">
+<meta name="description" content="Real output from Resonance: a cited profile of one person, and what to lead with when writing to them.">
 <style>
 :root {
   --bg: #f6f7f9; --card: #ffffff; --ink: #17212f; --soft: #586475; --line: #dde2e9;
@@ -117,7 +117,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="tabs" id="tabbar" hidden><div class="wrap" role="tablist" aria-label="Report sections"></div></div>
 <main class="wrap" id="main"></main>
 <dialog id="source" aria-labelledby="source-title"><div class="in"></div></dialog>
-<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. Any reactions shown are an AI simulation to improve the drafts, not what the person thinks.</div></footer>
+<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. Any reactions shown are an AI simulation to improve a message, not what the person thinks.</div></footer>
 
 <script>
 "use strict";
@@ -134,7 +134,7 @@ function el(tag, props, ...kids) {
   return n;
 }
 const $ = id => document.getElementById(id);
-const TABS = [["profile", "Profile"], ["match", "Match"], ["drafts", "Drafts"], ["critique", "Critique"]];
+const TABS = [["profile", "Profile"], ["points", "Talking points"], ["critique", "Critique"]];
 const VIBES = { spam: "Reads like spam", bot: "Reads like a bot", human: "Reads like a person", gets_me: "Gets me" };
 const ACTIONS = { reply: "reply", forward: "forward it", skim_and_forget: "skim it and forget", archive: "archive it", delete: "delete it" };
 let index = [], data = null, tab = "profile";
@@ -182,73 +182,34 @@ function highlight(text, quotes) {
   return out;
 }
 
-// Words in `now` that aren't in `before`, by longest common subsequence.
-function diff(before, now) {
-  const a = before.split(/\s+/), b = now.split(/(\s+)/), w = b.filter((_, i) => i % 2 === 0);
-  const t = Array.from({ length: a.length + 1 }, () => new Uint16Array(w.length + 1));
-  for (let i = a.length - 1; i >= 0; i--) for (let j = w.length - 1; j >= 0; j--)
-    t[i][j] = a[i] === w[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
-  const same = new Set();
-  for (let i = 0, j = 0; i < a.length && j < w.length;)
-    if (a[i] === w[j]) { same.add(j); i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
-  const out = []; let run = "";
-  const flush = () => { if (run) { out.push(el("ins", {}, run)); run = ""; } };
-  w.forEach((word, j) => {
-    const gap = b[2 * j + 1] || "", next = j + 1 < w.length && !same.has(j + 1) && !/\n/.test(gap);
-    if (same.has(j)) out.push(word + gap); else { run += word + (next ? gap : ""); if (!next) { flush(); out.push(gap); } }
-  });
-  flush();
-  return out;
-}
-
-function mail(title, draft, tags, body, extra) {
-  return el("article", { class: "card mail" },
-    el("header", {}, el("b", {}, title), tags),
-    el("p", { class: "subject" }, draft.subject), el("div", { class: "body" }, body || draft.body.trim()), extra);
-}
-
 const views = {
   profile: d => [
     el("p", { class: "soft" }, "What the posts show about this person. Select any source number to see the words behind the claim."),
-    d.profile.map(s => [el("h3", {}, s.title), points(s.points)])],
-  match: d => [
-    el("p", { class: "soft" }, "Where what they care about meets what the writer can honestly offer."),
-    el("h3", {}, "Strongest overlaps"),
-    d.match.overlaps.map(o => el("div", { class: "card pair" },
+    [...d.profile, ...d.world].map(s => [el("h3", {}, s.title), points(s.points)])],
+  points: d => [
+    el("p", { class: "soft" }, "What to say to this person, and how. The writer writes the message."),
+    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.points.lead_angle.angle, " ", cites(d.points.lead_angle.source_ids)),
+    el("h3", {}, "The bridge"),
+    d.points.overlaps.map(o => el("div", { class: "card pair" },
       el("div", {}, el("p", { class: "label" }, "They care about"), el("p", {}, o.their_side, " ", cites(o.source_ids))),
       el("div", {}, el("p", { class: "label" }, "The writer brings"), el("p", {}, o.your_side)))),
-    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.match.lead_angle.angle, " ", cites(d.match.lead_angle.source_ids)),
+    el("h3", {}, "Their rules"), points(d.rules),
+    el("p", { class: "soft" }, `Word limit: ${d.word_limit}.`),
     el("h3", {}, "Biggest gap"),
-    el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.match.gap.gap)),
-      el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.match.gap.how_to_handle)))],
-  drafts: d => {
-    const v = d.versions || [], picked = d.drafts[d.picked - 1];
-    return [
-      el("p", { class: "soft" }, `Three ways to make the same case. The word limit for this person is ${d.word_limit}.`),
-      el("h3", {}, "First drafts"),
-      el("div", { class: "cols" }, d.drafts.map((x, i) => mail(x.strategy, x,
-        [i + 1 === d.picked && el("span", { class: "tag good" }, "Critic read this one closely"), el("span", { class: "tag" }, `${words(x.body)} words`)]))),
-      v.length > 1 && [
-        el("h3", {}, `How “${picked.strategy}” changed`),
-        el("p", { class: "soft", style: "margin-bottom:12px" }, "Highlighted words are new in that version. The critic doesn’t choose a winner. The writer does."),
-        el("div", { class: "cols" }, v.map((x, i) => mail(i ? `Rewrite ${i}` : "Original", x.draft,
-          [el("span", { class: "tag" }, x.critique ? `Would they reply? ${x.critique.verdict}` : "Not read again"),
-           el("span", { class: "tag" }, `${x.words} words`), x.breaks_rules && el("span", { class: "tag High" }, "Breaks their rules")],
-          i ? diff(v[i - 1].draft.body.trim(), x.draft.body.trim()) : null)))]];
-  },
+    el("p", { class: "soft", style: "margin-bottom:12px" }, "For the writer to prepare for, not to put in the message."),
+    el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.points.gap.gap)),
+      el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.points.gap.how_to_handle)))],
   critique: d => {
-    const c = d.versions[0].critique, order = { High: 0, Medium: 1, Low: 2 };
+    const m = d.message, c = m.critique, order = { High: 0, Medium: 1, Low: 2 };
     const item = (label, x) => el("li", {}, el("b", {}, label + ". "), x.text, " ", cites(x.source_ids));
     return [
-      el("p", { class: "soft" }, `Claude plays ${d.name} reading the drafts, using only the profile. It’s a simulation to sharpen the message, not a prediction.`),
-      el("h3", {}, d.world[0].title), points(d.world[0].points),
-      el("h3", {}, "First two seconds with each draft"),
-      el("div", { class: "cols" }, d.gut.reads.map((r, i) => el("div", { class: "card gut" },
-        el("div", {}, el("b", {}, r.strategy), " ", i + 1 === d.picked && el("span", { class: "tag good" }, "Read closely")),
-        el("p", {}, el("span", { class: "label" }, "Subject: "), r.subject_reaction),
-        el("p", {}, el("span", { class: "label" }, "Opening: "), r.opening_reaction, " ", cites(r.source_ids)),
-        el("p", { class: "small soft" }, `${VIBES[r.vibe]}. Keeps reading: ${r.survives}.`)))),
-      el("h3", {}, `Close read of “${d.drafts[d.picked - 1].strategy}”`),
+      el("p", { class: "soft" }, `I wrote this message myself. Claude then played ${d.name} reading it, using only the profile. It’s a simulation to sharpen the message, not a prediction.`),
+      el("h3", {}, "The message"),
+      el("article", { class: "card mail" }, el("header", {}, el("span", { class: "tag" }, `${words(m.draft.body)} words`)),
+        m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim())),
+      el("h3", {}, "First two seconds"),
+      el("p", {}, c.subject_reaction, " ", c.opening_reaction, " ", el("span", { class: "soft" }, `${VIBES[c.vibe]}.`)),
+      el("h3", {}, "Close read"),
       el("div", { class: "card", style: "margin-bottom:10px" }, el("b", {}, `Would they reply? ${c.verdict}. `), c.verdict_reason, " ",
         el("span", { class: "soft" }, `Most likely to ${ACTIONS[c.likely_action]}.`)),
       c.close_read && el("ul", { class: "points" }, item("What they want and what’s offered", c.close_read.motivation_fit),
@@ -261,16 +222,15 @@ const views = {
       c.changes.length ? c.changes.map(ch => el("div", { class: "card change" },
         el("p", { class: "now" }, ch.current), el("p", {}, el("b", {}, ch.rewrite)),
         el("p", { class: "small" }, ch.why, " ", cites(ch.source_ids), " ",
-          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Question for the writer. Not applied"))))
-        : el("p", { class: "soft" }, "None."),
-      d.world.slice(1).map(s => [el("h3", {}, s.title), points(s.points)])];
+          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Question for the writer"))))
+        : el("p", { class: "soft" }, "None.")];
   },
 };
 
 function render() {
   const d = data, k = d.check, mins = Math.max(1, Math.round(d.seconds / 60));
-  const tabs = TABS.filter(t => t[0] !== "critique" || d.versions);
-  if (!tabs.some(t => t[0] === tab)) tab = "drafts";
+  const tabs = TABS.filter(t => t[0] !== "critique" || d.message);
+  if (!tabs.some(t => t[0] === tab)) tab = "points";
   const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
   document.title = `${d.name}: Resonance sample report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
@@ -279,12 +239,12 @@ function render() {
     el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
     el("p", { class: "note" }, d.note),
-    d.corrections.length ? el("details", { class: "small" }, el("summary", {}, `${d.corrections.length} wording corrections made by hand after review`),
-      el("ul", {}, d.corrections.map(c => el("li", {}, `“${c.from}” became “${c.to}”. `, el("span", { class: "soft" }, c.why))))) : "",
+    d.corrections.length ? el("details", { class: "small" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
+      el("ul", {}, d.corrections.map(c => el("li", {}, c.what + " ", el("span", { class: "soft" }, c.why))))) : "",
     el("div", { class: "check", role: "group", "aria-label": "Citation check" },
       stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
       stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
-    el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes.`));
+    el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes${d.included_drafting ? ", including a drafting step I’ve since removed" : ""}.`));
   $("tabbar").hidden = false;
   $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
     "aria-selected": String(id === tab), "aria-controls": "panel", tabindex: id === tab ? "0" : "-1",

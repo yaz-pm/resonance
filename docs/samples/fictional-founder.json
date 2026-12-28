@@ -13,6 +13,7 @@
  },
  "cost_usd": 0.5193,
  "seconds": 171.8,
+ "included_drafting": true,
  "profile": [
   {
    "title": "Background and motivations",
@@ -276,7 +277,7 @@
    ]
   }
  ],
- "match": {
+ "points": {
   "overlaps": [
    {
     "their_side": "They believe in being where the work happens. They required everyone to do a receiving shift before writing code, timed a receiving workflow themselves on three mornings, and dismiss user research that didn't change a decision.",
@@ -320,85 +321,65 @@
    ]
   }
  },
- "drafts": [
+ "rules": [
   {
-   "strategy": "Shared belief",
-   "subject": "Nobody fixes a warehouse from a conference room",
-   "body": "Hi Odette,\n\nYou wrote that nobody fixes a warehouse from a conference room. At Gemini I shadowed fraud analysts, found why their tools failed, rebuilt the platform and shipped every critical feature in 16 weeks. Your 23-to-7-day go-live goal is the same problem: I'd first sit in on one store's go-live and time each step myself. Could I have 15 minutes on your dock walk to ask which go-live step has no owner?"
+   "text": "Keep it short: say what you did, say what you want, and stop.",
+   "source_ids": [
+    "S10"
+   ],
+   "inferred": false
   },
   {
-   "strategy": "Proof of work",
-   "subject": "Shadowed the analysts, then rebuilt their tools",
-   "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts and interviewed everyone from the Head of Fraud Ops to the frontline, then rebuilt their failing investigation platform and shipped every critical feature in 16 weeks. That's how I'd approach go-live: sit in on one store's 23 days, time each step, and find the ones nobody owns. Could I have 15 minutes on your dock walk about the ops role? One question: who gets stuck waiting during go-live?"
+   "text": "Don't send a deck or a long cold email; if it's longer than a grocery receipt, they won't finish it.",
+   "source_ids": [
+    "S10",
+    "S38"
+   ],
+   "inferred": false
   },
   {
-   "strategy": "Direct and brief",
-   "subject": "15 minutes about the ops role?",
-   "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
+   "text": "Lead with something concrete, ideally around three sentences on the first thing you'd check in their business and why.",
+   "source_ids": [
+    "S38"
+   ],
+   "inferred": false
+  },
+  {
+   "text": "Show something you did firsthand, like visiting a store or watching a workflow, rather than claiming insight from a distance.",
+   "source_ids": [
+    "S31",
+    "S11",
+    "S6"
+   ],
+   "inferred": false
+  },
+  {
+   "text": "Skip vague business-speak like 'strategy' or 'spearheaded'; say what, with whom, and what happened.",
+   "source_ids": [
+    "S7",
+    "S27"
+   ],
+   "inferred": false
+  },
+  {
+   "text": "Don't pitch generic passion for 'the grocery space' or call yourself a big-picture person; show that you like fixing small, real things.",
+   "source_ids": [
+    "S24",
+    "S15"
+   ],
+   "inferred": false
+  },
+  {
+   "text": "If you want a call, ask one real, sharp question; offer 15 minutes, not coffee.",
+   "source_ids": [
+    "S35",
+    "S30"
+   ],
+   "inferred": false
   }
  ],
  "word_limit": 75,
  "world": [
-  {
-   "title": "Their rules",
-   "points": [
-    {
-     "text": "Keep it short: say what you did, say what you want, and stop.",
-     "source_ids": [
-      "S10"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "Don't send a deck or a long cold email; if it's longer than a grocery receipt, they won't finish it.",
-     "source_ids": [
-      "S10",
-      "S38"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "Lead with something concrete, ideally around three sentences on the first thing you'd check in their business and why.",
-     "source_ids": [
-      "S38"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "Show something you did firsthand, like visiting a store or watching a workflow, rather than claiming insight from a distance.",
-     "source_ids": [
-      "S31",
-      "S11",
-      "S6"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "Skip vague business-speak like 'strategy' or 'spearheaded'; say what, with whom, and what happened.",
-     "source_ids": [
-      "S7",
-      "S27"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "Don't pitch generic passion for 'the grocery space' or call yourself a big-picture person; show that you like fixing small, real things.",
-     "source_ids": [
-      "S24",
-      "S15"
-     ],
-     "inferred": false
-    },
-    {
-     "text": "If you want a call, ask one real, sharp question; offer 15 minutes, not coffee.",
-     "source_ids": [
-      "S35",
-      "S30"
-     ],
-     "inferred": false
-    }
-   ]
-  },
   {
    "title": "Daily reality",
    "points": [
@@ -556,209 +537,7 @@
    ]
   }
  ],
- "gut": {
-  "reads": [
-   {
-    "strategy": "Shared belief",
-    "subject_reaction": "That's my own line quoted back at me. Mildly flattering, mostly makes me wonder if they read one post and stopped.",
-    "opening_reaction": "Quoting me again, then fraud analysts at Gemini. The bit about timing each step themselves is my kitchen-timer move, and the question about which step has no owner is actually a good one.",
-    "vibe": "human",
-    "survives": "maybe",
-    "source_ids": [
-     "S33",
-     "S6",
-     "S11",
-     "S19",
-     "S35",
-     "S10"
-    ],
-    "uncited": false
-   },
-   {
-    "strategy": "Proof of work",
-    "subject_reaction": "Shadowing is the right instinct, but they shadowed analysts, not anybody I know. Still concrete enough to open.",
-    "opening_reaction": "Listing everyone from the Head of Fraud Ops down reads a little like a resume, and \"shipped every critical feature\" is fuzzy. 'Who gets stuck waiting' is a decent question, though it's getting long for a cold note.",
-    "vibe": "human",
-    "survives": "maybe",
-    "source_ids": [
-     "S7",
-     "S27",
-     "S10",
-     "S38",
-     "S30",
-     "S37"
-    ],
-    "uncited": false
-   },
-   {
-    "strategy": "Direct and brief",
-    "subject_reaction": "Plain and a bit generic, but at least it tells me what they want right up front.",
-    "opening_reaction": "Short. They say what they did and what they want, then stop. 'Watch before changing anything' is right, and asking which go-live step lives in one person's head is exactly the hostage situation I'm trying to kill.",
-    "vibe": "gets_me",
-    "survives": "yes",
-    "source_ids": [
-     "S10",
-     "S38",
-     "S18",
-     "S35",
-     "S30",
-     "S37",
-     "S6"
-    ],
-    "uncited": false
-   }
-  ],
-  "pick": "Direct and brief",
-  "pick_reason": "It's the shortest, it doesn't flatter me, and its one question goes straight at the stuff living in someone's head that's slowing go-live down."
- },
- "picked": 3,
- "versions": [
-  {
-   "draft": {
-    "strategy": "Direct and brief",
-    "subject": "15 minutes about the ops role?",
-    "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
-   },
-   "critique": {
-    "subject_reaction": "Plain and uses my own 15-minute offer, so I open it. No hype.",
-    "opening_reaction": "It opens with something they did: shadowed the people doing the work, rebuilt the platform, shipped it. Watching first and then finishing is exactly my language.",
-    "vibe": "gets_me",
-    "red_flags": [],
-    "survived_gut": true,
-    "close_read": {
-     "motivation_fit": {
-      "text": "They want the ops role, and they're aiming at the actual fire: cutting go-live from 23 days. That's the job I described.",
-      "source_ids": [
-       "S37",
-       "S23"
-      ],
-      "uncited": false
-     },
-     "bridge": {
-      "text": "Strong. Watching a store's go-live before changing anything is the receiving-shift rule. The question about which step lives in one person's head is my 'hostage situation' in their words.",
-      "source_ids": [
-       "S6",
-       "S33",
-       "S18"
-      ],
-      "uncited": false
-     },
-     "credibility": {
-      "text": "'Shipped in 16 weeks' tells me they finish, which I care about. But it doesn't say whether the analysts' jobs actually got easier. That's what I'd want to know, and I can't verify a fraud platform I've never seen.",
-      "source_ids": [
-       "S22",
-       "S12",
-       "S11"
-      ],
-      "uncited": false
-     },
-     "ask_worth_it": {
-      "text": "Fifteen minutes on a dock walk with one real question is exactly what I offered. Easy yes.",
-      "source_ids": [
-       "S35",
-       "S30"
-      ],
-      "uncited": false
-     }
-    },
-    "verdict": "Yes",
-    "verdict_reason": "It's short, concrete and aimed at go-live, and the question is sharp and points at the right thing. I'd say yes to the walk. A line about what changed for the analysts, or a visit to one of our stores, would make it an eager yes.",
-    "likely_action": "reply",
-    "flags": [
-     {
-      "kind": "credibility gap",
-      "location": "paragraph 1",
-      "severity": "Medium",
-      "issue": "'Shipped every critical feature' is about output, not whether the analysts' work got easier, and that's how I judge work.",
-      "source_ids": [
-       "S12",
-       "S32"
-      ],
-      "about_wording": false
-     },
-     {
-      "kind": "weak bridge",
-      "location": "paragraph 1",
-      "severity": "Low",
-      "issue": "The firsthand proof comes from a fraud team, not from anything they saw in a grocery store or one of our customers' workflows. Unprompted store visits are what win me fastest.",
-      "source_ids": [
-       "S31",
-       "S6"
-      ],
-      "about_wording": false
-     }
-    ],
-    "changes": [
-     {
-      "current": "rebuilt their investigation platform and shipped every critical feature in 16 weeks.",
-      "why": "Shipping tells me they finish, but I measure work by whether real people's jobs got easier. Without that, it reads as output.",
-      "rewrite": "What got easier for the fraud analysts after the rebuild shipped? What did they stop doing by hand?",
-      "needs_confirmation": true,
-      "about_wording": false,
-      "source_ids": [
-       "S12",
-       "S32",
-       "S11"
-      ]
-     },
-     {
-      "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
-      "why": "A promise to watch later is weaker than having already watched. A candidate who visited two of our stores unprompted got an offer in two days.",
-      "rewrite": "Have you visited any store using Pantry Relay, or watched a grocery receiving shift? If so, what did you see that relates to go-live?",
-      "needs_confirmation": true,
-      "about_wording": false,
-      "source_ids": [
-       "S31",
-       "S6",
-       "S35"
-      ]
-     },
-     {
-      "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
-      "why": "I asked for the first thing you'd check and why. 'Watch' is a method, not a target. Naming who owns each handoff points at where I think most onboarding problems live.",
-      "rewrite": "I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff.",
-      "needs_confirmation": false,
-      "about_wording": false,
-      "source_ids": [
-       "S38",
-       "S19"
-      ]
-     }
-    ]
-   },
-   "applied": [],
-   "change_share": null,
-   "cut_from": null,
-   "breaks_rules": false,
-   "words": 58
-  },
-  {
-   "draft": {
-    "strategy": "Direct and brief",
-    "subject": "15 minutes about the ops role?",
-    "body": "Hi Odette,\n\nAt Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?"
-   },
-   "critique": null,
-   "applied": [
-    {
-     "current": "I'd do the same with go-live: watch one store's 23 days before changing anything.",
-     "why": "I asked for the first thing you'd check and why. 'Watch' is a method, not a target. Naming who owns each handoff points at where I think most onboarding problems live.",
-     "rewrite": "I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff.",
-     "needs_confirmation": false,
-     "about_wording": false,
-     "source_ids": [
-      "S38",
-      "S19"
-     ]
-    }
-   ],
-   "change_share": 0.06569343065693434,
-   "cut_from": null,
-   "breaks_rules": false,
-   "words": 65
-  }
- ],
- "stop_reason": "rewrite 1 changed under 10% of words",
+ "message": null,
  "sources": {
   "S1": {
    "date": "2025-09-02",
@@ -1144,7 +923,6 @@
   "sources_read": 40,
   "quotes_matched": 59,
   "quotes_dropped": 0,
-  "citations_in_report": 157,
-  "claims_removed": 0
+  "citations_in_report": 116
  }
 }

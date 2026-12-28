@@ -1,5 +1,5 @@
-"""YAS-10 acceptance criteria: the persona critic (world model, gut pass, one full read).
-Uses the fake Social Fetch and fake Claude in conftest.py, so no real calls are made."""
+"""The persona critic: the world model that `run` and `match` build (YAS-10), the person's rules (YAS-15), and
+what the critique of an own message may say (YAS-16). Uses the fakes in conftest.py; no real calls."""
 
 from __future__ import annotations
 
@@ -11,15 +11,17 @@ from typer.testing import CliRunner
 
 from resonance import config
 from resonance.cli import app
+from resonance.critic import rules_block, word_limit
 from resonance.extract import load_prompt
-from resonance.models import Change, Flag, WorldPoint
+from resonance.models import Change, Flag, WorldModel, WorldPoint
 from tests.conftest import li_activity
 
 runner = CliRunner()
 LI = "https://www.linkedin.com/in/example-founder/"
 GOAL = "I want an interview for the Future AI Founder role"
-NEW_GOAL = "I want to swap notes on running ops with AI agents"
 ABOUT = "I built a claims-triage tool that cut review time by 40%. I like owning messy operations."
+RULE = "Get to the point in the first sentence."
+MINE = "Subject: Claims triage\n\nHi Example, I built a claims-triage tool. Could we talk?\n"
 
 
 @pytest.fixture
@@ -33,99 +35,89 @@ def person_dir(tmp_path: Path) -> Path:
     return tmp_path / "data/people/example-founder"
 
 
-def runs(tmp_path: Path) -> list[Path]:
-    return sorted((person_dir(tmp_path) / "runs").iterdir(), key=lambda d: (d / "run.json").stat().st_mtime)
+def last_run(tmp_path: Path) -> Path:
+    return max((person_dir(tmp_path) / "runs").iterdir(), key=lambda d: (d / "run.json").stat().st_mtime)
 
 
-def full_run(fake_api, *args, input=None):
+def full_run(fake_api):
     fake_api.linkedin = [li_activity(i) for i in range(1, 21)]
-    extra = () if input is not None else ("--yes",)
-    return runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, *extra, *args], input=input)
+    return runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
 
 
-def draft(*args):
-    return runner.invoke(app, ["draft", "example-founder", "--goal", NEW_GOAL, "--yes", *args])
+def match():
+    return runner.invoke(app, ["match", "example-founder", "--goal", "Swap notes", "--yes"])
+
+
+def critique(fake_api, tmp_path, text=MINE) -> tuple[dict, str, dict]:
+    """Run, then critique `text`. Returns the saved critique, critique.md and run.json."""
+    assert full_run(fake_api).exit_code == 0
+    (tmp_path / "mine.md").write_text(text)
+    result = runner.invoke(app, ["critique", "example-founder", "--draft", "mine.md", "--yes"])
+    assert result.exit_code == 0, result.output
+    d = last_run(tmp_path)
+    return (json.loads((d / "critique.json").read_text())["critique"], (d / "critique.md").read_text(),
+            json.loads((d / "run.json").read_text()))
 
 
 def section(report: str, title: str) -> str:
     return report.split(f"## {title}\n", 1)[1].split("\n## ", 1)[0]
 
 
-def calls(fake_api) -> list[str]:
-    return [c["output_type"] for c in fake_api.llm.calls]
+def prompt_for(fake_api, output_type: str) -> str:
+    return next(c["user"] for c in fake_api.llm.calls if c["output_type"] == output_type)
 
 
-# --- the whole critic ----------------------------------------------------------------------
+# --- the world model -------------------------------------------------------------------------
 
-def test_run_writes_a_full_critique_section_and_files(fake_api, tmp_path, about_me):
+def test_run_builds_the_world_model_and_reports_it(fake_api, tmp_path, about_me):
     result = full_run(fake_api)
     assert result.exit_code == 0, result.output
-    d = runs(tmp_path)[-1]
-    report = (d / "report.md").read_text()
-    assert report.index("\n## Drafts\n") < report.index("\n## Critique\n") < report.index("\n## Sources\n")
-    crit = section(report, "Critique")
-    for part in ("### Their world", "**Daily reality**", "**How they decide**", "**Their inbox**",
-                 "### First two seconds", "### Full read: Draft 2 (Proof of work)", "**Verdict: Maybe**",
-                 "**Flags**", "| weak bridge | paragraph 1 | High |", "**Ranked changes**", "**Now:**"):
-        assert part in crit, part
-    assert crit.count("\n| 1. ") + crit.count("\n| 2. ") + crit.count("\n| 3. ") == 3  # one gut row per draft
-    assert "← picked" in crit and "_(unknown: inferred from role)_" in crit
-    # High flags come first in the table
-    assert crit.index("| High |") < crit.index("| Low |")
-
-    # files: shared world model, a copy in the run, the critique, and the checked quotes
+    d = last_run(tmp_path)
+    world = section((d / "report.md").read_text(), "Their world")
+    for part in ("### Daily reality", "### How they decide", "### Their inbox", "_(unknown: inferred from role)_"):
+        assert part in world, part
     shared = person_dir(tmp_path) / "world_models" / f"{d.name}.json"
-    assert shared.is_file() and (d / "world_model.json").read_text() == shared.read_text()
-    saved = json.loads((d / "critique.json").read_text())
-    assert saved["picked"] == 2 and saved["world_model"] == "built" and saved["critique"]["verdict"] == "Maybe"
-    assert json.loads((d / "quotes.json").read_text())
-
+    assert (d / "world_model.json").read_text() == shared.read_text()
+    assert not (d / "critique.json").exists()  # only `critique` reads a message
     run = json.loads((d / "run.json").read_text())
-    assert run["critic"]["picked"] == 2 and run["critic"]["verdict"] == "Maybe" and run["critic"]["high_flags"] == 1
-    assert run["critic"]["world_model"] == "built" and run["critic"]["cost_usd"] > 0
-    assert all(run["critic"]["calls"][s]["cost_usd"] > 0 for s in ("world_model", "gut_pass", "critique"))
-    assert "Gut pass: picked Draft 2 (Proof of work)." in result.output
-    assert "Critique: Maybe, 2 flags (1 High), 1 changes." in result.output
-    assert run["check"]["failures"] == 0
+    assert run["world_model"]["world_model"] == "built" and run["world_model"]["cost_usd"] > 0
+    assert "Their rules: 1 found; word limit 100." in result.output
+    call = next(c for c in fake_api.llm.calls if c["output_type"] == "WorldModel")
+    assert call["model"] == "claude-opus-5-5" and ABOUT not in call["user"]
 
 
-def test_critic_calls_use_opus_and_see_the_right_inputs(fake_api, tmp_path, about_me):
+def test_match_reuses_it_and_traces_back_to_the_run_that_wrote_the_profile(fake_api, tmp_path, about_me):
     full_run(fake_api)
-    by_type = {c["output_type"]: c for c in fake_api.llm.calls}
-    for t in ("WorldModel", "GutPass", "Critique"):
-        assert by_type[t]["model"] == "claude-opus-5-5"
-    assert "<profile>" in by_type["WorldModel"]["user"] and ABOUT not in by_type["WorldModel"]["user"]
-    assert by_type["GutPass"]["user"].count("<message strategy=") == 3 and ABOUT not in by_type["GutPass"]["user"]
-    crit = by_type["Critique"]
-    assert ABOUT in crit["user"] and "Subject for Proof of work" in crit["user"]
-    assert "- weak bridge" in crit["user"] and f"at most {config.CRITIC_MAX_CHANGES}" in crit["system"]
-    # the match analysis is never shown to the critic
-    for c in (by_type["WorldModel"], by_type["GutPass"], crit):
-        assert "Something true from the about-me file." not in c["user"]
+    first = last_run(tmp_path)
+    for _ in range(2):  # the second match starts from the first match's copy of the profile
+        fake_api.llm.calls.clear()
+        assert match().exit_code == 0
+        assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult"]
+        assert json.loads((last_run(tmp_path) / "run.json").read_text())["profile_from"] == first.name
 
 
-def test_world_model_is_built_once_and_reused_by_drafts(fake_api, tmp_path, about_me):
+def test_an_old_world_model_without_rules_is_rebuilt(fake_api, tmp_path, about_me):
     full_run(fake_api)
-    first = runs(tmp_path)[-1]
+    saved = next((person_dir(tmp_path) / "world_models").iterdir())
+    old = json.loads(saved.read_text())
+    del old["their_rules"], old["max_words"]
+    saved.write_text(json.dumps(old))
     fake_api.llm.calls.clear()
-    result = draft()
+    result = match()
     assert result.exit_code == 0, result.output
-    assert "WorldModel" not in calls(fake_api)
-    assert "world model reused" in result.output
-    new = runs(tmp_path)[-1]
-    assert (new / "world_model.json").read_text() == (first / "world_model.json").read_text()
-    assert json.loads((new / "run.json").read_text())["critic"]["world_model"] == "reused"
-    assert "### Their world (reused)" in (new / "report.md").read_text()
-
-    # a draft of a draft still traces back to the run that wrote the profile
-    fake_api.llm.calls.clear()
-    result = draft()
-    assert result.exit_code == 0, result.output
-    assert "WorldModel" not in calls(fake_api)
-    assert json.loads((runs(tmp_path)[-1] / "run.json").read_text())["profile_from"] == first.name
+    assert "has no rules section yet; building a new one" in result.output
+    assert "Their rules, in a new world model (claude-opus-5-5): about $" in result.output  # it's in the estimate
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["WorldModel", "MatchResult"]
+    assert "their_rules" in json.loads(saved.read_text())
 
 
-# --- grounding -----------------------------------------------------------------------------
+def test_a_world_model_failure_keeps_the_talking_points_and_exits_non_zero(fake_api, tmp_path, about_me):
+    fake_api.llm.fail_steps = {"world_model"}
+    assert full_run(fake_api).exit_code == 1
+    assert not (person_dir(tmp_path) / "world_models").exists()
+    points = section((last_run(tmp_path) / "report.md").read_text(), "Talking points")
+    assert "### Lead with" in points and "_Not available: world model:" in points
+
 
 def test_uncited_world_points_are_removed_and_inferred_ones_kept(fake_api, tmp_path, about_me):
     def edit(w):
@@ -134,168 +126,125 @@ def test_uncited_world_points_are_removed_and_inferred_ones_kept(fake_api, tmp_p
         return w
     fake_api.llm.critic_edit = {"world_model": edit}
     full_run(fake_api)
-    d = runs(tmp_path)[-1]
-    crit = section((d / "report.md").read_text(), "Critique")
-    assert "Loves long emails." not in crit and "Hates cold calls." not in crit
-    assert "Skims stranger emails fast. _(unknown: inferred from role)_" in crit
+    d = last_run(tmp_path)
+    world = section((d / "report.md").read_text(), "Their world")
+    assert "Loves long emails." not in world and "Hates cold calls." not in world
+    assert "Skims stranger emails fast. _(unknown: inferred from role)_" in world
     check = json.loads((d / "run.json").read_text())["check"]
     assert "world model psychology: Loves long emails." in check["removed"]
     assert any("P999" in x and "no such source" in x for x in check["dropped"])
-    assert "Loves long emails." not in (d / "world_model.json").read_text()
 
 
-def test_flags_and_changes_need_a_citation_and_changes_must_quote_the_draft(fake_api, tmp_path, about_me):
+# --- the person's rules (YAS-15) ----------------------------------------------------------------
+
+def test_the_word_limit_is_100_and_a_rule_can_only_lower_it():
+    def world(max_words):
+        return WorldModel(their_rules=[WorldPoint(text=RULE, source_ids=["P1"])], max_words=max_words,
+                          daily_reality=[], psychology=[], inbox_behavior=[])
+    assert config.MESSAGE_MAX_WORDS == 100
+    assert word_limit(None) == 100 and word_limit(world(None)) == 100
+    assert word_limit(world(60)) == 60
+    assert word_limit(world(300)) == 100  # never raised above the ceiling
+    assert word_limit(world(10)) == config.RULE_MIN_WORDS == 40  # never set absurdly low
+    assert RULE in rules_block(world(None)) and rules_block(None) == ""
+
+
+def test_the_rules_reach_the_talking_points_and_the_report(fake_api, tmp_path, about_me):
+    fake_api.llm.critic_edit = {"world_model": lambda w: w.model_copy(update={"max_words": 60})}
+    full_run(fake_api)
+    assert "<their_rules>" in prompt_for(fake_api, "MatchResult") and RULE in prompt_for(fake_api, "MatchResult")
+    points = section((last_run(tmp_path) / "report.md").read_text(), "Talking points")
+    assert f"- {RULE} [P" in points
+    assert "**Word limit:** 60 words for the body (set by their rules)." in points
+
+
+def test_uncited_or_inferred_rules_are_removed(fake_api, tmp_path, about_me):
+    def edit(w):
+        w.their_rules = [WorldPoint(text="Never use emoji.", source_ids=["P999"]),
+                         WorldPoint(text="Probably hates long emails.", source_ids=[], inferred=True)]
+        w.max_words = 30
+        return w
+    fake_api.llm.critic_edit = {"world_model": edit}
+    full_run(fake_api)
+    d = last_run(tmp_path)
+    assert "<their_rules>" not in prompt_for(fake_api, "MatchResult")
+    # with no cited rule left, the limit it implied goes too
+    assert "**Word limit:** 100 words for the body (the default ceiling)." in (d / "report.md").read_text()
+    removed = json.loads((d / "run.json").read_text())["check"]["removed"]
+    assert {"world model their_rules: Never use emoji.",
+            "world model their_rules: Probably hates long emails."} <= set(removed)
+
+
+# --- what a critique may say -----------------------------------------------------------------------
+
+def test_flags_and_changes_need_a_citation_and_changes_must_quote_the_message(fake_api, tmp_path, about_me):
     def edit(c):
+        ids = c.changes[0].source_ids
         c.flags.append(Flag(kind="credibility gap", location="subject", severity="High", issue="Uncited flag.",
                             source_ids=["P999"]))
-        c.changes.append(Change(current="text that is not in the draft at all", why="x", rewrite="y",
-                                source_ids=c.changes[0].source_ids))
-        c.changes.append(Change(current=c.changes[0].current, why="Uncited change.", rewrite="z", source_ids=[]))
-        return c
-    fake_api.llm.critic_edit = {"critique": edit}
-    full_run(fake_api)
-    d = runs(tmp_path)[-1]
-    crit = section((d / "report.md").read_text(), "Critique")
-    assert "Uncited flag." not in crit and "Uncited change." not in crit
-    assert "text that is not in the draft at all" not in crit
-    removed = json.loads((d / "run.json").read_text())["check"]["removed"]
-    assert "flag (credibility gap): Uncited flag." in removed
-    assert "change (its text isn't in the draft): text that is not in the draft at all" in removed
-    saved = json.loads((d / "critique.json").read_text())["critique"]
-    assert len(saved["changes"]) == 1 and len(saved["flags"]) == 2
-
-
-def test_a_change_to_the_subject_may_keep_its_label(fake_api, tmp_path, about_me):
-    def edit(c):
-        c.changes.append(Change(current="Subject: Subject for Proof of work", why="Vague subject.",
-                                rewrite="Sharper subject", source_ids=c.changes[0].source_ids))
-        return c
-    fake_api.llm.critic_edit = {"critique": edit}
-    full_run(fake_api)
-    d = runs(tmp_path)[-1]
-    assert "Vague subject." in section((d / "report.md").read_text(), "Critique")
-    assert json.loads((d / "run.json").read_text())["check"]["removed"] == []
-
-
-def test_gut_reactions_without_a_citation_are_kept_and_marked(fake_api, tmp_path, about_me):
-    def edit(g):
-        g.reads[0].source_ids = ["P999"]
-        return g
-    fake_api.llm.critic_edit = {"gut_pass": edit}
-    full_run(fake_api)
-    report = (runs(tmp_path)[-1] / "report.md").read_text()
-    row = next(line for line in report.splitlines() if line.startswith("| 1. Shared belief"))
-    assert "_(no citation)_" in row and "The opening is plain." in row
-
-
-def test_ids_written_inside_critic_text_are_stripped(fake_api, tmp_path, about_me):
-    def edit(c):
+        c.changes += [Change(current="text that is not in the draft at all", why="x", rewrite="y", source_ids=ids),
+                      Change(current=c.changes[0].current, why="Uncited change.", rewrite="z", source_ids=[]),
+                      Change(current="Subject: Claims triage", why="Vague subject.", rewrite="Sharper", source_ids=ids)]
         c.verdict_reason = "Close [P1, P2], but thin."
         return c
     fake_api.llm.critic_edit = {"critique": edit}
-    full_run(fake_api)
-    report = (runs(tmp_path)[-1] / "report.md").read_text()
-    assert "Close, but thin." in report and "[P1, P2], but" not in report
+    saved, md, run = critique(fake_api, tmp_path)
+    assert "Uncited flag." not in section(md, "Full read") and "Uncited change." not in md
+    assert "Vague subject." in md  # a quoted subject may keep its label
+    assert "Close, but thin." in md  # IDs inside text are stripped
+    assert "flag (credibility gap): Uncited flag." in run["check"]["removed"]
+    assert "change (its text isn't in the draft): text that is not in the draft at all" in run["check"]["removed"]
+    assert len(saved["changes"]) == 2 and len(saved["flags"]) == 2
 
 
-# --- picking -------------------------------------------------------------------------------
-
-def test_when_no_draft_survives_the_least_bad_one_is_still_read(fake_api, tmp_path, about_me):
-    def edit(g):
-        for r in g.reads:
-            r.survives = "no"
-        g.pick = "Direct and brief"
-        return g
-    fake_api.llm.critic_edit = {"gut_pass": edit}
-    result = full_run(fake_api)
-    assert result.exit_code == 0, result.output
-    report = (runs(tmp_path)[-1] / "report.md").read_text()
-    assert "None of the drafts survived the first two seconds." in report
-    assert "### Full read: Draft 3 (Direct and brief)" in report
-    assert "Critique" in calls(fake_api)
+def test_uncited_wording_flags_and_changes_are_kept_and_labelled(fake_api, tmp_path, about_me):
+    def edit(c):
+        c.flags.append(Flag(kind="unclear wording", location="subject", severity="Medium", issue="Ambiguous phrase.",
+                            source_ids=[]))
+        c.changes.append(Change(current="Could we talk?", why="Vague ask.", rewrite="Could we talk Tuesday?",
+                                about_wording=True, source_ids=[]))
+        return c
+    fake_api.llm.critic_edit = {"critique": edit}
+    _, md, _ = critique(fake_api, tmp_path)
+    assert "Ambiguous phrase. _(about the wording)_" in md and "Vague ask. _(about the wording)_" in md
 
 
-def test_an_unknown_pick_falls_back_with_a_warning(fake_api, tmp_path, about_me):
-    def edit(g):
-        g.pick = "Not a strategy"
-        return g
-    fake_api.llm.critic_edit = {"gut_pass": edit}
-    full_run(fake_api)
-    d = runs(tmp_path)[-1]
-    assert "### Full read: Draft 2 (Proof of work)" in (d / "report.md").read_text()  # the one marked "yes"
-    assert any("Not a strategy" in w for w in json.loads((d / "run.json").read_text())["check"]["warnings"])
+@pytest.mark.parametrize("kind,given,kept", [("confessed weakness", "Low", "Medium"), ("confessed weakness", "High", "High"),
+                                             ("broke their rule", "Low", "High")])
+def test_severities_the_owner_fixed_are_enforced(fake_api, tmp_path, about_me, kind, given, kept):
+    def edit(c):
+        c.flags = [Flag(kind=kind, location="paragraph 1", severity=given, issue="x.", source_ids=c.flags[0].source_ids)]
+        return c
+    fake_api.llm.critic_edit = {"critique": edit}
+    saved, _, _ = critique(fake_api, tmp_path)
+    assert [f["severity"] for f in saved["flags"]] == [kept]
 
 
-# --- skipping, failing and the estimate -------------------------------------------------------
+def test_a_change_needing_a_fact_becomes_a_question(fake_api, tmp_path, about_me):
+    """A live rewrite of 2026-12-28 claimed a store visit the critic had made up."""
+    asked = "Have you visited a store like theirs?"
 
-def test_no_critic_gives_v1_behaviour(fake_api, tmp_path, about_me):
-    result = full_run(fake_api, "--no-critic")
-    assert result.exit_code == 0, result.output
-    assert not set(calls(fake_api)) & {"WorldModel", "GutPass", "Critique"}
-    assert "Persona critic" not in result.output
-    d = runs(tmp_path)[-1]
-    run = json.loads((d / "run.json").read_text())
-    assert run["critic"] == "skipped (--no-critic)"
-    assert "Skipped: --no-critic was given" in section((d / "report.md").read_text(), "Critique")
-    assert not (d / "critique.json").exists() and not (person_dir(tmp_path) / "world_models").exists()
-
-    fake_api.llm.calls.clear()
-    result = draft("--no-critic")
-    assert result.exit_code == 0, result.output
-    assert calls(fake_api) == ["MatchResult"] and "Persona critic" not in result.output
+    def edit(c):
+        c.changes[0].needs_confirmation, c.changes[0].rewrite = True, asked
+        return c
+    fake_api.llm.critic_edit = {"critique": edit}
+    _, md, _ = critique(fake_api, tmp_path)
+    assert f"**Question for you:** {asked} _(your about-me doesn't say)_" in md
 
 
-def test_the_estimate_includes_the_critic(fake_api, tmp_path, about_me):
-    runner.invoke(app, ["run", "--linkedin", LI, "--yes", "--no-critic"])  # fetch first, no goal
-    fake_api.llm.calls.clear()
-    result = full_run(fake_api, input="n\n")
-    assert ("Persona critic (claude-opus-5-5): world model, gut pass, a full read and up to 2 rewrites. About $"
-            in result.output)
-    assert fake_api.llm.calls == []
-
-
-def test_a_critic_failure_keeps_the_drafts_and_exits_non_zero(fake_api, tmp_path, about_me):
-    fake_api.llm.fail_steps = {"critique"}
-    result = full_run(fake_api)
-    assert result.exit_code == 1
-    d = runs(tmp_path)[-1]
-    report = (d / "report.md").read_text()
-    assert "### Draft 1:" in report and "### First two seconds" in report
-    assert "**The critic stopped early:** critique:" in report
-    assert (d / "match.json").exists()
-    run = json.loads((d / "run.json").read_text())
-    assert run["critic"]["error"].startswith("critique:") and "verdict" not in run["critic"]
-
-
-def test_a_world_model_failure_writes_no_world_model(fake_api, tmp_path, about_me):
-    fake_api.llm.fail_steps = {"world_model"}
-    result = full_run(fake_api)
-    assert result.exit_code == 1
-    assert not (person_dir(tmp_path) / "world_models").exists()
-    assert "**The critic stopped early:** world model:" in (runs(tmp_path)[-1] / "report.md").read_text()
-
-
-# --- quotes and forget ----------------------------------------------------------------------
-
-def test_a_draft_from_an_old_run_without_quotes_shows_opening_words(fake_api, tmp_path, about_me):
-    full_run(fake_api, "--no-critic")
-    (runs(tmp_path)[-1] / "quotes.json").unlink()
-    result = draft("--no-critic")
-    assert result.exit_code == 0, result.output
-    assert "opening words of the post" in (runs(tmp_path)[-1] / "report.md").read_text()
-
-
-def test_forget_removes_world_models_and_critiques(fake_api, tmp_path, about_me):
-    full_run(fake_api)
-    draft()
-    assert (person_dir(tmp_path) / "world_models").exists()
-    assert runner.invoke(app, ["forget", "example-founder", "--yes"]).exit_code == 0
-    assert not person_dir(tmp_path).exists()
+def test_the_critic_prompt(fake_api, tmp_path, about_me):
+    critique(fake_api, tmp_path)
+    call = next(c for c in fake_api.llm.calls if c["output_type"] == "Critique")
+    assert ABOUT in call["user"] and "Hi Example, I built" in call["user"] and "- weak bridge" in call["user"]
+    assert f"at most {config.CRITIC_MAX_CHANGES}" in call["system"]
+    assert "Something true from the about-me file." not in call["user"]  # it never sees the talking points
+    system = load_prompt("critique_system.txt")
+    assert 'flag "confessed weakness", at least Medium' in system
+    assert "is met when the main point lands in the first paragraph" in system
 
 
 def test_critic_prompts_are_domain_neutral():
-    for name in ("world_model_system.txt", "world_model_user.txt", "gut_system.txt", "gut_user.txt",
-                 "critique_system.txt", "critique_user.txt", "rewrite_system.txt", "rewrite_user.txt"):
+    for name in ("world_model_system.txt", "world_model_user.txt", "critique_system.txt", "critique_user.txt"):
         text = load_prompt(name).lower()
         for word in ("founder", "job", "outreach", "interview", "hiring"):
             assert word not in text, (name, word)

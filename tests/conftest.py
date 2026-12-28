@@ -10,9 +10,9 @@ import pytest
 
 from resonance import cli
 from resonance.extract import ModelReply
-from resonance.models import (Change, Citation, CloseItem, CloseRead, Critique, Draft, ExtractedFinding,
-                              ExtractionResult, Flag, Gap, GutPass, GutRead, LeadAngle, MatchResult, Overlap, Profile,
-                              ProfilePoint, WorldModel, WorldPoint)
+from resonance.models import (Change, Citation, CloseItem, CloseRead, Critique, ExtractedFinding, ExtractionResult, Flag, Gap,
+                              LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, WorldModel,
+                              WorldPoint)
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
 
@@ -101,7 +101,7 @@ class FakeLLM:
         self.fail_steps: set[str] = set()  # "profile" and/or "match" come back with an error
         self.profile_extra: list[tuple[str, ProfilePoint]] = []  # (section, point) added to the profile
         self.match_edit = None  # function(MatchResult) -> MatchResult, to inject problems
-        self.critic_edit: dict = {}  # "world_model" / "gut_pass" / "critique" / "rewrite" -> function(result) -> result
+        self.critic_edit: dict = {}  # "world_model" / "critique" -> function(result) -> result
         self.critic_calls: dict[str, int] = {}  # step -> calls so far; fail_steps may name "critique_2" etc.
 
     def call(self, *, model, system, user, max_tokens, effort, output_type):
@@ -147,26 +147,7 @@ def _between(text: str, tag: str) -> str:
     return text.split(f"<{tag}>\n", 1)[1].split(f"\n</{tag}>", 1)[0]
 
 
-CRITIC_STEPS = {WorldModel: "world_model", GutPass: "gut_pass", Critique: "critique", Draft: "rewrite"}
-CHANGE_RE = re.compile(r'Current: "(.*?)"\n.*?Suggested rewrite: "(.*?)"', re.S)
-
-
-def _fake_rewrite(self, user):
-    """The writer: apply each listed change by plain replacement. A cut prompt (YAS-15) keeps the first
-    max_words words, unless critic_edit["cut"] says otherwise."""
-    m = re.search(r'<message strategy="([^"]+)">\n(.*?)\n</message>', user, re.S)
-    strategy, message = m.group(1), m.group(2)
-    subject, body = message.split("\n\n", 1)
-    if "<cut>" in user:
-        self.critic_calls["cut"] = self.critic_calls.get("cut", 0) + 1
-        limit = int(re.search(r"at most (\d+) words", _between(user, "cut")).group(1))
-        result = Draft(strategy=strategy, subject=subject.removeprefix("Subject: "),
-                       body=" ".join(body.split()[:limit - 5]))
-        return self.critic_edit["cut"](result) if "cut" in self.critic_edit else result
-    for current, rewrite in CHANGE_RE.findall(_between(user, "changes_to_apply")):
-        body = body.replace(current, rewrite)
-    result = Draft(strategy=strategy, subject=subject.removeprefix("Subject: "), body=body)
-    return self.critic_edit["rewrite"](result) if "rewrite" in self.critic_edit else result
+CRITIC_STEPS = {WorldModel: "world_model", Critique: "critique"}
 
 
 def _critic_reply(self, *, model, user, output_type):
@@ -175,9 +156,6 @@ def _critic_reply(self, *, model, user, output_type):
     self.critic_calls[step] = self.critic_calls.get(step, 0) + 1
     if step in self.fail_steps or f"{step}_{self.critic_calls[step]}" in self.fail_steps:
         return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")
-    if output_type is Draft:
-        return ModelReply(_fake_rewrite(self, user), input_tokens=len(user) // 4, output_tokens=800,
-                          stop_reason="end_turn", served_by=model)
     profile = Profile.model_validate_json(_between(user, "profile"))
     ids = [p.source_ids[0] for name in Profile.model_fields for p in getattr(profile, name)]
     if output_type is WorldModel:
@@ -187,13 +165,6 @@ def _critic_reply(self, *, model, user, output_type):
             daily_reality=[WorldPoint(text="Runs a busy company.", source_ids=ids[:1])],
             psychology=[WorldPoint(text="Decides on proof.", source_ids=ids[1:2])],
             inbox_behavior=[WorldPoint(text="Skims stranger emails fast.", source_ids=[], inferred=True)])
-    elif output_type is GutPass:
-        names = re.findall(r'<message strategy="([^"]+)">', user)
-        result = GutPass(reads=[GutRead(strategy=n, subject_reaction=f"Subject of {n} is fine.",
-                                        opening_reaction="The opening is plain.", vibe="human",
-                                        survives="yes" if i == 1 else "maybe", source_ids=ids[i:i + 1])
-                                for i, n in enumerate(names)],
-                         pick=names[1], pick_reason="It shows proof.")
     else:
         body = _between(user, "message").split("\n\n", 1)[1]
         current = " ".join(body.split()[:3])
@@ -234,13 +205,11 @@ def _synthesize(self, *, model, user, output_type):
     else:
         profile = Profile.model_validate_json(_between(user, "profile"))
         points = [p for name in Profile.model_fields for p in getattr(profile, name)]
-        strategies = re.findall(r"^\d+\. ([^:]+):", _between(user, "draft_settings"), re.M)
         result = MatchResult(
             overlaps=[Overlap(their_side=p.text, your_side="Something true from the about-me file.",
                               source_ids=p.source_ids) for p in points[:3]],
             gap=Gap(gap="A gap.", how_to_handle="Name it plainly."),
-            lead_angle=LeadAngle(angle="Lead with the shared belief.", source_ids=points[0].source_ids),
-            drafts=[Draft(strategy=s, subject=f"Subject for {s}", body=f"A short body for {s}.") for s in strategies])
+            lead_angle=LeadAngle(angle="Lead with the shared belief.", source_ids=points[0].source_ids))
         if self.match_edit:
             result = self.match_edit(result)
     return ModelReply(result, input_tokens=len(user) // 4, output_tokens=3000, stop_reason="end_turn",

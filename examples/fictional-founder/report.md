@@ -60,9 +60,42 @@
 - Their humor is dry and self-deprecating, often with grocery and warehouse imagery, such as their toddler's "the big fork" being better branding, or "paying for a truck to move a sandwich." [S9, S29, S35]
 - On X they write in a casual, all-lowercase voice. [S9, S24, S36]
 
-## Match
+## Their world
 
-### Strongest overlaps
+### Daily reality
+
+- They run Pantry Relay, a nine-person company making ordering and receiving software for independent grocers, which grew to 51 stores in about a year without an outbound sales team. [S1, S40, S28]
+- They are hiring a first business operations person, and the current fire is cutting new-store go-live time from 23 days to 7. [S37, S23]
+- They spend real time where the work happens: early receiving shifts, loading-dock walks, and phoning stores directly when something breaks. [S6, S35, S25, S32]
+- They work from an office with a humming walk-in cooler, and they joke about it often. [S1, S21, S36]
+- They are pushing to get processes written down and kept light, using a three-question whiteboard instead of heavy templates. [S18, S20]
+- They have a toddler at home alongside running the company. [S9]
+
+### How they decide
+
+- They trust only what they've seen firsthand and will personally verify numbers rather than accept someone else's figures. [S11]
+- They judge work by whether real people's jobs got easier, not by metrics or feature requests. [S12, S32]
+- They value finishers over performers and are wary of people who shine in meetings but don't ship. [S22, S23]
+- Unprompted initiative wins them fast: a candidate who visited two stores and sent a one-page note got an offer within two days. [S31, S8]
+- They respect people who admit mistakes and change course, and they do it publicly themselves. [S29]
+- They lose trust in claims that can't be backed up, such as user research that never changed a decision. [S3]
+
+### Their inbox
+
+- They skim cold messages quickly and stop reading once one runs long or attaches a deck. [S10, S38]
+- They promise to answer short, concrete notes that name a specific thing to check and why. [S38]
+- A message describing something the sender actually observed in a store or workflow is likely to get a reply and possibly a call. [S31, S35]
+- Buzzwords, credentials, or school names are likely to earn little attention, since they don't screen on those. [S8, S27, S7]
+- Sales pitches about AI automation without a human check are likely to be met with skepticism. [S14, S34]
+- They likely reply briefly and plainly, in a dry, casual voice. _(unknown: inferred from role)_
+
+## Talking points
+
+### Lead with
+
+Approach the 23-to-7-day go-live goal the way the writer handled the Gemini fraud tools: watch the work firsthand, time each step, and find the steps nobody owns. This builds on their view that most onboarding problems come from nobody deciding who owns the task, and that knowledge stuck in one person's head is a hostage situation. [S37, S19, S18, S11]
+
+### The bridge
 
 1. **They care about:** They believe in being where the work happens. They required everyone to do a receiving shift before writing code, timed a receiving workflow themselves on three mornings, and dismiss user research that didn't change a decision. [S6, S33, S11, S3]  
    **You bring:** At Gemini they found out why the fraud tools were failing by shadowing analysts and interviewing everyone from the Head of Fraud Ops to the frontline. That research led directly to a decision: pitching the Head of Risk on a full rebuild, then shipping every critical feature in 16 weeks, projected to save about 3,100 analyst hours a year.
@@ -71,49 +104,7 @@
 3. **They care about:** For the first ops hire they want someone who finishes things, calls the customer instead of guessing, and isn't above taping a box. The role handles whatever is on fire, with a current focus on cutting go-live from 23 days to 7. [S23, S22, S37]  
    **You bring:** The writer ran their AI agency end to end: sales, billing, onboarding and delivery for 10 clients, $60K in revenue at a 95% gross margin, plus hiring a freelance builder. At Gemini they shipped every critical feature in 16 weeks.
 
-### Biggest gap
-
-The writer has no grocery, warehouse or distribution experience and hasn't seen a Pantry Relay store or a receiving shift firsthand. That matters to someone who trusts only what they've watched happen and once made an offer to a candidate who visited two stores unprompted.
-
-**How to handle it:** Don't apologize for it. They say they can teach grocery but not finishing or calling the customer, so point to the Gemini shadowing and the agency's end-to-end delivery as proof of those traits. Better still, before the call, visit an independent grocer that uses Pantry Relay, or ask to stand in on a receiving shift. Then bring a one-page note of what you saw.
-
-### Lead angle
-
-Approach the 23-to-7-day go-live goal the way the writer handled the Gemini fraud tools: watch the work firsthand, time each step, and find the steps nobody owns. This builds on their view that most onboarding problems come from nobody deciding who owns the task, and that knowledge stuck in one person's head is a hostage situation. [S37, S19, S18, S11]
-
-## Drafts
-
-### Draft 1: Shared belief (73 words)
-
-**Subject:** Nobody fixes a warehouse from a conference room
-
-Hi Odette,
-
-You wrote that nobody fixes a warehouse from a conference room. At Gemini I shadowed fraud analysts, found why their tools failed, rebuilt the platform and shipped every critical feature in 16 weeks. Your 23-to-7-day go-live goal is the same problem: I'd first sit in on one store's go-live and time each step myself. Could I have 15 minutes on your dock walk to ask which go-live step has no owner?
-
-### Draft 2: Proof of work (76 words)
-
-**Subject:** Shadowed the analysts, then rebuilt their tools
-
-Hi Odette,
-
-At Gemini I shadowed fraud analysts and interviewed everyone from the Head of Fraud Ops to the frontline, then rebuilt their failing investigation platform and shipped every critical feature in 16 weeks. That's how I'd approach go-live: sit in on one store's 23 days, time each step, and find the ones nobody owns. Could I have 15 minutes on your dock walk about the ops role? One question: who gets stuck waiting during go-live?
-
-### Draft 3: Direct and brief (58 words)
-
-**Subject:** 15 minutes about the ops role?
-
-Hi Odette,
-
-At Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?
-
-## Critique
-
-_How Odette Marlowe would likely read these drafts, played by claude-opus-5-5 from the profile above. A simulation to sharpen the drafts, not a prediction._
-
-### Their world
-
-**Their rules (every draft and rewrite must follow these)**
+### Their rules
 
 - Keep it short: say what you did, say what you want, and stop. [S10]
 - Don't send a deck or a long cold email; if it's longer than a grocery receipt, they won't finish it. [S10, S38]
@@ -124,97 +115,11 @@ _How Odette Marlowe would likely read these drafts, played by claude-opus-5-5 fr
 - If you want a call, ask one real, sharp question; offer 15 minutes, not coffee. [S35, S30]
 - **Word limit:** 75 words for the body (set by their rules).
 
-**Daily reality**
+### Biggest gap (for you, not for the message)
 
-- They run Pantry Relay, a nine-person company making ordering and receiving software for independent grocers, which grew to 51 stores in about a year without an outbound sales team. [S1, S40, S28]
-- They are hiring a first business operations person, and the current fire is cutting new-store go-live time from 23 days to 7. [S37, S23]
-- They spend real time where the work happens: early receiving shifts, loading-dock walks, and phoning stores directly when something breaks. [S6, S35, S25, S32]
-- They work from an office with a humming walk-in cooler, and they joke about it often. [S1, S21, S36]
-- They are pushing to get processes written down and kept light, using a three-question whiteboard instead of heavy templates. [S18, S20]
-- They have a toddler at home alongside running the company. [S9]
+The writer has no grocery, warehouse or distribution experience and hasn't seen a Pantry Relay store or a receiving shift firsthand. That matters to someone who trusts only what they've watched happen and once made an offer to a candidate who visited two stores unprompted.
 
-**How they decide**
-
-- They trust only what they've seen firsthand and will personally verify numbers rather than accept someone else's figures. [S11]
-- They judge work by whether real people's jobs got easier, not by metrics or feature requests. [S12, S32]
-- They value finishers over performers and are wary of people who shine in meetings but don't ship. [S22, S23]
-- Unprompted initiative wins them fast: a candidate who visited two stores and sent a one-page note got an offer within two days. [S31, S8]
-- They respect people who admit mistakes and change course, and they do it publicly themselves. [S29]
-- They lose trust in claims that can't be backed up, such as user research that never changed a decision. [S3]
-
-**Their inbox**
-
-- They skim cold messages quickly and stop reading once one runs long or attaches a deck. [S10, S38]
-- They promise to answer short, concrete notes that name a specific thing to check and why. [S38]
-- A message describing something the sender actually observed in a store or workflow is likely to get a reply and possibly a call. [S31, S35]
-- Buzzwords, credentials, or school names are likely to earn little attention, since they don't screen on those. [S8, S27, S7]
-- Sales pitches about AI automation without a human check are likely to be met with skepticism. [S14, S34]
-- They likely reply briefly and plainly, in a dry, casual voice. _(unknown: inferred from role)_
-
-### First two seconds
-
-| Draft | Subject | Opening | Vibe | Keeps reading? |
-|---|---|---|---|---|
-| 1. Shared belief | That's my own line quoted back at me. Mildly flattering, mostly makes me wonder if they read one post and stopped. | Quoting me again, then fraud analysts at Gemini. The bit about timing each step themselves is my kitchen-timer move, and the question about which step has no owner is actually a good one. [S33, S6, S11, S19, S35, S10] | human | maybe |
-| 2. Proof of work | Shadowing is the right instinct, but they shadowed analysts, not anybody I know. Still concrete enough to open. | Listing everyone from the Head of Fraud Ops down reads a little like a resume, and "shipped every critical feature" is fuzzy. 'Who gets stuck waiting' is a decent question, though it's getting long for a cold note. [S7, S27, S10, S38, S30, S37] | human | maybe |
-| 3. Direct and brief | Plain and a bit generic, but at least it tells me what they want right up front. | Short. They say what they did and what they want, then stop. 'Watch before changing anything' is right, and asking which go-live step lives in one person's head is exactly the hostage situation I'm trying to kill. [S10, S38, S18, S35, S30, S37, S6] | gets me | yes ← picked |
-
-**Picked Draft 3:** It's the shortest, it doesn't flatter me, and its one question goes straight at the stuff living in someone's head that's slowing go-live down.
-
-### Full read: Draft 3 (Direct and brief)
-
-**Verdict: Yes** (likely: reply). It's short, concrete and aimed at go-live, and the question is sharp and points at the right thing. I'd say yes to the walk. A line about what changed for the analysts, or a visit to one of our stores, would make it an eager yes.
-
-**First two seconds** (gets me): Plain and uses my own 15-minute offer, so I open it. No hype. It opens with something they did: shadowed the people doing the work, rebuilt the platform, shipped it. Watching first and then finishing is exactly my language.
-
-**The closer read**
-
-- **What they want vs what I offer:** They want the ops role, and they're aiming at the actual fire: cutting go-live from 23 days. That's the job I described. [S37, S23]
-- **The bridge:** Strong. Watching a store's go-live before changing anything is the receiving-shift rule. The question about which step lives in one person's head is my 'hostage situation' in their words. [S6, S33, S18]
-- **Credibility:** 'Shipped in 16 weeks' tells me they finish, which I care about. But it doesn't say whether the analysts' jobs actually got easier. That's what I'd want to know, and I can't verify a fraud platform I've never seen. [S22, S12, S11]
-- **Is the ask worth it:** Fifteen minutes on a dock walk with one real question is exactly what I offered. Easy yes. [S35, S30]
-
-**Flags**
-
-| Flag | Where | Severity | Issue |
-|---|---|---|---|
-| credibility gap | paragraph 1 | Medium | 'Shipped every critical feature' is about output, not whether the analysts' work got easier, and that's how I judge work. [S12, S32] |
-| weak bridge | paragraph 1 | Low | The firsthand proof comes from a fraud team, not from anything they saw in a grocery store or one of our customers' workflows. Unprompted store visits are what win me fastest. [S31, S6] |
-
-**Ranked changes**
-
-1. **Now:** "rebuilt their investigation platform and shipped every critical feature in 16 weeks."  
-   **Why it fails for them:** Shipping tells me they finish, but I measure work by whether real people's jobs got easier. Without that, it reads as output. [S12, S32, S11]  
-   **Question for you:** What got easier for the fraud analysts after the rebuild shipped? What did they stop doing by hand? _(not applied: your about-me doesn't say)_
-2. **Now:** "I'd do the same with go-live: watch one store's 23 days before changing anything."  
-   **Why it fails for them:** A promise to watch later is weaker than having already watched. A candidate who visited two of our stores unprompted got an offer in two days. [S31, S6, S35]  
-   **Question for you:** Have you visited any store using Pantry Relay, or watched a grocery receiving shift? If so, what did you see that relates to go-live? _(not applied: your about-me doesn't say)_
-3. **Now:** "I'd do the same with go-live: watch one store's 23 days before changing anything."  
-   **Why it fails for them:** I asked for the first thing you'd check and why. 'Watch' is a method, not a target. Naming who owns each handoff points at where I think most onboarding problems live. [S38, S19]  
-   **Try:** "I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff."
-
-### Rewrites
-
-_The writer applied the critic's top 3 changes each round, and the critic read the result again. Stopped: rewrite 1 changed under 10% of words._
-
-| Version | Verdict | High flags | All flags | Words | Words changed | Breaks their rules |
-|---|---|---|---|---|---|---|
-| Original | Yes | 0 | 2 | 58 | — | no |
-| Rewrite 1 | _not read_ | | | 65 | 7% | |
-
-**You pick which version to send.** The critic doesn't choose: in blind tests its pick and the owner's differed. Don't send a version that breaks their rules.
-
-#### Rewrite 1 (65 words)
-
-**Subject:** 15 minutes about the ops role?
-
-Hi Odette,
-
-At Gemini I shadowed fraud analysts, then rebuilt their investigation platform and shipped every critical feature in 16 weeks. I'd do the same with go-live: watch one store's 23 days before changing anything, and check first who owns each handoff. Could I have 15 minutes on your dock walk about the ops role? My question: which go-live step depends on one person's memory?
-
-_Changes applied:_ "I'd do the same with go-live: watch one store's 23 days before changing anything."
-
-_Not read again: it changed too little from the previous version._
+**How to handle it:** Don't apologize for it. They say they can teach grocery but not finishing or calling the customer, so point to the Gemini shadowing and the agency's end-to-end delivery as proof of those traits. Better still, before the call, visit an independent grocer that uses Pantry Relay, or ask to stand in on a receiving shift. Then bring a one-page note of what you saw.
 
 ## Sources
 
@@ -301,7 +206,5 @@ _Not read again: it changed too little from the previous version._
 
 ## Citation check
 
-- **Final report:** 157 citations, every one backed by a quote checked against its source. **0 failures.**
+- **Final report:** 116 citations, every one backed by a quote checked against its source. **0 failures.**
 - **Extraction:** 35 findings passed, 0 failed, 0 citations dropped.
-- **Critique:** played by claude-opus-5-5 from the profile; it may cite only posts the profile cites, and every suggested change quotes text that is really in the draft.
-- Warning: Draft 'Proof of work' is 76 words, over the 75-word limit.

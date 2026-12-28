@@ -30,7 +30,7 @@
 
 ### What they look for in people
 
-- When someone is weighing whether to join a startup, they suggest looking for moats. If you can't see the potential for any compounding advantage, they call it a red flag. [P57]
+- When someone is weighing whether to join a startup, they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag. [P57]
 - They repeatedly amplify the view that taste and product sense are now the most important skills. They shared that one guest looks for product taste first in PMs, that product sense is the hardest FDE skill to find, and that taste is rising in value while typing fast is falling. [P47, P90, P89, P107]
 - They amplified the idea that a person's 'unlearning rate' is one of the most valuable skills right now. [P55]
 - They watch what employers actually ask for. They noted that nearly half of the 25 PM openings they shared wanted experience writing evals. [P28]
@@ -43,7 +43,7 @@
 - They are tired of overhyped AI demos and workflows that look amazing but don't work. They started the 'Hype(less)' project to collect workflows that deliver real value. [P66, P58]
 - They push back on one-sided AI narratives. They shared a guest's view that the job-displacement fear is overblown, use data to counter the claim that AI is replacing PMs, and amplify guests who say AI lets teams 'do dumb things, faster' and that most vibe-coded software isn't good. [P85, P37, P112]
 - They criticize the identical growth playbook every startup runs: high-production launch videos, paid influencers, AEO, social, and poorly attended events. [P22]
-- They object to loose use of the word 'moat'. They argue that distribution, execution and brand are not real moats for most startups. [P57]
+- They shared a guest author's case against loose use of the word 'moat': that distribution, execution and brand are not real moats for most startups. [P57]
 
 ### Stories and themes they come back to
 
@@ -64,68 +64,34 @@
 - They open promos with a dramatic contrast or counter-narrative, then back it with numbers, for example '100 TRILLION tokens in just two weeks'. [P114]
 - Their tone is casual and warm, with parenthetical asides like '(gasp!)', 'P.S.' notes, and emoji pointers like '👇'. [P83, P81, P78, P40]
 
-## Match
+## Talking points
 
-### Strongest overlaps
+### Lead with
+
+Lead with a view they've shared: that as building gets easier, business and go-to-market skills become the scarce part. The writer's agency is a concrete case: they did the selling, billing, onboarding and delivery themselves and reached $60K revenue from 10 paying clients. Bizops is the role built around that skill set. [P99, P104]
+
+### The bridge
 
 1. **They care about:** They have passed along the view that as building gets easier, go-to-market and business skills matter more. Their examples: the hard part of a startup has moved from building to GTM, and engineers now say they need a business co-founder. [P99, P104]  
    **You bring:** The writer ran their own AI automation agency and handled sales, billing, onboarding and delivery, and hired a freelance builder. It reached $60K revenue from 10 paying clients at a 95% gross margin.
 2. **They care about:** They are tired of AI workflows that look amazing but don't work. They started Hype(less) to collect ones that deliver real value, and they amplify guests who say most vibe-coded software isn't good. [P66, P58, P112]  
    **You bring:** The writer's AI work is judged on results. At crypto exchange Gemini they rebuilt the fraud investigation platform in 16 weeks, projected to save about 3,100 analyst hours a year. At CityStream, after 500+ clerk conversations, they defined which AI drafts could be accepted automatically and which needed human review. With Resonance, the AI critic's picks lost two blind tests, so the writer changed the design.
-3. **They care about:** They help people find good jobs, especially at early-stage startups before everyone knows about them. They keep a ranked list of emerging startups, post early-career role lists, and push back on the idea that AI removes the need for junior hires. [P81, P103, P29, P105]  
+3. **They care about:** They help people find good jobs, especially at early-stage startups before everyone knows about them. They keep a ranked list of emerging startups, post lists of open roles, and push back on the idea that AI removes the need for junior hires. [P81, P103, P29, P105]  
    **You bring:** The writer graduated from UC Berkeley in December 2026 and is looking for a Business Operations, Strategy & Ops or Founder's Associate role at an early-stage startup, which is exactly the kind of early-career move they write about.
 
-### Biggest gap
+### Their rules
+
+- Back every claim with concrete numbers or a specific example, not adjectives. [P28, P83, P87]
+- Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value. [P66, P58]
+- Keep it compact and scannable: a short hook, then a few tight bullets. [P114, P118, P37, P46]
+- Be upfront about money and incentives. Don't hide an affiliate or commercial angle. [P75, P78]
+- **Word limit:** 100 words for the body (the default ceiling).
+
+### Biggest gap (for you, not for the message)
 
 The writer has never held a business operations or strategy title. Their roles were mostly product manager internships, and their only full business ownership was a 10-month agency. An early-stage founder, or someone advising on that path, may ask whether this is a PM trying to switch lanes.
 
 **How to handle it:** Present the agency as end-to-end operations: selling, billing, onboarding, delivery and hiring a freelancer, with $60K revenue and a 95% margin to show it worked. Point to Gemini (the crypto exchange) as cross-functional ops work, coordinating engineering, data science and fraud ops for a 25-person team. Describe the PM titles as the way they learned to find what's broken before fixing it, which is the core of bizops.
-
-### Lead angle
-
-Lead with a view they've shared: that as building gets easier, business and go-to-market skills become the scarce part. The writer's agency is a concrete case: they did the selling, billing, onboarding and delivery themselves and reached $60K revenue from 10 paying clients. Bizops is the role built around that skill set. [P99, P104]
-
-## Drafts
-
-### Draft 1: Shared belief (100 words)
-
-**Subject:** Building got easier, so I learned the business side
-
-Hi Lenny,
-
-You've shared the view that as building gets easier, go-to-market and business skills matter more.
-
-- Ran my own AI agency: sales, billing, onboarding, delivery. $60K revenue, 10 paying clients, 95% gross margin.
-- At crypto exchange Gemini, interviewed fraud analysts up to the Head of Fraud Ops, then rebuilt their investigation platform in 16 weeks, projected to save about 3,100 analyst hours a year.
-
-That's the business work you've highlighted, and I want to do it in bizops at an early-stage startup. I graduated from Berkeley in December. What would you do first to land that role?
-
-### Draft 2: Proof of work (98 words)
-
-**Subject:** $60K, 10 paying clients: a new grad asking about bizops
-
-Hi Lenny,
-
-Before graduating, I ran a business:
-- Built voice AI that qualified sellers and booked meetings for real estate agents.
-- Handled sales, billing, onboarding and delivery, and hired a freelance builder.
-- $60K revenue, 10 paying clients, 95% gross margin.
-
-Then at crypto exchange Gemini I rebuilt a fraud investigation platform in 16 weeks, projected to save about 3,100 analyst hours a year.
-
-Selling, running and fixing is the business side you've highlighted as building gets easier. I want that work in bizops at an early-stage startup. What would you do first to break in?
-
-### Draft 3: Direct and brief (81 words)
-
-**Subject:** Quick question on breaking into bizops
-
-Hi Lenny,
-
-I'm a December Berkeley grad aiming for business operations at an early-stage startup.
-- Ran my own AI agency: $60K revenue, 10 paying clients, 95% gross margin.
-- Rebuilt crypto exchange Gemini's fraud investigation platform in 16 weeks, projected to save about 3,100 analyst hours a year.
-
-You track early-stage startups and have shared that business skills matter more as building gets easier. That's the work I've done. What's one thing you'd do to land a first bizops role?
 
 ## Sources
 
@@ -256,18 +222,20 @@ You track early-stage startups and have shared that business skills matter more 
 
 ## Citation check
 
-- **Final report:** 118 citations, every one backed by a quote checked against its source. **0 failures.**
+- **Final report:** 129 citations, every one backed by a quote checked against its source. **0 failures.**
 - **Extraction:** 47 findings passed, 0 failed, 1 citations dropped.
 
 ## Corrected by hand
 
-- "They call the job-displacement fear overblown, use data" became "They shared a guest's view that the job-displacement fear is overblown, use data". P37 lists a podcast guest's takeaways, not Lenny's own opinion.
-- "They say they take no affiliate money from their gift guide and make no profit on side experiments, and they see" became "They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see". P78 is about one project, not side projects in general.
-- "Lead with their view that" became "Lead with a view they've shared: that". The view comes from a guest Lenny quoted.
-- "That's the business work you describe," became "That's the business work you've highlighted,". The view comes from a guest Lenny quoted.
-- "is the business side you say matters more as building gets easier" became "is the business side you've highlighted as building gets easier". The view comes from a guest Lenny quoted.
-- "- At Gemini Exchange, interviewed" became "- At crypto exchange Gemini, interviewed". Lenny often writes about Google's Gemini. This is the crypto exchange.
-- "Then at Gemini Exchange I rebuilt" became "Then at crypto exchange Gemini I rebuilt". Same: the crypto exchange, not Google's Gemini.
-- "- Rebuilt Gemini Exchange's fraud" became "- Rebuilt crypto exchange Gemini's fraud". Same: the crypto exchange, not Google's Gemini.
-- "At Gemini Exchange they rebuilt" became "At crypto exchange Gemini they rebuilt". Same: the crypto exchange, not Google's Gemini.
-- "Point to Gemini as cross-functional" became "Point to Gemini (the crypto exchange) as cross-functional". Same: the crypto exchange, not Google's Gemini.
+- “They call the job-displacement fear overblown, use data” became “They shared a guest's view that the job-displacement fear is overblown, use data”. P37 lists a podcast guest's takeaways, not Lenny's own opinion.
+- “They say they take no affiliate money from their gift guide and make no profit on side experiments, and they see” became “They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see”. P78 is about one project, not side projects in general.
+- “Lead with their view that” became “Lead with a view they've shared: that”. The view comes from a guest Lenny quoted.
+- “At Gemini Exchange they rebuilt” became “At crypto exchange Gemini they rebuilt”. Lenny often writes about Google's Gemini. This is the crypto exchange.
+- “Point to Gemini as cross-functional” became “Point to Gemini (the crypto exchange) as cross-functional”. Lenny often writes about Google's Gemini. This is the crypto exchange.
+- “they suggest looking for moats. If you can't see the potential for any compounding advantage, they call it a red flag.” became “they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag.”. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
+- “They object to loose use of the word 'moat'. They argue that distribution” became “They shared a guest author's case against loose use of the word 'moat': that distribution”. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
+- “post early-career role lists, and push back” became “post lists of open roles, and push back”. The post it cites, P29, lists design jobs of every level. The early-career lists are other posts.
+- The rule “Don't treat enthusiasm as traction. Show real pull, such as customers asking how to move forward.” was removed. P68 and P69 are a podcast guest's view, not Lenny's.
+- The rule “Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value.” lost a source. P112 opens with a podcast guest's words. The other two sources are Lenny's own.
+- The rule “Don't call distribution, execution or brand a moat. Use the word only for a real compounding advantage.” was removed. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
+- The rule “Back every claim with concrete numbers or a specific example, not adjectives.” lost a source. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.

@@ -59,22 +59,58 @@ def test_full_posts_stay_out_unless_allowed(site):
 def test_a_real_persons_sample_has_no_simulated_reactions(site):
     (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "kind": "public", "full_text": False}]))
     bundle = json.loads(exporter.export("sample", root=site).read_text())
-    assert not {"world", "gut", "picked", "versions", "stop_reason"} & bundle.keys()
-    assert exporter._ids_in(bundle) == set(bundle["sources"]) and len(bundle["drafts"]) == 3
+    assert bundle["world"] == [] and bundle["message"] is None and bundle["rules"]
+    assert exporter._ids_in(bundle) == set(bundle["sources"])
     report = (site / "examples/sample/report.md").read_text()
-    assert "## Drafts" in report and "## Critique" not in report and "Critique:" not in report
+    assert "### Their rules" in report and "## Their world" not in report and "_(unknown" not in report
     assert f"{bundle['check']['citations_in_report']} citations, every one" in report
+
+
+def test_old_drafts_are_never_exported(site, tmp_path):
+    run = next((tmp_path / "data/people/made-up/runs").iterdir())
+    saved = json.loads((run / "match.json").read_text())
+    saved["drafts"] = [{"strategy": "Proof of work", "subject": "Secret subject", "body": "Secret body"}]
+    (run / "match.json").write_text(json.dumps(saved))
+    text = exporter.export("sample", root=site).read_text() + (site / "examples/sample/report.md").read_text()
+    assert "Secret" not in text and "Proof of work" not in text
+
+
+def test_a_critique_of_an_own_message_is_shown_for_a_made_up_person_only(site, tmp_path):
+    (tmp_path / "mine.md").write_text("Subject: Hello\n\nI fixed a broken intake process. Could we talk?")
+    result = CliRunner().invoke(app, ["critique", "made-up", "--draft", str(tmp_path / "mine.md"), "--yes"])
+    assert result.exit_code == 0, result.output
+    run = next(d for d in (tmp_path / "data/people/made-up/runs").iterdir() if (d / "critique.json").is_file())
+    entry = {**ENTRY, "critique_run": run.name}
+    (site / "examples" / "samples.json").write_text(json.dumps([entry]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert bundle["message"]["draft"]["subject"] == "Hello" and bundle["message"]["critique"]["verdict"] == "Maybe"
+    assert exporter._ids_in(bundle) == set(bundle["sources"]) and (site / "examples/sample/critique.md").is_file()
+    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "kind": "public"}]))
+    with pytest.raises(exporter.ExportError, match="simulated critique"):
+        exporter.export("sample", root=site)
+
+
+def test_a_rule_resting_on_someone_elses_view_can_be_removed(site):
+    entry = {**ENTRY, "kind": "public", "full_text": False}
+    rule = json.loads(exporter.export("sample", root=site).read_text())["rules"][0]["text"]
+    fix = {"rule": rule, "keep": [], "why": "A guest's view."}
+    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "rule_corrections": [fix]}]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert bundle["rules"] == [] and bundle["corrections"][0]["why"] == "A guest's view."
+    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "rule_corrections": [{**fix, "rule": "No such"}]}]))
+    with pytest.raises(exporter.ExportError, match="doesn't fit a saved rule"):
+        exporter.export("sample", root=site)
 
 
 def test_hand_corrections_are_applied_and_listed(site):
     entry = {**ENTRY, "kind": "public", "full_text": False}
     (site / "examples" / "samples.json").write_text(json.dumps([entry]))
     first = json.loads(exporter.export("sample", root=site).read_text())
-    old = first["match"]["gap"]["gap"]
+    old = first["points"]["gap"]["gap"]
     fix = {"from": old, "to": "A clearer \"gap\".", "why": "Unclear."}
     (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [fix]}]))
     bundle = json.loads(exporter.export("sample", root=site).read_text())
-    assert bundle["match"]["gap"]["gap"] == fix["to"] and bundle["corrections"] == [fix]
+    assert bundle["points"]["gap"]["gap"] == fix["to"] and bundle["corrections"][0]["why"] == "Unclear."
     report = (site / "examples/sample/report.md").read_text()
     assert "## Corrected by hand" in report and "### What they push back on" in report and "Pet peeves" not in report
     (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [{**fix, "from": "Not there"}]}]))

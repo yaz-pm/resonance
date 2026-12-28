@@ -1,4 +1,5 @@
-"""YAS-14 acceptance criteria: `resonance critique` reads the owner's own draft once, with no rewrites.
+"""YAS-14 acceptance criteria: `resonance critique` reads the owner's own draft once, with no rewrites. The
+rules on what the critic may say (citations, the person's rules, wording flags) are in test_critic.py.
 Uses the fakes in conftest.py; no real calls."""
 
 from __future__ import annotations
@@ -74,7 +75,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     before = runs(tmp_path)
     result = critique()
     assert result.exit_code == 0, result.output
-    # one call: the full read. No world model build, gut pass or rewrite.
+    # one call: the full read. No world model build and no rewrite.
     assert [c["output_type"] for c in fake_api.llm.calls] == ["Critique"]
     prompt = fake_api.llm.calls[0]["user"]
     assert "Subject: Claims triage, 40% faster\n\nHi Example," in prompt
@@ -86,7 +87,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     run = json.loads((d / "run.json").read_text())
     assert run["command"] == "critique" and run["check"]["failures"] == 0
     assert run["critic"]["world_model"] == "reused" and list(run["critic"]["calls"]) == ["critique"]
-    assert run["critic"]["rewrites"] == 0 and run["total_cost_usd"] > 0
+    assert run["total_cost_usd"] > 0
     md = (d / "critique.md").read_text()
     for part in ("## Your draft", "**Subject:** Claims triage, 40% faster", "## Their rules", "## Full read",
                  "**Verdict: Maybe**", "**Ranked changes**", "## Sources", "## Citation check", "**0 failures.**"):
@@ -94,7 +95,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     assert "Rewrite" not in md
     assert "One full read (claude-opus-5-5)" in result.output and "Actual cost: $" in result.output
     assert f"Critique: {d / 'critique.md'}" in result.output
-    # earlier run folders are untouched, and the next `draft` still uses the run's profile
+    # earlier run folders are untouched, and the next `match` still uses the run's profile
     assert all((r / "profile.json").is_file() for r in before)
 
 
@@ -108,12 +109,12 @@ def test_the_word_limit_still_applies_to_your_draft(fake_api, tmp_path, about_me
     assert any(f["kind"] == "length" and f["severity"] == "High" for f in saved["critique"]["flags"])
 
 
-def test_the_critique_does_not_change_which_profile_draft_reuses(fake_api, tmp_path, about_me, my_edit):
+def test_the_critique_does_not_change_which_profile_match_reuses(fake_api, tmp_path, about_me, my_edit):
     first_run(fake_api)
     profile_run = runs(tmp_path)[0].name
     critique()
     fake_api.llm.calls.clear()
-    result = runner.invoke(app, ["draft", "example-founder", "--goal", GOAL, "--yes"])
+    result = runner.invoke(app, ["match", "example-founder", "--goal", GOAL, "--yes"])
     assert result.exit_code == 0, result.output
     assert f"Using the profile from run {profile_run}" in result.output
 
@@ -160,12 +161,13 @@ def test_no_profile_yet_says_what_to_run_first(fake_api, tmp_path, about_me, my_
 
 
 def test_no_world_model_yet_says_what_to_run_first(fake_api, tmp_path, about_me, my_edit):
-    first_run(fake_api, "--no-critic")
+    first_run(fake_api)
+    next((person_dir(tmp_path) / "world_models").iterdir()).unlink()
     n = len(runs(tmp_path))
     result = critique()
     assert result.exit_code == 1
     assert "No world model for the latest profile" in result.output
-    assert "resonance draft example-founder --goal" in result.output
+    assert "resonance match example-founder --goal" in result.output
     assert fake_api.llm.calls == [] and len(runs(tmp_path)) == n
 
 

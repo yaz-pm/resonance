@@ -6,7 +6,8 @@
     "about": "Founder of Pantry Relay, ordering software for independent grocers",
     "kind": "fictional",
     "note": "Odette Marlowe and Pantry Relay are made up. Claude wrote the 40 posts, and the real pipeline did the rest.",
-    "full_text": true
+    "full_text": true,
+    "run": "20261228T224423Z"
   },
   {
     "id": "lenny-rachitsky",
@@ -33,39 +34,59 @@
         "why": "The view comes from a guest Lenny quoted."
       },
       {
-        "from": "That's the business work you describe,",
-        "to": "That's the business work you've highlighted,",
-        "why": "The view comes from a guest Lenny quoted."
-      },
-      {
-        "from": "is the business side you say matters more as building gets easier",
-        "to": "is the business side you've highlighted as building gets easier",
-        "why": "The view comes from a guest Lenny quoted."
-      },
-      {
-        "from": "- At Gemini Exchange, interviewed",
-        "to": "- At crypto exchange Gemini, interviewed",
-        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
-      },
-      {
-        "from": "Then at Gemini Exchange I rebuilt",
-        "to": "Then at crypto exchange Gemini I rebuilt",
-        "why": "Same: the crypto exchange, not Google's Gemini."
-      },
-      {
-        "from": "- Rebuilt Gemini Exchange's fraud",
-        "to": "- Rebuilt crypto exchange Gemini's fraud",
-        "why": "Same: the crypto exchange, not Google's Gemini."
-      },
-      {
         "from": "At Gemini Exchange they rebuilt",
         "to": "At crypto exchange Gemini they rebuilt",
-        "why": "Same: the crypto exchange, not Google's Gemini."
+        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
       },
       {
         "from": "Point to Gemini as cross-functional",
         "to": "Point to Gemini (the crypto exchange) as cross-functional",
-        "why": "Same: the crypto exchange, not Google's Gemini."
+        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
+      },
+      {
+        "from": "they suggest looking for moats. If you can't see the potential for any compounding advantage, they call it a red flag.",
+        "to": "they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag.",
+        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
+      },
+      {
+        "from": "They object to loose use of the word 'moat'. They argue that distribution",
+        "to": "They shared a guest author's case against loose use of the word 'moat': that distribution",
+        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
+      },
+      {
+        "from": "post early-career role lists, and push back",
+        "to": "post lists of open roles, and push back",
+        "why": "The post it cites, P29, lists design jobs of every level. The early-career lists are other posts."
+      }
+    ],
+    "run": "20261228T224735Z",
+    "rule_corrections": [
+      {
+        "rule": "Don't treat enthusiasm as traction. Show real pull, such as customers asking how to move forward.",
+        "keep": [],
+        "why": "P68 and P69 are a podcast guest's view, not Lenny's."
+      },
+      {
+        "rule": "Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value.",
+        "keep": [
+          "P66",
+          "P58"
+        ],
+        "why": "P112 opens with a podcast guest's words. The other two sources are Lenny's own."
+      },
+      {
+        "rule": "Don't call distribution, execution or brand a moat. Use the word only for a real compounding advantage.",
+        "keep": [],
+        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
+      },
+      {
+        "rule": "Back every claim with concrete numbers or a specific example, not adjectives.",
+        "keep": [
+          "P28",
+          "P83",
+          "P87"
+        ],
+        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
       }
     ]
   }

@@ -3,8 +3,9 @@
     python scripts/export_sample.py <id> [--run <timestamp>]
 
 Only people listed in examples/samples.json can be exported, so a private profile can't be
-published by a mistyped name. For a real person the critique and rewrites are left out: they put invented
-first-person words in that person's mouth (owner, 2026-12-28). Makes no network or model calls.
+published by a mistyped name. A real person's sample shows their rules but no simulated reactions or
+guesses about their day: those put invented words in that person's mouth (owner, 2026-12-28). Drafts in
+runs saved before YAS-21 are never exported. Makes no network or model calls.
 """
 
 from __future__ import annotations
@@ -49,27 +50,61 @@ def _citations(node) -> int:
     return sum(_citations(v) for v in node) if isinstance(node, list) else 0
 
 
-def _corrected(entry: dict, run_dir: Path) -> tuple[dict, dict]:
-    """The profile and match with the hand corrections in samples.json applied. The page lists every one."""
-    texts = [(run_dir / f"{n}.json").read_text(encoding="utf-8") for n in ("profile", "match")]
-    fixes = entry.get("corrections", [])
-    if fixes and _shows_critique(entry):
-        raise ExportError("corrections aren't supported for a sample that shows its critique")
-    quoted = lambda t: json.dumps(t, ensure_ascii=False)[1:-1]  # as it looks inside the JSON file
-    for fix in fixes:
+def _load(entry: dict, run_dir: Path) -> tuple[Profile, MatchResult, WorldModel]:
+    """The run's profile, talking points and world model, with the hand corrections in samples.json applied.
+    The page lists every one. Validating drops anything the current report doesn't show, such as old drafts."""
+    texts = [cls.model_validate(_read(run_dir / f"{n}.json")).model_dump_json()
+             for n, cls in (("profile", Profile), ("match", MatchResult))]
+    quoted = lambda t: json.dumps(t, ensure_ascii=False)[1:-1]  # as it looks inside the JSON
+    for fix in entry.get("corrections", []):
         if sum(t.count(quoted(fix["from"])) for t in texts) != 1:
             raise ExportError(f"correction doesn't match exactly one place: {fix['from']!r}")
         texts = [t.replace(quoted(fix["from"]), quoted(fix["to"])) for t in texts]
-    return json.loads(texts[0]), json.loads(texts[1])
+
+    world = WorldModel.model_validate(_read(run_dir / "world_model.json"))
+    for fix in entry.get("rule_corrections", []):  # keep only these sources; none left means the rule goes
+        rule = next((x for x in world.their_rules if x.text == fix["rule"]), None)
+        if rule is None or not set(fix["keep"]) < set(rule.source_ids):
+            raise ExportError(f"rule correction doesn't fit a saved rule: {fix['rule']!r}")
+        rule.source_ids = fix["keep"]
+    world.their_rules = [x for x in world.their_rules if x.source_ids]
+    if not _fictional(entry):
+        world.daily_reality, world.psychology, world.inbox_behavior = [], [], []
+    return Profile.model_validate_json(texts[0]), MatchResult.model_validate_json(texts[1]), world
+
+
+def _corrections(entry: dict) -> list[dict]:
+    """Every hand correction as {what, why}, for the page and the report."""
+    out = [{"what": f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d.", "why": f["why"]}
+           for f in entry.get("corrections", [])]
+    for f in entry.get("rule_corrections", []):
+        what = (f"The rule \u201c{f['rule']}\u201d lost a source." if f["keep"]
+                else f"The rule \u201c{f['rule']}\u201d was removed.")
+        out.append({"what": what, "why": f["why"]})
+    return out
 
 
 def _titles(entry: dict) -> dict[str, str]:
     """Softer wording for a real person."""
-    return SECTION_TITLES if _shows_critique(entry) else {**SECTION_TITLES, "pet_peeves": "What they push back on"}
+    return SECTION_TITLES if _fictional(entry) else {**SECTION_TITLES, "pet_peeves": "What they push back on"}
 
 
-def _shows_critique(entry: dict) -> bool:
+def _fictional(entry: dict) -> bool:
     return entry["kind"] == "fictional"
+
+
+def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
+    """The message the owner wrote and its critique, from the `resonance critique` run named in samples.json."""
+    if not entry.get("critique_run"):
+        return None
+    if not _fictional(entry):
+        raise ExportError("a real person's sample can't show a simulated critique")
+    folder = store.dir / "runs" / entry["critique_run"]
+    saved = _read(folder / "critique.json")
+    if saved.get("world_model_from") != run_dir.name or "draft" not in saved:
+        raise ExportError(f"{folder.name} isn't a critique of your own message against run {run_dir.name}")
+    return {"draft": saved["draft"], "critique": saved["critique"],
+            "cost_usd": _read(folder / "run.json")["total_cost_usd"]}
 
 
 def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
@@ -77,23 +112,21 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
     run = _read(run_dir / "run.json")
     if run.get("command"):
         raise ExportError(f"{run_dir.name} is a `{run['command']}` run; export a full `resonance run`")
-    profile, match = _corrected(entry, run_dir)
-    critique, world = _read(run_dir / "critique.json"), _read(run_dir / "world_model.json")
-    versions = [{**v, "breaks_rules": r["breaks_rules"], "words": r["words"]}
-                for v, r in zip(critique["versions"], run["critic"]["versions"], strict=True)]
+    profile, match, world = _load(entry, run_dir)
+    sections = [{"title": title, "points": [p.model_dump() for p in getattr(profile, key)]}
+                for key, title in _titles(entry).items()]
     bundle = {
         "id": entry["id"], "name": entry["name"], "about": entry["about"], "kind": entry["kind"],
-        "note": entry["note"], "corrections": entry.get("corrections", []), "goal": run["goal"], "created": run["created"][:10], "models": run["models"],
-        "cost_usd": run["total_cost_usd"], "seconds": run["seconds"],
-        "profile": [{"title": title, "points": profile[key]} for key, title in _titles(entry).items()],
-        "match": {k: match[k] for k in ("overlaps", "gap", "lead_angle")},
-        "drafts": match["drafts"],
-        "word_limit": word_limit(WorldModel.model_validate(world)),
+        "note": entry["note"], "corrections": _corrections(entry), "goal": run["goal"],
+        "created": run["created"][:10], "models": run["models"], "cost_usd": run["total_cost_usd"],
+        "seconds": run["seconds"], "included_drafting": "drafts" in run,  # runs from before YAS-21
+        "profile": sections, "points": match.model_dump(),
+        "rules": [p.model_dump() for p in world.their_rules], "word_limit": word_limit(world),
+        "world": [{"title": title, "points": [p.model_dump() for p in getattr(world, key)]}
+                  for key, title in WORLD_TITLES.items() if key != "their_rules" and getattr(world, key)],
     }
-    if _shows_critique(entry):
-        bundle |= {"world": [{"title": title.split(" (")[0], "points": world[key]} for key, title in WORLD_TITLES.items()],
-                   "gut": critique["gut_pass"], "picked": critique["picked"], "versions": versions,
-                   "stop_reason": critique["stop_reason"]}
+    in_report = _citations(bundle)
+    bundle["message"] = _message(entry, store, run_dir)
 
     by_id = {s.id: s for s in store.all_sources()}
     findings = [f for p in sorted(store.findings_dir.glob("chunk_*.json")) for f in _read(p)["findings"]]
@@ -119,31 +152,30 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
             date, label = (s.published_at or "")[:10], f"{PLATFORM_LABELS[s.platform]} {KIND_LABELS[s.kind]}"
         bundle["sources"][sid] = {"date": date, "label": label, "url": s.url, "quotes": quotes[sid],
                                   "text": s.text.strip() if entry.get("full_text") else None}
-    ext, check = run["extraction"], run["check"]
+    ext = run["extraction"]
     bundle["check"] = {
         "sources_read": len([s for s in by_id.values() if s.text.strip()]),
         "quotes_matched": sum(len(f["citations"]) for f in findings),
         "quotes_dropped": ext["dropped_citations"],
-        "citations_in_report": check["citations_kept"] if _shows_critique(entry) else _citations([profile, match]),
-        "claims_removed": len(check["removed"]),
+        "citations_in_report": in_report,
     }
     return bundle
 
 
-def report_without_critique(entry: dict, store: PersonStore, run_dir: Path) -> str:
-    run, (profile, match) = _read(run_dir / "run.json"), _corrected(entry, run_dir)
+def build_report(entry: dict, store: PersonStore, run_dir: Path) -> str:
+    run, (profile, match, world) = _read(run_dir / "run.json"), _load(entry, run_dir)
     ext = run["extraction"]
+    count = _citations([m.model_dump() for m in (profile, match, world)])
     text = render(title=entry["name"], goal=run["goal"], created=run["created"][:10], models=run["models"],
-                  profile=Profile.model_validate(profile), match=MatchResult.model_validate(match), match_skipped=None,
-                  sources={s.id: s for s in store.all_sources()}, quotes=_read(run_dir / "quotes.json"),
+                  profile=profile, match=match, match_skipped=None, sources={s.id: s for s in store.all_sources()},
+                  quotes=_read(run_dir / "quotes.json"), world=world,
                   extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]),
-                  check=ReportCheck(citations_kept=_citations([profile, match])))
+                  check=ReportCheck(citations_kept=count))
     for key, title in _titles(entry).items():
         text = text.replace(f"### {SECTION_TITLES[key]}\n", f"### {title}\n")
-    fixes = entry.get("corrections", [])
+    fixes = _corrections(entry)
     if fixes:
-        text += "\n## Corrected by hand\n\n" + "".join(
-            f"- \"{f['from']}\" became \"{f['to']}\". {f['why']}\n" for f in fixes)
+        text += "\n## Corrected by hand\n\n" + "".join(f"- {f['what']} {f['why']}\n" for f in fixes)
     return text
 
 
@@ -153,9 +185,10 @@ def export(sample_id: str, run_name: str | None = None, root: Path = ROOT) -> Pa
     if entry is None:
         raise ExportError(f"'{sample_id}' isn't in examples/samples.json, so it can't be published")
     store = PersonStore(config.data_dir(), entry["person"])
+    run_name = run_name or entry.get("run")
     run_dir = store.dir / "runs" / run_name if run_name else store.latest_profile_run()
-    if run_dir is None or not (run_dir / "critique.json").is_file():
-        raise ExportError(f"no finished run with a critique for '{entry['person']}'")
+    if run_dir is None or not all((run_dir / f"{n}.json").is_file() for n in ("profile", "match", "world_model")):
+        raise ExportError(f"no finished run for '{entry['person']}'")
     bundle = build_bundle(entry, store, run_dir)
 
     out = root / "docs" / "samples"
@@ -166,16 +199,17 @@ def export(sample_id: str, run_name: str | None = None, root: Path = ROOT) -> Pa
     (out / "index.json").write_text(json.dumps(ready, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     folder = root / "examples" / sample_id
     folder.mkdir(parents=True, exist_ok=True)
-    report = ((run_dir / "report.md").read_text(encoding="utf-8") if _shows_critique(entry)
-              else report_without_critique(entry, store, run_dir))
-    (folder / "report.md").write_text(f"> {entry['note']}\n\n{report}", encoding="utf-8")
+    (folder / "report.md").write_text(f"> {entry['note']}\n\n{build_report(entry, store, run_dir)}", encoding="utf-8")
+    if bundle["message"]:
+        text = (store.dir / "runs" / entry["critique_run"] / "critique.md").read_text(encoding="utf-8")
+        (folder / "critique.md").write_text(f"> {entry['note']}\n\n{text}", encoding="utf-8")
     return path
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("sample_id")
-    parser.add_argument("--run", help="run folder name (default: the newest full run)")
+    parser.add_argument("--run", help="run folder name (default: the one in samples.json, or the newest)")
     args = parser.parse_args()
     try:
         print(f"Wrote {export(args.sample_id, args.run)}")

@@ -116,18 +116,19 @@ class LeadAngle(BaseModel):
 
 
 class Draft(BaseModel):
-    strategy: str
+    """A message the owner wrote, as `resonance critique` reads it."""
+
     subject: str
     body: str
 
 
 class MatchResult(BaseModel):
-    """What Opus writes from the profile, the reader's about-me and the goal."""
+    """The talking points Opus writes from the profile, the reader's about-me and the goal. Runs saved before
+    YAS-21 also have drafts in match.json; they're ignored."""
 
     overlaps: list[Overlap]
     gap: Gap
     lead_angle: LeadAngle
-    drafts: list[Draft]
 
 
 # --- persona critic (YAS-10) ----------------------------------------------------------------
@@ -152,24 +153,6 @@ class WorldModel(BaseModel):
     daily_reality: list[WorldPoint]
     psychology: list[WorldPoint]
     inbox_behavior: list[WorldPoint]
-
-
-class GutRead(BaseModel):
-    strategy: str
-    subject_reaction: str
-    opening_reaction: str
-    vibe: Vibe
-    survives: Literal["yes", "maybe", "no"]
-    source_ids: list[str]
-    uncited: bool = False  # set by the checker: no citation held up, text kept and marked
-
-
-class GutPass(BaseModel):
-    """The first two seconds on every draft, and which one gets the full read."""
-
-    reads: list[GutRead]
-    pick: str  # a strategy name
-    pick_reason: str
 
 
 class CloseItem(BaseModel):

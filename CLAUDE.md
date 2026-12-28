@@ -1,11 +1,11 @@
 # Resonance: notes for Claude
 
-Resonance is a personal Python CLI. It builds a cited profile of one person from their public LinkedIn and X posts, matches it against the owner's `about_me.md`, and drafts a first message. v1 is for the owner's own job outreach to founders.
+Resonance is a personal Python CLI. It builds a cited profile of one person from their public LinkedIn and X posts, and matches it against the owner's `about_me.md` to give talking points. The owner writes the message; `critique` reads it as the person would. v1 is for the owner's own job outreach to founders.
 
 **Read first:**
 - [plans/project_spec.md](plans/project_spec.md): what to build and how it's verified.
 - [plans/research_notes.md](plans/research_notes.md): Social Fetch routes, fields, credit costs, model prices, and the test call results.
-- [plans/feature_spec_v2.md](plans/feature_spec_v2.md): V2, the redraft command and the persona critic.
+- [plans/feature_spec_v2.md](plans/feature_spec_v2.md): V2, the redraft command and the persona critic. Its drafting and rewrite parts were cut in YAS-21; the specs are kept as history.
 
 The brainstorm is in `plans/brainstorm_resonance.md`.
 
@@ -25,7 +25,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-18 Phase 1: Make the repo safe to click | Done. PRs #1–#20 are in the private `resonance-archive` repo. This repo starts from the cleaned history. |
 | YAS-19 Phase 2: Make the README clear in 30 seconds | Done (PR #1 in this repo). |
 | YAS-20 Phase 3: Make it visibly work | PR open, waiting for the owner. For YAS-17 on, don't merge without the owner's yes. The repo goes public after YAS-21 and before 2027-01-04. |
-| YAS-21 Cut automated drafting; turn the match into talking points | Plan approved 2026-12-28. Own PR, on top of YAS-20. |
+| YAS-21 Cut automated drafting; turn the match into talking points | In progress, on top of YAS-20. Waiting for the owner's own message to Odette, for her Critique tab. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
@@ -34,25 +34,26 @@ The live test person is a real founder, called `example-founder` in every tracke
 source .venv/bin/activate          # Python 3.11+, installed with: pip install -e ".[dev]"
 pytest                             # run before every commit; uses a fake Social Fetch, so no keys or credits
 resonance run --linkedin <handle> --x <handle> --goal "..."   # live: spends Social Fetch credits after a prompt
-resonance draft <handle> --goal "..."   # new match and drafts from the latest saved profile; no fetch, no extraction
-resonance critique <handle> --draft my_edit.md   # one critic read of your own text; needs a saved world model
+resonance match <handle> --goal "..."   # new talking points from the latest saved profile; no fetch, no extraction
+resonance critique <handle> --draft my_message.md   # one critic read of your own text; needs a saved world model
 resonance forget <handle>          # deletes data/people/<handle>/
 ```
 
 ## Code layout
-- `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation. `draft` reuses the newest run with a `profile.json`: it copies that profile into a new run folder, records `profile_from` in `run.json`, and lets the match cite only the posts that profile cites. It never reads `findings/`. The owner chose this on 2026-11-15.
+- `resonance/cli.py`: Typer commands, input parsing, cost estimate and confirmation. `match` (called `draft` before YAS-21) reuses the newest run with a `profile.json`: it copies that profile into a new run folder, records `profile_from` in `run.json`, and lets the talking points cite only the posts that profile cites. It never reads `findings/`. The owner chose this on 2026-11-15.
 - `resonance/socialfetch.py`: the Social Fetch client. It maps API fields into `RawPost` and tags reposts and reshares.
-- `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log. Each `run` also saves `quotes.json` (the first checked quote per source), which `draft` copies so Sources shows real quotes.
+- `resonance/store.py`: per-person files under `data/people/<slug>/`. It assigns the stable `P#` / `S#` IDs and writes the credit log. Each `run` also saves `quotes.json` (the first checked quote per source), which `match` copies so Sources shows real quotes.
 - `resonance/models.py`: Pydantic `Source`, `Person`, and the `ExtractedFinding` / `Finding` shapes.
 - `resonance/chunking.py`: splits sources into token-sized chunks of whole posts, oldest first.
 - `resonance/extract.py`: Sonnet extraction behind a small `LLM` interface, the cost estimate, and `findings/chunk_NN.json` files.
 - `resonance/checker.py`: the citation checker. Each finding carries one quote per cited source. A citation holds up if its ID exists, was in its chunk, and its quote is in that source's own text. Citations that don't hold up are dropped (kept on file, never passed on), and a finding fails only if none hold up. The owner chose this on 2026-11-15; check before changing it. `check_profile` / `check_match` apply the same rule to what Opus writes: only IDs from checked findings stay, and a claim with none left is removed.
-- `resonance/synth.py`: the Opus steps (profile, then match and drafts) and their cost estimate.
-- `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile (saved in `world_models/<profile run>.json` and copied into each run), does a gut pass on all three drafts, then a full read of the one it picks. It may cite only the IDs the profile cites. A change is kept only if the text it replaces is really in the draft. Then the rewrite loop (YAS-13): the writer (Opus, `rewrite_*.txt`) applies the top 3 changes. A change that needs a fact `about_me.md` doesn't give is never applied; the report asks the owner for it instead (2026-12-28, after a rewrite invented a store visit). The critic reads the result again. A rewrite over the word limit is cut by one more writer call (`cut_*.txt`) before the critic reads it, and discarded if it's still over (YAS-15). The loop stops on Yes with no High or Medium flags, on a rewrite that changes under 10% of words, or after 2 rewrites. Every version stays in the report, and the owner picks which to send: the critic doesn't choose a best version (the owner's call of 2026-11-16, after its picks lost two blind tests). Versions that break the person's rules are marked. These are the owner's settings of 2026-11-15, in `config.py`. `run` and `draft` run the critic unless `--no-critic` is given. `critique` (YAS-14) gives one full read of the owner's own text against the saved world model, with no gut pass over other drafts and no rewrites. It writes a new run folder holding `draft.md`, `critique.json`, `critique.md` and `run.json`, and no `profile.json`, so `draft` still finds the right profile.
-- `resonance/report.py`: renders `report.md` (Profile, Match, Drafts, Sources, Citation check).
+- `resonance/synth.py`: the Opus steps (profile, then talking points) and their cost estimate.
+- `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile, including the person's rules (saved in `world_models/<profile run>.json` and copied into each run). `run` and `match` build or reuse it before the talking points. `critique` (YAS-14) gives one full read of the owner's own text against it. It may cite only the IDs the profile cites, and a change is kept only if the text it replaces is really in the message. A change that needs a fact `about_me.md` doesn't give becomes a question to the owner (2026-12-28, after a rewrite invented a store visit). It writes a new run folder holding `draft.md`, `critique.json`, `critique.md` and `run.json`, and no `profile.json`, so `match` still finds the right profile.
+- **Cut in YAS-21 (owner, 2026-12-28):** the three drafts, the gut pass and the rewrite loop. In four blind tests they never beat the owner's benchmark message (three losses, one about equal). Don't bring drafting back without the owner. Old runs with drafts still load; the drafts are ignored.
+- `resonance/report.py`: renders `report.md` (Profile, Their world, Talking points, Sources, Citation check).
 - `resonance/ui.py`: `rich` tables, spinner and progress bar, used only when stdout is a real terminal. Piped output and tests keep the plain lines, so change both when a message changes.
-- `docs/`: the public report viewer (GitHub Pages) and its data in `docs/samples/`. `scripts/export_sample.py` writes that data and `examples/<id>/report.md`, only for people in `examples/samples.json`. A real person's sample never includes the critique or rewrites (owner, 2026-12-28). Hand corrections go in `corrections` in `samples.json`, never in the output files, and the page lists them. The Lenny sample's filtered posts and run are in `data/lenny_sample/data`: set `RESONANCE_DATA_DIR` to it to export. `scripts/record_demo.py` records a real, paid run and trims it for the GIF.
-- `resonance/prompts/`: prompt text files. Keep them domain-neutral. Draft strategies, channel and word limit live in `config.py`.
+- `docs/`: the public report viewer (GitHub Pages) and its data in `docs/samples/`. `scripts/export_sample.py` writes that data and `examples/<id>/report.md`, only for people in `examples/samples.json`. A real person's sample shows their rules but never a critique or the guesses about their day (owner, 2026-12-28). Hand corrections go in `corrections` and `rule_corrections` in `samples.json`, never in the output files, and the page lists them. Drop any rule or claim that rests on a guest's view. `run` pins which run is published, and `critique_run` names the critique shown for a made-up person. The Lenny sample's filtered posts and run are in `data/lenny_sample/data`: set `RESONANCE_DATA_DIR` to it to export. `scripts/record_demo.py` records a real, paid run and trims it for a GIF; the README shows `docs/report.png` for now.
+- `resonance/prompts/`: prompt text files. Keep them domain-neutral. The word limit lives in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.
 - `tests/`: `conftest.py` has the fake Social Fetch and the fake Claude (`FakeLLM`). Add new API shapes there.
@@ -64,8 +65,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits. The only exception is `docs/samples/` and `examples/`, for people the owner has approved in `examples/samples.json` after reading the full report. Never add anyone the owner is contacting.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
-- **Draft quality is judged against the owner's benchmark** (YAS-16). Before merging a change to how drafts are written, compare its best live version blind with the owner's benchmark draft in `benchmarks/`. Citations, word counts and the critic's verdict aren't evidence of quality. Every draft makes the full case (proof, bridge, ask), and drafts don't confess weaknesses.
-- **The person's rules are hard constraints** (the owner's rule of 2026-11-15, YAS-15). What a person says about how they want to be written to (length, directness, what they can't stand) must reach the writer before it drafts, and breaking one is a High flag. Drafts are capped at 100 words; a person's rule can only lower the cap.
+- **The person's rules are hard constraints** (the owner's rule of 2026-11-15, YAS-15). What a person says about how they want to be written to (length, directness, what they can't stand) goes in the talking points, and a message that breaks one gets a High flag. Messages are capped at 100 words; a person's rule can only lower the cap.
 - **Tests:** keep them offline. Any new API call gets a fake in `tests/conftest.py`.
 
 - **Runs are capped:** `CappedLLM` in `extract.py` stops a run before any call that could take it past `MAX_RUN_COST` ($3, the owner's limit of 2026-12-28; `--max-cost` changes it for one run). Every model call goes through it.

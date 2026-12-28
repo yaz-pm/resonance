@@ -1,4 +1,4 @@
-"""Command line: `resonance run`, `resonance draft`, `resonance critique` and `resonance forget`."""
+"""Command line: `resonance run`, `resonance match`, `resonance critique` and `resonance forget`."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from . import config, pricing, ui
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, CappedLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
-from .critic import (CriticResult, build_world, critique_own, estimate_critic, estimate_own_critique,
-                     parse_own_draft, rules_block, run_critic, word_limit)
+from .critic import (CriticResult, build_world, critique_own, estimate_own_critique, estimate_world, parse_own_draft,
+                     rules_block, word_limit)
 from .chunking import estimate_tokens
 from .models import Person, Profile, Source, WorldModel
 from .report import ExtractionStats, first_quotes, render, render_own_critique
@@ -30,7 +30,7 @@ from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfC
 from .store import PersonStore, slugify
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
-                  help="Build a cited profile of one person and draft a message that resonates.")
+                  help="Build a cited profile of one person and find what to say to them.")
 
 
 def make_http() -> httpx.Client:
@@ -90,7 +90,7 @@ def run(
     about: Path = typer.Option(Path("about_me.md"), "--about", help="Your reusable about-me file."),
     name: Optional[str] = typer.Option(None, "--name", help="Folder name for this person (default: their handle)."),
     person_name: Optional[str] = typer.Option(None, "--person-name",
-                                              help="Their name, for the report title and drafts "
+                                              help="Their name, for the report title "
                                                    "(default: taken from their LinkedIn posts)."),
     linkedin_id: Optional[str] = typer.Option(None, "--linkedin-id", help="LinkedIn entity ID, to skip the lookup."),
     linkedin_cap: int = typer.Option(config.DEFAULT_LINKEDIN_CAP, "--linkedin-max", min=1,
@@ -100,11 +100,10 @@ def run(
     chunk_tokens: int = typer.Option(config.DEFAULT_CHUNK_TOKENS, "--chunk-tokens", min=500,
                                      help="Token budget per chunk for extraction."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending credits or model calls."),
-    no_critic: bool = typer.Option(False, "--no-critic", help="Skip the persona critic."),
     max_cost: float = typer.Option(config.MAX_RUN_COST, "--max-cost", min=0.01,
                                    help="Most this run may spend on Claude, in dollars."),
 ) -> None:
-    """Fetch one person's posts, then build a cited profile, a match and drafts in report.md."""
+    """Fetch one person's posts, then build a cited profile and talking points in report.md."""
     config.load_env()
     li_handle = parse_linkedin(linkedin) if linkedin else None
     x_handle = parse_x(x) if x else None
@@ -196,8 +195,7 @@ def run(
         typer.secho("No sources to work with yet.", fg="yellow")
         raise typer.Exit(0)
 
-    if not _run_models(store, person, sources, goal, about, chunk_tokens, yes, no_critic,
-                       max_cost):
+    if not _run_models(store, person, sources, goal, about, chunk_tokens, yes, max_cost):
         raise typer.Exit(1)
 
 
@@ -214,9 +212,9 @@ def _match_skip_reason(goal: str | None, about: Path) -> str | None:
 
 
 def _run_models(store: PersonStore, person: Person, sources: list[Source], goal: str | None, about: Path,
-                chunk_tokens: int, yes: bool, no_critic: bool = False,
+                chunk_tokens: int, yes: bool,
                 max_cost: float = config.MAX_RUN_COST) -> bool:
-    """Estimate, confirm, then extract, write the profile, match and drafts, check and report.
+    """Estimate, confirm, then extract, write the profile, world model and talking points, check and report.
     Returns False if a step failed."""
     chunks = chunk_sources(sources, chunk_tokens)
     if not chunks:
@@ -226,35 +224,29 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     about_me = None if skip else about.read_text(encoding="utf-8")
     ext_est = estimate(chunks, goal)
     syn_est = estimate_synthesis(len(chunks), about_me, goal)
-    crit_est = None
-    if not skip and not no_critic:  # a new profile, so its world model is always built
-        crit_est = estimate_critic((config.SYNTH_TYPICAL_OUTPUT_TOKENS // 2, config.SYNTH_MAX_TOKENS), about_me,
-                                   build_world=True)
-    typical = ext_est.typical_cost + syn_est.typical_cost + (crit_est.typical_cost if crit_est else 0)
-    steps = "profile, match and drafts" if not skip else "profile"
+    # a new profile, so its world model is always built
+    world_cost = 0 if skip else estimate_world(config.SYNTH_TYPICAL_OUTPUT_TOKENS // 2).typical_cost
+    syn_cost = syn_est.typical_cost + world_cost
+    typical = ext_est.typical_cost + syn_cost
+    steps = "profile, their rules and talking points" if not skip else "profile"
 
     n_sources = sum(len(c.sources) for c in chunks)
     if ui.fancy():
         rows = [["Extraction", f"{n_sources} sources in {len(chunks)} chunks, read by {ext_est.model}",
                  f"${ext_est.typical_cost:.2f}"],
-                ["Synthesis", f"{steps}, by {syn_est.model}", f"${syn_est.typical_cost:.2f}"]]
-        if crit_est:
-            rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
-                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}"])
+                ["Synthesis", f"{steps}, by {syn_est.model}", f"${syn_cost:.2f}"]]
         ui.table("About to run the models", ["Step", "What", "About"], rows,
                  ["Estimated cost", "", f"${typical:.2f}"])
-        typer.echo(_limit_note(max_cost) + (" Skip the critic with --no-critic." if crit_est else ""))
+        typer.echo(_limit_note(max_cost))
     else:
         typer.echo("\nAbout to run the models:")
         typer.echo(f"  Extraction ({ext_est.model}): {n_sources} sources in {len(chunks)} "
                    f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}.")
-        typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}.")
-        if crit_est:
-            _echo_critic_estimate(crit_est)
+        typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_cost:.2f}.")
         typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${max_cost:.2f}.")
         typer.echo("  " + _limit_note(max_cost))
     if skip:
-        typer.secho(f"  Match and drafts will be skipped: {skip}.", fg="yellow")
+        typer.secho(f"  Talking points will be skipped: {skip}.", fg="yellow")
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         return False
@@ -269,9 +261,6 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         "goal": goal, "created": now_iso(), "chunk_tokens": chunk_tokens,
         "models": {"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
         "effort": {"extraction": config.EXTRACT_EFFORT, "synthesis": config.SYNTH_EFFORT},
-        "critic": "skipped (--no-critic)" if no_critic else None,
-        "drafts": {"channel": config.DRAFT_CHANNEL, "max_words": config.DRAFT_MAX_WORDS,
-                   "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
         "about_me_snapshot": None, "estimate_usd": {"about": round(typical, 4), "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
     }
@@ -280,21 +269,21 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         record["about_me_snapshot"] = "about_me.md"
 
     def finish(ok: bool) -> bool:
-        steps_done = [record.get(k) for k in ("extraction", "profile", "match", "critic")]
+        steps_done = [record.get(k) for k in ("extraction", "profile", "world_model", "match")]
         steps_done = [s for s in steps_done if isinstance(s, dict) and "cost_usd" in s]
         record["total_input_tokens"] = sum(s["input_tokens"] for s in steps_done)
         record["total_output_tokens"] = sum(s["output_tokens"] for s in steps_done)
         record["total_cost_usd"] = round(sum(s["cost_usd"] for s in steps_done), 4)
         record["seconds"] = round(time.monotonic() - started, 1)
         (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-        costs = [(k, f"${record[k]['cost_usd']:.2f}") for k in ("extraction", "profile", "match", "critic")
+        costs = [(k, f"${record[k]['cost_usd']:.2f}") for k in ("extraction", "profile", "world_model", "match")
                  if isinstance(record.get(k), dict) and "cost_usd" in record[k]]
         if ui.fancy():
-            ui.table("Actual cost", ["Step", "Cost"], [[k.capitalize(), c] for k, c in costs],
+            ui.table("Actual cost", ["Step", "Cost"], [[k.replace("_", " ").capitalize(), c] for k, c in costs],
                      ["Total", f"${record['total_cost_usd']:.2f}"])
             typer.echo(f"Took {record['seconds']:.0f}s.")
         else:
-            parts = ", ".join(f"{k} {c}" for k, c in costs)
+            parts = ", ".join(f"{k.replace('_', ' ')} {c}" for k, c in costs)
             typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
         typer.echo(f"Run saved in {run_dir}")
         return ok
@@ -343,44 +332,31 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     quotes = first_quotes(passed)
     (run_dir / "quotes.json").write_text(json.dumps(quotes, indent=2, ensure_ascii=False))
 
-    # 3. Their world model and rules, before any draft is written (YAS-15)
+    # 3. Their world model and rules, before the talking points (YAS-15)
     match, ok, critic = None, True, None
     profile_ids = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
-    if not skip and not no_critic:
+    if not skip:
         critic = _world_step(store, llm, run_dir, run_dir.name, profile, person, profile_ids, by_id, check)
+        record["world_model"] = critic.record()
         ok = not critic.error
     world = critic.world if critic else None
 
-    # 4. Match and drafts, following their rules
+    # 4. Talking points, fitting their rules
     if skip:
         record["match"] = {"skipped": skip}
     else:
-        match_step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
+        match_step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
                            lambda: write_match(llm, profile, about_me, goal, person.name,
-                                               rules_block=rules_block(world), max_words=word_limit(world)))
+                                               rules_block=rules_block(world)))
         record["match"] = match_step.record()
         if match_step.error:
-            typer.secho(f"Match and drafts: failed: {match_step.error}", fg="red", err=True)
+            typer.secho(f"Talking points: failed: {match_step.error}", fg="red", err=True)
             skip, ok = f"the model call failed ({match_step.error})", False
         else:
-            match = check_match(match_step.result, verified, by_id, check, word_limit(world),
-                                [n for n, _ in config.DRAFT_STRATEGIES])
+            match = check_match(match_step.result, verified, by_id, check)
             (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
 
-    # 5. Persona critic
-    critic_note = None
-    if no_critic:
-        critic_note = "--no-critic was given"
-    elif critic is not None:
-        if match is not None:
-            critic = _critic_step(critic, store, llm, run_dir, run_dir.name, profile, match, about_me, person,
-                                  profile_ids, by_id, check)
-            ok = ok and not critic.error
-        record["critic"] = critic.record()
-    if match is None and not no_critic:
-        critic, critic_note = None, "there are no drafts to read"
-
-    # 6. Report
+    # 5. Report
     record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
                        "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
                        "warnings": check.warnings}
@@ -390,7 +366,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         models={"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
         profile=profile, match=match, match_skipped=skip, sources=by_id, quotes=quotes,
         extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]), check=check,
-        critic=critic, critic_note=critic_note)
+        world=world, world_error=critic.error if critic else None)
     report_path = run_dir / "report.md"
     report_path.write_text(report, encoding="utf-8")
     typer.echo(f"\nReport: {report_path}")
@@ -409,7 +385,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
 # --- persona critic (YAS-10) ----------------------------------------------------------------
 
 def _profile_origin(run_dir: Path) -> str:
-    """The run that wrote this profile: the run itself, or the run a draft copied it from."""
+    """The run that wrote this profile: the run itself, or the run a match copied it from."""
     try:
         return json.loads((run_dir / "run.json").read_text(encoding="utf-8")).get("profile_from") or run_dir.name
     except (OSError, ValueError):
@@ -418,12 +394,6 @@ def _profile_origin(run_dir: Path) -> str:
 
 def _limit_note(limit: float) -> str:
     return f"A run stops before any call that could take it past ${limit:.2f}."
-
-
-def _echo_critic_estimate(est, reused: bool = False) -> None:
-    world = "world model reused, " if reused else "world model, "
-    typer.echo(f"  Persona critic ({est.model}): {world}gut pass, a full read and up to {est.max_rounds} rewrites. "
-               f"About ${est.typical_cost:.2f}. Skip it with --no-critic.")
 
 
 def _critic_print(what: str, call) -> StepResult:
@@ -456,7 +426,7 @@ def _load_world(path: Path) -> WorldModel | None:
 
 def _world_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile, person: Person,
                 verified: set[str], by_id: dict[str, Source], check: ReportCheck) -> CriticResult:
-    """Build or reuse the world model before the drafts, so the writer gets the person's rules, and save it."""
+    """Build or reuse the world model before the talking points, so they fit the person's rules, and save it."""
     world_path = store.world_model_path(origin)
     critic = build_world(llm, profile, person.name, _load_world(world_path), verified, by_id, check, _critic_print)
     if critic.world is not None:
@@ -465,46 +435,10 @@ def _world_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profil
             world_path.write_text(critic.world.model_dump_json(indent=2))
         (run_dir / "world_model.json").write_text(critic.world.model_dump_json(indent=2))
         n = len(critic.world.their_rules)
-        typer.echo(f"Their rules: {n} found; word limit {word_limit(critic.world)}. The drafts must follow them.")
+        typer.echo(f"Their rules: {n} found; word limit {word_limit(critic.world)}.")
     if critic.error:
-        typer.secho(f"Persona critic: failed: {critic.error}. Drafts are written without their rules.",
+        typer.secho(f"Their rules: failed: {critic.error}. Talking points are written without them.",
                     fg="red", err=True)
-    return critic
-
-
-def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Path, origin: str, profile: Profile,
-                 match, about_me: str, person: Person, verified: set[str], by_id: dict[str, Source],
-                 check: ReportCheck) -> CriticResult:
-    """Run the gut pass, full read and rewrite loop, then save and print what it found."""
-    if critic.error or critic.world is None:
-        return critic
-    critic = run_critic(llm, critic, profile=profile, drafts=match.drafts, about_me=about_me, person_name=person.name,
-                        verified=verified, sources=by_id, check=check, step=_critic_print)
-    if critic.gut is not None:
-        saved = {"world_model_from": origin, "world_model": "reused" if critic.world_reused else "built",
-                 "gut_pass": critic.gut.model_dump(), "picked": critic.picked + 1 if critic.picked is not None else None,
-                 "critique": critic.critique.model_dump() if critic.critique else None,
-                 "versions": [{"draft": v.draft.model_dump(), "critique": v.critique.model_dump() if v.critique else None,
-                               "applied": [ch.model_dump() for ch in v.applied],
-                               "change_share": v.change_share, "cut_from": v.cut_from} for v in critic.versions],
-                 "stop_reason": critic.stop_reason, "error": critic.error}
-        (run_dir / "critique.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False))
-    if critic.gut is not None and critic.picked is not None:
-        typer.echo(f"Gut pass: picked Draft {critic.picked + 1} ({match.drafts[critic.picked].strategy}).")
-    if critic.critique is not None:
-        c = critic.critique
-        highs = sum(1 for f in c.flags if f.severity == "High")
-        typer.echo(f"Critique: {c.verdict}, {len(c.flags)} flags ({highs} High), {len(c.changes)} changes.")
-    for i, v in enumerate(critic.versions[1:], 1):
-        if v.critique is not None:
-            highs = sum(f.severity == "High" for f in v.critique.flags)
-            typer.echo(f"Rewrite {i}: {v.critique.verdict}, {highs} High flags, {v.change_share:.0%} of words changed.")
-        else:
-            typer.echo(f"Rewrite {i}: only {v.change_share:.0%} of words changed, so it wasn't read again.")
-    if len(critic.versions) > 1:
-        typer.echo(f"Stopped: {critic.stop_reason}. {len(critic.versions)} versions in the report; you pick which to send.")
-    if critic.error:
-        typer.secho(f"Persona critic: failed: {critic.error}. Match and drafts are kept.", fg="red", err=True)
     return critic
 
 
@@ -611,16 +545,15 @@ def _report_error(label: str, handle: str, e: SocialFetchError) -> bool:
 
 
 @app.command()
-def draft(
+def match(
     person: str = typer.Argument(..., help="The person's folder name, e.g. their handle."),
     goal: str = typer.Option(..., "--goal", help="One line: what you want from this person."),
     about: Path = typer.Option(Path("about_me.md"), "--about", help="Your reusable about-me file."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending model calls."),
-    no_critic: bool = typer.Option(False, "--no-critic", help="Skip the persona critic."),
     max_cost: float = typer.Option(config.MAX_RUN_COST, "--max-cost", min=0.01,
                                    help="Most this run may spend on Claude, in dollars."),
 ) -> None:
-    """Write a new match and drafts from the person's latest saved profile. No fetching, no re-reading."""
+    """Get new talking points for a new goal from the person's latest saved profile. No fetching, no re-reading."""
     config.load_env()
     store = PersonStore(config.data_dir(), person)
     source_run = store.latest_profile_run() if store.dir.exists() else None
@@ -631,7 +564,7 @@ def draft(
         raise typer.BadParameter("--goal can't be empty")
     skip = _match_skip_reason(goal, about)
     if skip:
-        typer.secho(f"Can't write drafts: {skip}.", fg="red", err=True)
+        typer.secho(f"Can't write talking points: {skip}.", fg="red", err=True)
         raise typer.Exit(1)
 
     who = store.load_person()
@@ -646,31 +579,27 @@ def draft(
                     "Run `resonance run` again.", fg="red", err=True)
         raise typer.Exit(1)
     about_me = about.read_text(encoding="utf-8")
-    # A draft run holds a copy of its profile; the run that wrote it is the profile's origin.
+    # A match run holds a copy of its profile; the run that wrote it is the profile's origin.
     origin = _profile_origin(source_run)
     world_path = store.world_model_path(origin)
 
     est = estimate_match(profile, about_me, goal)
-    crit_est = None
-    if not no_critic:
-        size = estimate_tokens(profile.model_dump_json(indent=1))
-        crit_est = estimate_critic((size, size), about_me, build_world=not _world_reusable(world_path))
+    reused = _world_reusable(world_path)
+    world_cost = 0 if reused else estimate_world(estimate_tokens(profile.model_dump_json(indent=1))).typical_cost
+    typical = est.typical_cost + world_cost
     typer.echo(f"Using the profile from run {origin} ({len(verified)} cited posts). No fetching or extraction.")
     if ui.fancy():
-        rows = [["Match and drafts", f"by {est.model}", f"${est.typical_cost:.2f}"]]
-        if crit_est:
-            rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
-                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}"])
-        ui.table("About to run the model", ["Step", "What", "About"], rows,
-                 ["Estimated cost", "", f"${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}"])
+        rows = [["Talking points", f"by {est.model}", f"${est.typical_cost:.2f}"]]
+        if not reused:
+            rows.insert(0, ["Their rules", f"a new world model, by {est.model}", f"${world_cost:.2f}"])
+        ui.table("About to run the model", ["Step", "What", "About"], rows, ["Estimated cost", "", f"${typical:.2f}"])
         typer.echo(_limit_note(max_cost))
     else:
         typer.echo("\nAbout to run the model:")
-        typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}.")
-        if crit_est:
-            _echo_critic_estimate(crit_est, reused=_world_reusable(world_path))
-        typer.echo(f"  Estimated cost: about ${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}, "
-                   f"at most ${max_cost:.2f}.")
+        if not reused:
+            typer.echo(f"  Their rules, in a new world model ({est.model}): about ${world_cost:.2f}.")
+        typer.echo(f"  Talking points ({est.model}): about ${est.typical_cost:.2f}.")
+        typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${max_cost:.2f}.")
         typer.echo("  " + _limit_note(max_cost))
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
@@ -685,15 +614,11 @@ def draft(
     shutil.copyfile(source_run / "profile.json", run_dir / "profile.json")
     (run_dir / "about_me.md").write_text(about_me, encoding="utf-8")
     record: dict = {
-        "command": "draft", "goal": goal, "created": now_iso(), "profile_from": origin,
+        "command": "match", "goal": goal, "created": now_iso(), "profile_from": origin,
         "models": {"synthesis": config.SYNTH_MODEL}, "effort": {"synthesis": config.SYNTH_EFFORT},
-        "drafts": {"channel": config.DRAFT_CHANNEL, "max_words": config.DRAFT_MAX_WORDS,
-                   "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
         "about_me_snapshot": "about_me.md",
-        "estimate_usd": {"about": round(est.typical_cost + (crit_est.typical_cost if crit_est else 0), 4),
-                         "at_most": max_cost},
+        "estimate_usd": {"about": round(typical, 4), "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
-        "critic": "skipped (--no-critic)" if no_critic else None,
     }
     quotes = None
     if (source_run / "quotes.json").is_file():
@@ -702,32 +627,22 @@ def draft(
 
     check = ReportCheck()
     profile = check_profile(profile, verified, by_id, check)  # keeps everything; counts its citations
-    critic = None if no_critic else _world_step(store, llm, run_dir, origin, profile, who, verified, by_id, check)
-    world = critic.world if critic else None
-    step = _step(f"Writing the match and drafts with {config.SYNTH_MODEL}...",
-                 lambda: write_match(llm, profile, about_me, goal, who.name,
-                                     rules_block=rules_block(world), max_words=word_limit(world)))
+    critic = _world_step(store, llm, run_dir, origin, profile, who, verified, by_id, check)
+    record["world_model"] = critic.record()
+    step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
+                 lambda: write_match(llm, profile, about_me, goal, who.name, rules_block=rules_block(critic.world)))
     record["match"] = step.record()
-    ok = not step.error and not (critic and critic.error)
+    ok = not step.error and not critic.error
     if step.error:
-        typer.secho(f"Match and drafts: failed: {step.error}. No report written.", fg="red", err=True)
-        if critic is not None:
-            record["critic"] = critic.record()
+        typer.secho(f"Talking points: failed: {step.error}. No report written.", fg="red", err=True)
     else:
-        match = check_match(step.result, verified, by_id, check, word_limit(world),
-                            [n for n, _ in config.DRAFT_STRATEGIES])
-        (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
-        critic_note = "--no-critic was given" if no_critic else None
-        if critic is not None:
-            critic = _critic_step(critic, store, llm, run_dir, origin, profile, match, about_me, who, verified,
-                                  by_id, check)
-            record["critic"] = critic.record()
-            ok = ok and not critic.error
+        result = check_match(step.result, verified, by_id, check)
+        (run_dir / "match.json").write_text(result.model_dump_json(indent=2))
         report = render(
             title=who.name or store.slug, goal=goal, created=record["created"][:10],
-            models={"synthesis": config.SYNTH_MODEL}, profile=profile, match=match, match_skipped=None,
+            models={"synthesis": config.SYNTH_MODEL}, profile=profile, match=result, match_skipped=None,
             sources=by_id, quotes=quotes, extraction=None, check=check, profile_from=origin,
-            critic=critic, critic_note=critic_note)
+            world=critic.world, world_error=critic.error)
         report_path = run_dir / "report.md"
         report_path.write_text(report, encoding="utf-8")
         typer.echo(f"\nReport: {report_path}")
@@ -739,13 +654,13 @@ def draft(
     record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
                        "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
                        "warnings": check.warnings}
-    crit_rec = record["critic"] if isinstance(record.get("critic"), dict) else None
-    record["total_input_tokens"] = step.input_tokens + (crit_rec["input_tokens"] if crit_rec else 0)
-    record["total_output_tokens"] = step.output_tokens + (crit_rec["output_tokens"] if crit_rec else 0)
-    record["total_cost_usd"] = round(step.cost + (crit_rec["cost_usd"] if crit_rec else 0), 4)
+    world_rec = record["world_model"]
+    record["total_input_tokens"] = step.input_tokens + world_rec["input_tokens"]
+    record["total_output_tokens"] = step.output_tokens + world_rec["output_tokens"]
+    record["total_cost_usd"] = round(step.cost + world_rec["cost_usd"], 4)
     record["seconds"] = round(time.monotonic() - started, 1)
     (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-    parts = f"match ${step.cost:.2f}" + (f", critic ${crit_rec['cost_usd']:.2f}" if crit_rec else "")
+    parts = f"world model ${world_rec['cost_usd']:.2f}, match ${step.cost:.2f}"
     typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
     typer.echo(f"Run saved in {run_dir}")
     if not ok:
@@ -784,7 +699,7 @@ def critique(
     world = _load_world(world_path) if _world_reusable(world_path) else None
     if world is None:
         typer.secho(f"No world model for the latest profile of '{store.slug}' yet. Run "
-                    f"`resonance draft {store.slug} --goal \"...\"` first; it builds one.", fg="red", err=True)
+                    f"`resonance match {store.slug} --goal \"...\"` first; it builds one.", fg="red", err=True)
         raise typer.Exit(1)
 
     who = store.load_person()
