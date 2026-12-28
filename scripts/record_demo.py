@@ -1,6 +1,6 @@
-"""Record a real run on the fictional founder, then make the README's GIF from the recording.
+"""Record a real `resonance` command, then make a GIF from the recording.
 
-    python scripts/record_demo.py record demo.cast     # a real, paid run: you answer the cost prompt yourself
+    python scripts/record_demo.py record demo.cast resonance run ...   # a real, paid run: you answer the cost prompt
     python scripts/record_demo.py trim demo.cast short.cast    # free: speeds up the waiting
     agg --font-size 15 short.cast docs/demo.gif        # free: https://github.com/asciinema/agg
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import pty
+import shlex
 import struct
 import sys
 import termios
@@ -21,18 +22,12 @@ from fcntl import ioctl
 from pathlib import Path
 
 COLS, ROWS = 112, 30
-POSTS = sorted(Path("examples/fictional-founder/posts").glob("*.md"))
-GOAL = "Ask for a 15-minute call about the first business operations role at Pantry Relay"
-COMMAND = ["resonance", "run", *(a for p in POSTS for a in ("--paste", str(p))),
-           "--name", "odette-marlowe", "--person-name", "Odette Marlowe", "--goal", GOAL]
-SHOWN = (f'$ resonance run "${{posts[@]}}" --name odette-marlowe --person-name "Odette Marlowe" \\\r\n'
-         f'    --goal "{GOAL}"\r\n')  # posts holds a --paste for each file, as in the sample's README
 READ_ESTIMATE, RUNNING, LAST_FRAME = 4.0, 14.0, 7.0  # seconds each part gets in the GIF
 
 
-def record(out: Path, command: list[str] = COMMAND) -> int:
+def record(out: Path, command: list[str]) -> int:
     """Run the command in a terminal of a fixed size, passing your keys through, and save what it prints."""
-    events: list[list] = [[0.0, "o", SHOWN]]
+    events: list[list] = [[0.0, "o", f"$ {shlex.join(command)}\r\n"]]
     started = time.monotonic()
     pid, fd = pty.fork()
     if pid == 0:
@@ -85,8 +80,8 @@ def trim(events: list[list]) -> list[list]:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "record":
-        sys.exit(record(Path(sys.argv[2])))
+    if len(sys.argv) > 3 and sys.argv[1] == "record":
+        sys.exit(record(Path(sys.argv[2]), sys.argv[3:]))
     if len(sys.argv) == 4 and sys.argv[1] == "trim":
         rows = [json.loads(line) for line in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()]
         save(Path(sys.argv[3]), trim(rows[1:]))

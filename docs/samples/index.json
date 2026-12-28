@@ -1,12 +1,6 @@
 [
  {
-  "id": "fictional-founder",
-  "name": "Odette Marlowe",
-  "kind": "fictional"
- },
- {
   "id": "lenny-rachitsky",
-  "name": "Lenny Rachitsky",
-  "kind": "public"
+  "name": "Lenny Rachitsky"
  }
 ]

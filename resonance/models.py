@@ -187,16 +187,18 @@ class Change(BaseModel):
 
 
 class Critique(BaseModel):
-    """The person's two-pass read of one draft."""
+    """How the person would likely read one message, in two passes, written about them in the third person."""
 
     subject_reaction: str
     opening_reaction: str
     vibe: Vibe
+    first_look_source_ids: list[str] = Field(default_factory=list)  # behind the two reactions above
     red_flags: list[str]
     survived_gut: bool
     close_read: CloseRead | None = None  # only if it survived the gut pass
     verdict: Literal["Yes", "Maybe", "No"]
     verdict_reason: str
+    verdict_source_ids: list[str] = Field(default_factory=list)
     likely_action: Literal["reply", "forward", "skim_and_forget", "archive", "delete"]
     flags: list[Flag]
     changes: list[Change]

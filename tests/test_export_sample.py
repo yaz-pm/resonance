@@ -2,19 +2,21 @@
 
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from resonance.cli import app
+from resonance.models import Flag
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("export_sample", ROOT / "scripts" / "export_sample.py")
 exporter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(exporter)
 
-ENTRY = {"id": "sample", "person": "made-up", "name": "Made Up", "about": "Founder", "kind": "fictional",
+ENTRY = {"id": "sample", "person": "made-up", "name": "Made Up", "about": "Founder", "critique_label": "Predicted reaction",
          "note": "Invented.", "full_text": True}
 
 
@@ -40,7 +42,7 @@ def test_export_writes_the_page_data_and_the_report(site):
     assert exporter._ids_in(bundle) == set(bundle["sources"])  # every number on the page opens a source
     assert bundle["sources"]["S1"]["label"] == "LinkedIn post" and bundle["sources"]["S1"]["date"] == "2026-01-01"
     assert json.loads((site / "docs/samples/index.json").read_text()) == [
-        {"id": "sample", "name": "Made Up", "kind": "fictional"}]
+        {"id": "sample", "name": "Made Up"}]
     assert (site / "examples/sample/report.md").read_text().startswith("> Invented.")
 
 
@@ -56,10 +58,10 @@ def test_full_posts_stay_out_unless_allowed(site):
     assert all(s["text"] is None and s["quotes"] for s in bundle["sources"].values())
 
 
-def test_a_real_persons_sample_has_no_simulated_reactions(site):
-    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "kind": "public", "full_text": False}]))
+def test_a_sample_shows_rules_but_no_guesses_about_their_day(site):
+    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "full_text": False}]))
     bundle = json.loads(exporter.export("sample", root=site).read_text())
-    assert bundle["world"] == [] and bundle["message"] is None and bundle["rules"]
+    assert "world" not in bundle and bundle["message"] is None and bundle["rules"]
     assert exporter._ids_in(bundle) == set(bundle["sources"])
     report = (site / "examples/sample/report.md").read_text()
     assert "### Their rules" in report and "## Their world" not in report and "_(unknown" not in report
@@ -75,23 +77,55 @@ def test_old_drafts_are_never_exported(site, tmp_path):
     assert "Secret" not in text and "Proof of work" not in text
 
 
-def test_a_critique_of_an_own_message_is_shown_for_a_made_up_person_only(site, tmp_path):
+def critique_site(site, tmp_path, fake_api, edit):
+    """Critique a message on the corrected copy, copy the run back, and point the sample at it."""
+    copy = tmp_path / "copy"
+    person = exporter.corrected_copy("sample", copy, root=site)
     (tmp_path / "mine.md").write_text("Subject: Hello\n\nI fixed a broken intake process. Could we talk?")
-    result = CliRunner().invoke(app, ["critique", "made-up", "--draft", str(tmp_path / "mine.md"), "--yes"])
+    fake_api.llm.critic_edit = {"critique": edit}
+    result = CliRunner().invoke(app, ["critique", "made-up", "--draft", str(tmp_path / "mine.md"), "--yes"],
+                                env={"RESONANCE_DATA_DIR": str(copy)})
     assert result.exit_code == 0, result.output
-    run = next(d for d in (tmp_path / "data/people/made-up/runs").iterdir() if (d / "critique.json").is_file())
-    entry = {**ENTRY, "critique_run": run.name}
-    (site / "examples" / "samples.json").write_text(json.dumps([entry]))
+    run = next(d for d in (person / "runs").iterdir() if (d / "critique.json").is_file())
+    shutil.copytree(run, tmp_path / "data/people/made-up/runs" / run.name)
+    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "critique_run": run.name}]))
+
+
+def third_person(c):
+    ids = c.changes[0].source_ids
+    c.subject_reaction, c.opening_reaction = "They would likely open it.", 'The line "I fixed" is concrete.'
+    c.first_look_source_ids, c.verdict_source_ids = ids, ids + ["P999"]
+    c.verdict_reason, c.changes[0].why = "The bridge is thin for them.", "Too generic for them."
+    c.flags.append(Flag(kind="unclear wording", location="subject", severity="Low", issue="Vague.", source_ids=[]))
+    return c
+
+
+def test_a_predicted_reaction_is_labelled_and_every_point_has_a_source(site, tmp_path, fake_api):
+    critique_site(site, tmp_path, fake_api, third_person)
     bundle = json.loads(exporter.export("sample", root=site).read_text())
-    assert bundle["message"]["draft"]["subject"] == "Hello" and bundle["message"]["critique"]["verdict"] == "Maybe"
-    assert exporter._ids_in(bundle) == set(bundle["sources"]) and (site / "examples/sample/critique.md").is_file()
-    (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "kind": "public"}]))
-    with pytest.raises(exporter.ExportError, match="simulated critique"):
+    m = bundle["message"]
+    assert m["label"] == "Predicted reaction" and m["draft"]["subject"] == "Hello" and m["left_out"] == 1
+    assert [g["title"] for g in m["groups"]] == ["Would they reply?", "First two seconds", "Closer read", "Problems",
+                                                 "Suggested changes"]
+    assert all(p["source_ids"] for g in m["groups"] for p in g["points"])
+    assert exporter._ids_in(bundle) == set(bundle["sources"])
+    report = (site / "examples/sample/report.md").read_text()
+    assert "## Predicted reaction" in report and "Vague." not in report and "P999" not in report
+    assert f"{bundle['check']['citations_in_report']} citations, every one" in report
+
+
+def test_a_reaction_in_the_first_person_is_refused(site, tmp_path, fake_api):
+    def edit(c):
+        c = third_person(c)
+        c.verdict_reason = "I'd skip this one."
+        return c
+    critique_site(site, tmp_path, fake_api, edit)
+    with pytest.raises(exporter.ExportError, match="speaks in the first person"):
         exporter.export("sample", root=site)
 
 
 def test_a_rule_resting_on_someone_elses_view_can_be_removed(site):
-    entry = {**ENTRY, "kind": "public", "full_text": False}
+    entry = {**ENTRY, "full_text": False}
     rule = json.loads(exporter.export("sample", root=site).read_text())["rules"][0]["text"]
     fix = {"rule": rule, "keep": [], "why": "A guest's view."}
     (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "rule_corrections": [fix]}]))
@@ -103,7 +137,7 @@ def test_a_rule_resting_on_someone_elses_view_can_be_removed(site):
 
 
 def test_hand_corrections_are_applied_and_listed(site):
-    entry = {**ENTRY, "kind": "public", "full_text": False}
+    entry = {**ENTRY, "full_text": False}
     (site / "examples" / "samples.json").write_text(json.dumps([entry]))
     first = json.loads(exporter.export("sample", root=site).read_text())
     old = first["points"]["gap"]["gap"]

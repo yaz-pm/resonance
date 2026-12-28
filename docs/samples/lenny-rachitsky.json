@@ -2,7 +2,6 @@
  "id": "lenny-rachitsky",
  "name": "Lenny Rachitsky",
  "about": "Lenny's Newsletter and Lenny's Podcast",
- "kind": "public",
  "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
  "corrections": [
   {
@@ -477,7 +476,6 @@
   }
  ],
  "word_limit": 100,
- "world": [],
  "message": null,
  "sources": {
   "P21": {

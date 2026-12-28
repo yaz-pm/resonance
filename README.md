@@ -4,13 +4,13 @@
 
 [![A sample report: the citation check at the top, then what to lead with and the bridge between the person and the writer](docs/report.png)](https://yaz-pm.github.io/resonance/)
 
-<sub>A real report on a made-up founder. Each number opens the post behind the claim.</sub>
+<sub>A real report on Lenny Rachitsky, built from his public LinkedIn posts. Not affiliated with him. Each number opens the post behind the claim.</sub>
 
-**[See sample reports](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
+**[See the sample report](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
 
 - **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
 - **It says what to lead with.** The talking points cover the opening, the bridge between us, and the person's own rules for messages.
-- **I write the message.** Resonance can read my message as the recipient would and flag problems, but it doesn't write or send anything.
+- **I write the message.** Resonance can predict how they'd read my message and flag problems, but it doesn't write or send anything.
 
 ## Why I built it
 I was emailing founders about roles that were a stretch for me, and pasting hundreds of someone's posts into an AI chat was too much for it to read properly. Even when I understood the person, I still didn't know what to say to them.
@@ -26,15 +26,15 @@ flowchart TD
     F["My background<br/>and goal"] --> G["Talking points"]
     E -->|Opus 5.5 writes| G
     G --> H["I write the message"]
-    H -->|Opus 5.5 reads it as the recipient| I["Critique"]
+    H -->|Opus 5.5 predicts how they'd read it| I["Critique"]
     I --> J["I edit and send"]
 ```
 
-The result is one report with the profile, the talking points, the sources and the citation check. Full runs have cost me $0.52 to $1.66 in Claude usage and taken 3 to 8 minutes, not counting the fetch. Those figures include the drafting step I've since cut.
+The result is one report with the profile, the talking points, the sources and the citation check. Full runs have cost me $0.61 to $1.66 in Claude usage and taken 2 to 8 minutes, not counting the fetch. Those figures include the drafting step I've since cut.
 
 ## Results and what I learned
 
-**The citations hold up.** Across every profile saved so far, 2,237 of 2,241 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still check by hand. In one sample, that caught a podcast guest's opinion credited to the host. The sample page lists every correction.
+**The citations hold up.** Across every profile saved so far, 2,178 of 2,182 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still check by hand. In the sample report, that caught guests' opinions credited to the host. The page lists every correction.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -57,7 +57,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **139 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing.
+- **141 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing.
 
 ## Design decisions and tradeoffs
 
@@ -101,7 +101,7 @@ resonance run --linkedin <handle> --x <handle> --goal "I'd like 15 minutes to as
 # New goal, same person: new talking points from the saved profile, with no fetching
 resonance match <handle> --goal "..."
 
-# Read a message you wrote the way they would
+# Predict how they'd read a message you wrote
 resonance critique <handle> --draft my_message.md
 
 # Delete everything saved for a person

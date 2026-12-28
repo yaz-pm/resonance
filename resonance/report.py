@@ -63,7 +63,7 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
            match: MatchResult | None, match_skipped: str | None, sources: dict[str, Source],
            quotes: dict[str, str] | None, extraction: ExtractionStats | None, check: ReportCheck,
            profile_from: str | None = None, world: WorldModel | None = None,
-           world_error: str | None = None) -> str:
+           world_error: str | None = None, also_cited: set[str] = frozenset()) -> str:
     """`quotes` maps source IDs to a checked quote; without it (a match from an old run), Sources shows each post's
     opening words. `profile_from` names the run whose profile was reused."""
     out: list[str] = [f"# Resonance report: {title}", ""]
@@ -111,7 +111,7 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if quotes is None:
         out += ["_Each line shows the opening words of the post. The checked quotes are in the report of run "
                 f"{profile_from}._", ""]
-    out += [_source_line(sid, sources[sid], quotes) for sid in cited_ids(profile, match, world)]
+    out += [_source_line(sid, sources[sid], quotes) for sid in sorted({*cited_ids(profile, match, world), *also_cited}, key=_id_key)]
     out.append("")
 
     out += ["## Citation check", ""]
@@ -156,6 +156,7 @@ def _critique_ids(critic) -> list[str]:
         ids |= {i for name in WORLD_TITLES for p in getattr(critic.world, name) for i in p.source_ids}
     c = critic.critique
     if c is not None:
+        ids |= set(c.first_look_source_ids) | set(c.verdict_source_ids)
         ids |= {i for f in c.flags for i in f.source_ids} | {i for ch in c.changes for i in ch.source_ids}
         if c.close_read is not None:
             ids |= {i for name in type(c.close_read).model_fields for i in getattr(c.close_read, name).source_ids}
@@ -171,7 +172,7 @@ def render_own_critique(*, title: str, created: str, draft_file: str, draft, cri
     out = [f"# Critique of your draft: {title}", "",
            f"**Made:** {created} with {model}  ", f"**Draft:** `{draft_file}` ({words} words; their limit is {limit})  ",
            f"**Profile and world model:** from run {profile_from}", "",
-           f"_How {title} would likely read your message, played by {model} from their saved profile. "
+           f"_How {title} would likely read your message, predicted by {model} from their saved profile. "
            "A simulation to sharpen the message, not a prediction. No rewrites are made._", "",
            "## Your draft", "", f"**Subject:** {draft.subject or '_(none)_'}", "", draft.body.strip(), ""]
     if critic.world is not None:
@@ -217,14 +218,15 @@ def _rules_block(world: WorldModel, heading: str = "### Their rules") -> list[st
 
 def _read_block(c: Critique) -> list[str]:
     """Verdict, both passes, flags and ranked changes for one full read."""
-    out = [f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}", "",
-           f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"]
+    out = [f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}{_cite(c.verdict_source_ids)}", "",
+           f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"
+           f"{_cite(c.first_look_source_ids)}"]
     if c.red_flags:
         out.append(f"Red flags: {'; '.join(c.red_flags)}.")
     out.append("")
     if c.close_read is not None and c.survived_gut:
         out += ["**The closer read**", ""]
-        for key, label in (("motivation_fit", "What they want vs what I offer"), ("bridge", "The bridge"),
+        for key, label in (("motivation_fit", "What they want vs what the writer offers"), ("bridge", "The bridge"),
                            ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it")):
             item = getattr(c.close_read, key)
             out.append(f"- **{label}:** {item.text}{_cite_or_mark(item.source_ids, item.uncited)}")

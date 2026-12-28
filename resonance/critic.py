@@ -1,4 +1,4 @@
-"""Persona critic (YAS-10): Opus plays the person and reads a message as they would.
+"""Persona critic (YAS-10): Opus predicts how the person would read a message, in the third person.
 
 Two calls:
   1. world model: built once per profile from the cited profile, then reused. It holds the person's rules;
@@ -198,6 +198,8 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
         "subject_reaction": _strip_inline(c.subject_reaction, check),
         "opening_reaction": _strip_inline(c.opening_reaction, check),
         "verdict_reason": _strip_inline(c.verdict_reason, check),
+        "first_look_source_ids": _keep_ids(c.first_look_source_ids, "critique first look", verified, sources, check),
+        "verdict_source_ids": _keep_ids(c.verdict_source_ids, "critique verdict", verified, sources, check),
         "close_read": close, "flags": flags, "changes": changes})
 
 

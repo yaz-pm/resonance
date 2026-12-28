@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resonance: sample reports</title>
+<title>Resonance: sample report</title>
 <meta name="description" content="Real output from Resonance: a cited profile of one person, and what to lead with when writing to them.">
 <style>
 :root {
@@ -108,7 +108,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Resonance <span class="soft">sample reports</span></h1>
+    <h1>Resonance <span class="soft">sample report</span></h1>
     <p class="small"><a href="https://github.com/yaz-pm/resonance">Code and how it was built</a></p>
   </header>
   <nav class="picker" id="picker" aria-label="Choose a sample"></nav>
@@ -134,9 +134,7 @@ function el(tag, props, ...kids) {
   return n;
 }
 const $ = id => document.getElementById(id);
-const TABS = [["profile", "Profile"], ["points", "Talking points"], ["critique", "Critique"]];
-const VIBES = { spam: "Reads like spam", bot: "Reads like a bot", human: "Reads like a person", gets_me: "Gets me" };
-const ACTIONS = { reply: "reply", forward: "forward it", skim_and_forget: "skim it and forget", archive: "archive it", delete: "delete it" };
+const TABS = [["profile", "Profile"], ["points", "Talking points"], ["critique", "Predicted reaction"]];
 let index = [], data = null, tab = "profile";
 
 function cites(ids) {
@@ -185,7 +183,7 @@ function highlight(text, quotes) {
 const views = {
   profile: d => [
     el("p", { class: "soft" }, "What the posts show about this person. Select any source number to see the words behind the claim."),
-    [...d.profile, ...d.world].map(s => [el("h3", {}, s.title), points(s.points)])],
+    d.profile.map(s => [el("h3", {}, s.title), points(s.points)])],
   points: d => [
     el("p", { class: "soft" }, "What to say to this person, and how. The writer writes the message."),
     el("h3", {}, "Lead with"), el("div", { class: "card" }, d.points.lead_angle.angle, " ", cites(d.points.lead_angle.source_ids)),
@@ -200,30 +198,17 @@ const views = {
     el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.points.gap.gap)),
       el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.points.gap.how_to_handle)))],
   critique: d => {
-    const m = d.message, c = m.critique, order = { High: 0, Medium: 1, Low: 2 };
-    const item = (label, x) => el("li", {}, el("b", {}, label + ". "), x.text, " ", cites(x.source_ids));
+    const m = d.message;
     return [
-      el("p", { class: "soft" }, `I wrote this message myself. Claude then played ${d.name} reading it, using only the profile. It’s a simulation to sharpen the message, not a prediction.`),
+      el("h3", { style: "margin-top:24px" }, m.label),
+      el("p", { class: "soft" }, `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `, and ${m.left_out} with no source were left out` : ""}.`),
       el("h3", {}, "The message"),
       el("article", { class: "card mail" }, el("header", {}, el("span", { class: "tag" }, `${words(m.draft.body)} words`)),
         m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim())),
-      el("h3", {}, "First two seconds"),
-      el("p", {}, c.subject_reaction, " ", c.opening_reaction, " ", el("span", { class: "soft" }, `${VIBES[c.vibe]}.`)),
-      el("h3", {}, "Close read"),
-      el("div", { class: "card", style: "margin-bottom:10px" }, el("b", {}, `Would they reply? ${c.verdict}. `), c.verdict_reason, " ",
-        el("span", { class: "soft" }, `Most likely to ${ACTIONS[c.likely_action]}.`)),
-      c.close_read && el("ul", { class: "points" }, item("What they want and what’s offered", c.close_read.motivation_fit),
-        item("The connection", c.close_read.bridge), item("Credibility", c.close_read.credibility), item("Is the ask worth it", c.close_read.ask_worth_it)),
-      el("h3", {}, "Problems it found"),
-      el("ul", { class: "points" }, c.flags.length ? [...c.flags].sort((a, b) => order[a.severity] - order[b.severity]).map(f =>
-        el("li", {}, el("span", { class: "tag " + f.severity }, f.severity), " ", el("b", {}, f.kind[0].toUpperCase() + f.kind.slice(1) + ". "), f.issue, " ", cites(f.source_ids)))
-        : el("li", { class: "soft" }, "None.")),
-      el("h3", {}, "Changes it asked for"),
-      c.changes.length ? c.changes.map(ch => el("div", { class: "card change" },
-        el("p", { class: "now" }, ch.current), el("p", {}, el("b", {}, ch.rewrite)),
-        el("p", { class: "small" }, ch.why, " ", cites(ch.source_ids), " ",
-          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Question for the writer"))))
-        : el("p", { class: "soft" }, "None.")];
+      m.groups.map(g => [el("h3", {}, g.title), el("ul", { class: "points" }, g.points.map(p => el("li", {},
+        p.now && [el("p", { class: "small soft" }, `Now: “${p.now}”`),
+          el("p", {}, el("b", {}, p.question ? "Question for the writer: " : "Try: "), p.question ? p.try : `“${p.try}”`)],
+        p.severity && [el("span", { class: "tag " + p.severity }, p.severity), " "], p.label && el("b", {}, p.label + ". "), p.text, " ", cites(p.source_ids))))])];
   },
 };
 
@@ -234,7 +219,7 @@ function render() {
   const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
   document.title = `${d.name}: Resonance sample report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
-    onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name, el("span", {}, s.kind === "fictional" ? "Made-up founder" : "Public posts"))) : []));
+    onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name)) : []));
   $("head").replaceChildren(
     el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),

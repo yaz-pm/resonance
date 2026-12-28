@@ -243,6 +243,12 @@ def test_the_critic_prompt(fake_api, tmp_path, about_me):
     assert "is met when the main point lands in the first paragraph" in system
 
 
+def test_the_critique_is_written_about_the_person_not_as_them():
+    system = load_prompt("critique_system.txt")
+    assert "Write as an analyst describing them, never as the person." in system
+    assert "stay in character" not in system.lower() and "You are the person" not in system
+
+
 def test_critic_prompts_are_domain_neutral():
     for name in ("world_model_system.txt", "world_model_user.txt", "critique_system.txt", "critique_user.txt"):
         text = load_prompt(name).lower()
