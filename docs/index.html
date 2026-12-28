@@ -117,7 +117,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="tabs" id="tabbar" hidden><div class="wrap" role="tablist" aria-label="Report sections"></div></div>
 <main class="wrap" id="main"></main>
 <dialog id="source" aria-labelledby="source-title"><div class="in"></div></dialog>
-<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. The reactions in the critique are a simulation to improve the drafts, not what the person thinks.</div></footer>
+<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. Any reactions shown are an AI simulation to improve the drafts, not what the person thinks.</div></footer>
 
 <script>
 "use strict";
@@ -222,7 +222,7 @@ const views = {
     el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.match.gap.gap)),
       el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.match.gap.how_to_handle)))],
   drafts: d => {
-    const v = d.versions, picked = d.drafts[d.picked - 1];
+    const v = d.versions || [], picked = d.drafts[d.picked - 1];
     return [
       el("p", { class: "soft" }, `Three ways to make the same case. The word limit for this person is ${d.word_limit}.`),
       el("h3", {}, "First drafts"),
@@ -269,6 +269,8 @@ const views = {
 
 function render() {
   const d = data, k = d.check, mins = Math.max(1, Math.round(d.seconds / 60));
+  const tabs = TABS.filter(t => t[0] !== "critique" || d.versions);
+  if (!tabs.some(t => t[0] === tab)) tab = "drafts";
   const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
   document.title = `${d.name}: Resonance sample report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
@@ -282,12 +284,12 @@ function render() {
       stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
     el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes.`));
   $("tabbar").hidden = false;
-  $("tabbar").firstElementChild.replaceChildren(...TABS.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
+  $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
     "aria-selected": String(id === tab), "aria-controls": "panel", tabindex: id === tab ? "0" : "-1",
     onclick: () => { location.hash = `${d.id}/${id}`; },
     onkeydown: e => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
-      const next = TABS[(TABS.findIndex(t => t[0] === id) + step + TABS.length) % TABS.length][0];
+      const next = tabs[(tabs.findIndex(t => t[0] === id) + step + tabs.length) % tabs.length][0];
       location.hash = `${d.id}/${next}`; setTimeout(() => $("tab-" + next).focus(), 60);
     } }, name)));
   $("main").replaceChildren(el("section", { id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + tab }, views[tab](d)));

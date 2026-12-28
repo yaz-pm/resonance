@@ -3,7 +3,8 @@
     python scripts/export_sample.py <id> [--run <timestamp>]
 
 Only people listed in examples/samples.json can be exported, so a private profile can't be
-published by a mistyped name. Makes no network or model calls.
+published by a mistyped name. For a real person the critique and rewrites are left out: they put invented
+first-person words in that person's mouth (owner, 2026-12-28). Makes no network or model calls.
 """
 
 from __future__ import annotations
@@ -14,9 +15,10 @@ import sys
 from pathlib import Path
 
 from resonance import config
-from resonance.checker import normalize
+from resonance.checker import ReportCheck, normalize
 from resonance.critic import word_limit
-from resonance.models import WorldModel
+from resonance.models import MatchResult, Profile, WorldModel
+from resonance.report import ExtractionStats, render
 from resonance.report import KIND_LABELS, PLATFORM_LABELS, SECTION_TITLES, WORLD_TITLES
 from resonance.store import PersonStore
 
@@ -41,6 +43,16 @@ def _ids_in(node) -> set[str]:
     return set()
 
 
+def _citations(node) -> int:
+    if isinstance(node, dict):
+        return len(node.get("source_ids") or []) + sum(_citations(v) for v in node.values())
+    return sum(_citations(v) for v in node) if isinstance(node, list) else 0
+
+
+def _shows_critique(entry: dict) -> bool:
+    return entry["kind"] == "fictional"
+
+
 def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
     """Everything the page shows for one sample. Fails if a cited quote isn't in its source."""
     run = _read(run_dir / "run.json")
@@ -57,11 +69,12 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         "profile": [{"title": title, "points": profile[key]} for key, title in SECTION_TITLES.items()],
         "match": {k: match[k] for k in ("overlaps", "gap", "lead_angle")},
         "drafts": match["drafts"],
-        "world": [{"title": title.split(" (")[0], "points": world[key]} for key, title in WORLD_TITLES.items()],
         "word_limit": word_limit(WorldModel.model_validate(world)),
-        "gut": critique["gut_pass"], "picked": critique["picked"], "versions": versions,
-        "stop_reason": critique["stop_reason"],
     }
+    if _shows_critique(entry):
+        bundle |= {"world": [{"title": title.split(" (")[0], "points": world[key]} for key, title in WORLD_TITLES.items()],
+                   "gut": critique["gut_pass"], "picked": critique["picked"], "versions": versions,
+                   "stop_reason": critique["stop_reason"]}
 
     by_id = {s.id: s for s in store.all_sources()}
     findings = [f for p in sorted(store.findings_dir.glob("chunk_*.json")) for f in _read(p)["findings"]]
@@ -92,10 +105,20 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         "sources_read": len([s for s in by_id.values() if s.text.strip()]),
         "quotes_matched": sum(len(f["citations"]) for f in findings),
         "quotes_dropped": ext["dropped_citations"],
-        "citations_in_report": check["citations_kept"],
+        "citations_in_report": check["citations_kept"] if _shows_critique(entry) else _citations([profile, match]),
         "claims_removed": len(check["removed"]),
     }
     return bundle
+
+
+def report_without_critique(entry: dict, store: PersonStore, run_dir: Path) -> str:
+    run, profile, match = (_read(run_dir / f"{n}.json") for n in ("run", "profile", "match"))
+    ext = run["extraction"]
+    return render(title=entry["name"], goal=run["goal"], created=run["created"][:10], models=run["models"],
+                  profile=Profile.model_validate(profile), match=MatchResult.model_validate(match), match_skipped=None,
+                  sources={s.id: s for s in store.all_sources()}, quotes=_read(run_dir / "quotes.json"),
+                  extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]),
+                  check=ReportCheck(citations_kept=_citations([profile, match])))
 
 
 def export(sample_id: str, run_name: str | None = None, root: Path = ROOT) -> Path:
@@ -117,7 +140,8 @@ def export(sample_id: str, run_name: str | None = None, root: Path = ROOT) -> Pa
     (out / "index.json").write_text(json.dumps(ready, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     folder = root / "examples" / sample_id
     folder.mkdir(parents=True, exist_ok=True)
-    report = (run_dir / "report.md").read_text(encoding="utf-8")
+    report = ((run_dir / "report.md").read_text(encoding="utf-8") if _shows_critique(entry)
+              else report_without_critique(entry, store, run_dir))
     (folder / "report.md").write_text(f"> {entry['note']}\n\n{report}", encoding="utf-8")
     return path
 

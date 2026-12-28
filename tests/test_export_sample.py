@@ -56,6 +56,16 @@ def test_full_posts_stay_out_unless_allowed(site):
     assert all(s["text"] is None and s["quotes"] for s in bundle["sources"].values())
 
 
+def test_a_real_persons_sample_has_no_simulated_reactions(site):
+    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "kind": "public", "full_text": False}]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert not {"world", "gut", "picked", "versions", "stop_reason"} & bundle.keys()
+    assert exporter._ids_in(bundle) == set(bundle["sources"]) and len(bundle["drafts"]) == 3
+    report = (site / "examples/sample/report.md").read_text()
+    assert "## Drafts" in report and "## Critique" not in report and "Critique:" not in report
+    assert f"{bundle['check']['citations_in_report']} citations, every one" in report
+
+
 def test_a_quote_that_isnt_in_its_source_stops_the_export(site, tmp_path):
     path = next((tmp_path / "data/people/made-up/findings").glob("*.json"))
     data = json.loads(path.read_text())
