@@ -114,6 +114,22 @@ def test_a_predicted_reaction_is_labelled_and_every_point_has_a_source(site, tmp
     assert f"{bundle['check']['citations_in_report']} citations, every one" in report
 
 
+def test_a_critique_correction_is_applied_listed_and_drops_its_source(site, tmp_path, fake_api):
+    critique_site(site, tmp_path, fake_api, third_person)
+    path = site / "examples" / "samples.json"
+    entry = json.loads(path.read_text())[0]
+    before = json.loads(exporter.export("sample", root=site).read_text())["message"]
+    source = before["groups"][0]["points"][0]["source_ids"][0]
+    fix = {"from": "The bridge is thin", "to": "The link is thin", "drop": [source], "why": "Clearer."}
+    path.write_text(json.dumps([{**entry, "critique_corrections": [fix]}]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert bundle["corrections"][0]["why"] == "Clearer." and "The bridge is thin" not in json.dumps(bundle["message"])
+    assert bundle["message"]["left_out"] == before["left_out"] + 1  # its only source went, so the point went
+    path.write_text(json.dumps([{**entry, "critique_corrections": [{**fix, "from": "Not there"}]}]))
+    with pytest.raises(exporter.ExportError, match="exactly one place"):
+        exporter.export("sample", root=site)
+
+
 def test_a_reaction_in_the_first_person_is_refused(site, tmp_path, fake_api):
     def edit(c):
         c = third_person(c)

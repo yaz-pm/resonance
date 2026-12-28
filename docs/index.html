@@ -201,7 +201,7 @@ const views = {
     const m = d.message;
     return [
       el("h3", { style: "margin-top:24px" }, m.label),
-      el("p", { class: "soft" }, `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `, and ${m.left_out} with no source were left out` : ""}.`),
+      el("p", { class: "soft" }, `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `; points with no source were left out (${m.left_out})` : ""}.`),
       el("h3", {}, "The message"),
       el("article", { class: "card mail" }, el("header", {}, el("span", { class: "tag" }, `${words(m.draft.body)} words`)),
         m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim())),

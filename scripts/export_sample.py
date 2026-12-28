@@ -82,7 +82,7 @@ def _load(entry: dict, run_dir: Path) -> tuple[Profile, MatchResult, WorldModel]
 def _corrections(entry: dict) -> list[dict]:
     """Every hand correction as {what, why}, for the page and the report."""
     out = [{"what": f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d.", "why": f["why"]}
-           for f in entry.get("corrections", [])]
+           for f in entry.get("corrections", []) + (entry.get("critique_corrections", []) if entry.get("critique_run") else [])]
     for f in entry.get("rule_corrections", []):
         what = (f"The rule \u201c{f['rule']}\u201d lost a source." if f["keep"]
                 else f"The rule \u201c{f['rule']}\u201d was removed.")
@@ -95,6 +95,24 @@ QUOTED = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]|(?<!\w)['\u2018][^'\u2019
 FIRST_PERSON = re.compile(r"\b(I|me|my|mine|myself|we|us|our|ours)\b(?!\.)")
 
 
+def _fix_critique(node, fix: dict) -> int:
+    """Apply one hand correction to a saved critique, and drop the sources it says don't back the point.
+    Returns how many places matched."""
+    if isinstance(node, list):
+        return sum(_fix_critique(v, fix) for v in node)
+    if not isinstance(node, dict):
+        return 0
+    found = sum(_fix_critique(v, fix) for v in node.values())
+    for key in ("text", "issue", "why", "verdict_reason", "subject_reaction", "opening_reaction"):  # never the message
+        if isinstance(node.get(key), str) and fix["from"] in node[key]:
+            found += node[key].count(fix["from"])
+            node[key] = node[key].replace(fix["from"], fix["to"])
+            ids = {"verdict_reason": "verdict_source_ids", "subject_reaction": "first_look_source_ids",
+                   "opening_reaction": "first_look_source_ids"}.get(key, "source_ids")
+            node[ids] = [i for i in node[ids] if i not in fix.get("drop", [])]
+    return found
+
+
 def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
     """The message the owner wrote and the predicted reaction to it, from the `resonance critique` run named in
     samples.json. Keeps only points with a source, and refuses one written as if by the person."""
@@ -104,6 +122,9 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
     saved = _read(folder / "critique.json")
     if saved.get("world_model_from") != run_dir.name or "draft" not in saved:
         raise ExportError(f"{folder.name} isn't a critique of your own message against run {run_dir.name}")
+    for fix in entry.get("critique_corrections", []):
+        if _fix_critique(saved["critique"], fix) != 1:
+            raise ExportError(f"critique correction doesn't match exactly one place: {fix['from']!r}")
     c, left_out = Critique.model_validate(saved["critique"]), 0
 
     def keep(points: list[dict]) -> list[dict]:
@@ -126,7 +147,7 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
                                 "source_ids": c.first_look_source_ids}]),
         ("Closer read", [{"label": label, "text": getattr(close, key).text, "source_ids": getattr(close, key).source_ids}
                          for key, label in labels] if close else []),
-        ("Problems", [{"severity": f.severity, "label": f.kind.capitalize(), "text": f.issue, "source_ids": f.source_ids}
+        ("Problems", [{"severity": f.severity, "label": f.kind[0].upper() + f.kind[1:], "text": f.issue, "source_ids": f.source_ids}
                       for f in sorted(c.flags, key=lambda f: order[f.severity])]),
         ("Suggested changes", [{"now": ch.current, "try": ch.rewrite, "question": ch.needs_confirmation, "text": ch.why,
                                 "source_ids": ch.source_ids} for ch in c.changes]),
@@ -150,7 +171,7 @@ def _message_report(m: dict) -> str:
                        + f"{p['text']} [{', '.join(p['source_ids'])}]")
         out.append("")
     if m["left_out"]:
-        out += [f"_{m['left_out']} points with no source were left out._", ""]
+        out += [f"_Points left out because they had no source: {m['left_out']}._", ""]
     return "\n".join(out) + "\n"
 
 

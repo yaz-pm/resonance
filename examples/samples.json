@@ -78,6 +78,45 @@
         "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
       }
     ],
-    "critique_label": "Predicted reaction, based on his public posts"
+    "critique_label": "Predicted reaction, based on his public posts",
+    "critique_run": "20261228T235416Z",
+    "critique_corrections": [
+      {
+        "from": "echoes ideas they amplify, like putting builders in the room with customers and judging what is actually broken",
+        "to": "echoes an idea they passed along from a guest, putting builders in the room with customers",
+        "drop": [
+          "P68"
+        ],
+        "why": "The other idea isn't in the posts it cited, so P68 was dropped too."
+      },
+      {
+        "from": "which matches their view that business and GTM skills",
+        "to": "which fits a guest's view they shared, that business and GTM skills",
+        "why": "The view comes from a podcast guest, not Lenny."
+      },
+      {
+        "from": "never tied to what they value, such as talking to real users or the business and GTM skills they say matter more now",
+        "to": "never tied to ideas they've shared from guests, such as putting builders in the room with customers or business and GTM skills mattering more now",
+        "why": "The view comes from a podcast guest, not Lenny."
+      },
+      {
+        "from": "They value business and GTM skills and hard numbers",
+        "to": "They've shared a guest's view that business and GTM skills matter more now, and they favour hard numbers",
+        "why": "The view comes from a podcast guest, not Lenny."
+      },
+      {
+        "from": "relevant to their recurring hiring takeaways, and it is the kind of thing they turn into content",
+        "to": "relevant to the hiring takeaways they share from guests",
+        "drop": [
+          "P58"
+        ],
+        "why": "P58 is about collecting AI workflows, not hiring advice."
+      },
+      {
+        "from": "skimmed and left unanswered in a heavy inbox",
+        "to": "skimmed and left unanswered",
+        "why": "No post says how full Lenny's inbox is."
+      }
+    ]
   }
 ]
