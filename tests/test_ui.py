@@ -56,3 +56,16 @@ def test_a_failed_step_gets_a_cross_not_a_tick(fake_api, tmp_path, monkeypatch):
     result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
     assert result.exit_code == 1
     assert "✗" in result.output and "✓" not in result.output
+
+
+def test_demo_trim_keeps_every_word_and_shortens_the_wait():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "scripts" / "record_demo.py"
+    spec = importlib.util.spec_from_file_location("record_demo", path)
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    events = [[0.0, "o", "$ cmd"], [0.4, "o", "Go ahead?"], [30.0, "o", "y"], [200.0, "o", "working"], [330.0, "o", "Run saved"]]
+    out = demo.trim(events)
+    assert "".join(e[2] for e in out) == "".join(e[2] for e in events)
+    assert [e[0] for e in out] == sorted(e[0] for e in out) and out[-1][0] < 30

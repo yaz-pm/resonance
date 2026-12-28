@@ -4,10 +4,10 @@ Sources and the date checked are in plans/research_notes.md. Social Fetch says t
 meta.creditsCharged on each response; these numbers are only used for estimates.
 """
 
-LAST_CHECKED = "2026-11-15"
+LAST_CHECKED = "2026-12-28"  # Social Fetch from live calls. Claude prices were last checked 2026-11-15.
 
 # Social Fetch credits per call.
-SF_LINKEDIN_RESOLVE = 3  # GET /v2/linkedin/profiles (confirmed by test call)
+SF_LINKEDIN_RESOLVE = 5  # GET /v2/linkedin/profiles (3 until about 2026-11-22; 5 on every call since)
 SF_LINKEDIN_POSTS_PAGE = 3  # GET /v2/linkedin/people/{entityId}/posts (confirmed)
 # 100 on the first page in the test call. The 2026-11-15 live run needed 8 pages without
 # reaching 200, so later pages hold fewer. Unconfirmed until fetch_log.jsonl records `items`.
