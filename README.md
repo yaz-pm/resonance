@@ -1,66 +1,126 @@
 # Resonance
 
-Write a message that actually resonates with one specific person, so they reply.
+**Resonance reads one person's public posts, works out what they care about, and drafts a first message to them. Every claim in the profile links back to a real post.**
 
-Resonance builds a cited profile of one person from their public posts, finds the overlap between what they value and what you can honestly offer, and drafts a first message. v1 is a local Python CLI for job outreach to founders.
+> **[Placeholder: demo GIF]**
 
-- Brainstorm: [plans/brainstorm_resonance.md](plans/brainstorm_resonance.md)
-- Spec: [plans/project_spec.md](plans/project_spec.md)
+**[Placeholder: see sample reports]** · **[Placeholder: watch the 2-minute video]**
+
+- **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
+- **It argues with itself.** A second pass reads the drafts as the recipient would, then rewrites the strongest one.
+- **It doesn't send anything.** I choose, edit and send every message myself.
+
+## Why I built it
+I was emailing founders about roles that were a stretch for me, and pasting hundreds of someone's posts into an AI chat was too much for it to read properly. Even when I understood the person, I still didn't know what to say to them.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Public posts"] -->|Sonnet 5.5 reads in chunks| B["Findings with quotes"]
+    B --> C["Citation checker (code)"]
+    C -->|quote not in the post| D["Dropped"]
+    C -->|quote is real| E["Cited profile and<br/>their rules for messages"]
+    F["My background<br/>and goal"] --> G["3 drafts,<br/>100 words max"]
+    E -->|Opus 5.5 writes| G
+    G -->|critic reads as the recipient| H["Up to 2 rewrites"]
+    H --> I["I pick, edit and send"]
+```
+
+The result is one report with the profile, the match, the drafts, the critique, the sources and the citation check. A full run has cost me $0.82 to $1.66 in Claude usage and taken 4 to 8 minutes, not counting the fetch.
+
+## Results and what I learned
+
+**The citations hold up.** Across every profile saved so far, 2,072 of 2,075 quotes matched their post, and the other 3 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still spot-check.
+
+**The drafts are good, but not yet the best I can get.** My benchmark is a message I worked out with Claude in one guided session, by merging the best parts of two drafts and trimming the result. I compared it with the automated versions without knowing which was which:
+
+| Blind test | Compared with the benchmark | What I preferred |
+|---|---|---|
+| 1 | A new first draft | About equal |
+| 2 | The critic's pick | The benchmark |
+| 3 | The critic's pick, after making the critic stricter | The benchmark |
+| 4 | Every version from a new run | The benchmark |
+
+What I took from that:
+- **I had been measuring the wrong things.** Citations, word counts and the critic's verdict all looked good while the drafts were getting worse. Now a change to the drafts has to face the benchmark in a blind test.
+- **The critic is a useful editor and a poor judge.** Its picks lost both tests, so I took that decision away from it. It still flags problems and rewrites, but I choose the version.
+- **These tests are small.** They cover one judge (me) and one recipient. The real test is whether people reply.
+
+## How it was built
+I wrote the specs and made the product decisions. Claude Code wrote the code.
+
+- **Specs first.** The [project spec](plans/project_spec.md), [V2 spec](plans/feature_spec_v2.md) and [critic design](plans/design_persona_critic.md) say what to build and how to prove it works.
+- **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
+- **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
+- **My review where it counts.** I judged the drafts and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
+- **151 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing.
+
+## Design decisions and tradeoffs
+
+| Decision | Why | What it costs |
+|---|---|---|
+| **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
+| **Two models** | Sonnet 5.5 does the bulk reading for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
+| **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. | One or two extra prompts per run. |
+| **100 words at most** | Busy people skim. If someone's posts ask for even shorter messages, the limit drops. Rewrites that are still too long after a trim are thrown out. | Good details get cut. |
+| **I pick the version** | The critic's picks lost two blind tests. | It isn't fully automatic, on purpose. |
+
+## Privacy and responsible use
+- **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text I paste in.
+- **Saved data stays on my computer.** Posts, profiles and drafts are saved in folders that git ignores. To do its work, Resonance sends the person's handle to Social Fetch, and the posts and my background to the Claude API.
+- **Easy to delete.** `resonance forget <handle>` deletes everything Resonance saved for that person.
+- **One person at a time, and no sending.** There is no bulk mode. It's for writing one careful message, not for spam.
+- **No profiles of people I contact.** I don't publish them, and the founder I tested on isn't named in this repo.
+
+## What's next
+1. **Track replies.** Whether people write back matters more than any blind test.
+2. **Close the gap with the benchmark.** The guided session had something the pipeline lacks: Claude could ask me questions. I want to try a short round of questions before drafting.
+3. **Test on more people, with more judges.** One recipient and one judge isn't enough to trust.
+
+---
 
 ## Setup
-Requires Python 3.11+.
+You need Python 3.11+, a [Social Fetch](https://www.socialfetch.dev) key and an [Anthropic API](https://platform.claude.com) key.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env              # then add your Social Fetch and Anthropic keys
-cp about_me.example.md about_me.md # then fill it in
+cp .env.example .env                 # add your two API keys
+cp about_me.example.md about_me.md   # add your background
 ```
 
-## Usage
+## Commands
 ```bash
-# Fetch and save one person's posts (asks before spending credits)
-resonance run --linkedin https://www.linkedin.com/in/<handle>/ --x @<handle> \
-  --goal "I want an interview for the Future AI Founder role"
+# Full run: fetch, profile, match, drafts and critique
+resonance run --linkedin <handle> --x <handle> --goal "I'd like 15 minutes to ask about your operations role"
 
-# Add text that can't be fetched, like a job post or a podcast transcript
-resonance run --linkedin <handle> --paste job_post.md
+# New goal, same person: reuses the saved profile, with no fetching
+resonance draft <handle> --goal "..."
 
-# Fetch new posts for someone already saved
-resonance run --linkedin <handle> --refresh
+# Have the critic read a message you wrote yourself
+resonance critique <handle> --draft my_edit.md
 
 # Delete everything saved for a person
 resonance forget <handle>
 ```
 
-Useful flags:
-- `--linkedin-max` / `--x-max`: post limits (defaults 200 and 300).
-- `--linkedin-id`: skip the ID lookup.
-- `--name`: folder name.
-- `--yes`: don't ask before spending.
+Every command that spends money shows an estimate and asks first.
 
-Everything for a person is saved under `data/people/<handle>/`, which is gitignored. Posts get stable IDs (`P1`, `P2`, …), pasted text gets `S1`, `S2`, …, and every Social Fetch call is logged with its credit cost in `fetch_log.jsonl`.
+| Useful `run` option | What it does |
+|---|---|
+| `--paste <file>` | Adds text that can't be fetched, such as a job post. Repeatable. |
+| `--refresh` | Fetches again for someone already saved. |
+| `--linkedin-max`, `--x-max` | Limits how many posts to fetch (default 200 and 300). |
+| `--no-critic` | Skips the critic and rewrites. Also works with `draft`. |
+| `--yes` | Skips the cost prompts. |
 
-After the sources are saved, `run` shows one estimate for all the model calls and asks before going on (`--yes` skips the question). Then:
-
-1. **Extraction:** Claude Sonnet 5.5 reads the sources in chunks (`--chunk-tokens`, default 10,000) and returns findings, each citing posts with an exact quote from each. A citation checker drops any citation whose quote isn't in its post. Findings are saved to `data/people/<slug>/findings/chunk_NN.json`.
-2. **Profile:** Claude Opus 5.5 merges the checked findings into a profile: values, what they look for in people, pet peeves, recurring stories and writing style.
-3. **Match and drafts:** Opus compares the profile with your `about_me.md` and the `--goal`, then writes the three strongest overlaps, your biggest gap, a lead angle, and three email drafts of 150 words or fewer (shared belief, proof of work, direct and brief). This step is skipped if `--goal` or `about_me.md` is missing.
-4. **Report:** the checker runs again on everything Opus wrote, so every claim in the report cites a checked post. `report.md` has five parts: Profile, Match, Drafts, Sources and Citation check.
-
-Each run is saved in `data/people/<slug>/runs/<timestamp>/` with `report.md`, a snapshot of `about_me.md`, `profile.json`, `match.json` and `run.json` (goal, models, tokens and actual cost). The command prints the report's path, the citation summary and the actual cost.
-
-## Privacy
-- **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text you paste in yourself.
-- **Saved data stays on your computer.** Posts, profiles and drafts are saved under `data/`. That folder, `about_me.md` and `benchmarks/` are gitignored. To do its work, Resonance sends the person's handle to Social Fetch, and the posts and your `about_me.md` to the Claude API.
-- **Easy to delete.** `resonance forget <handle>` deletes everything Resonance saved for that person.
-- **It never sends messages.** It handles one person at a time, and you choose, edit and send the message yourself.
+Each run is saved in `data/people/<handle>/runs/<timestamp>/`. Open `report.md` first. `run.json` has the models, tokens and actual cost.
 
 ## Tests
 ```bash
 pytest
 ```
-The tests use a fake Social Fetch API, so they need no keys and spend no credits.
 
 ## License
 [MIT](LICENSE)

@@ -22,7 +22,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-16 Draft quality: benchmark and fix the regressions | Merged (PR #15); follow-up in PR #19: the owner picks the version, confessions are flagged, first-line rules read by paragraph. The benchmark (99 words) still beat every pipeline version in the blind test of 2026-11-16. |
 | YAS-14 Critique your own draft | Done (PR #16). Saves to a new run folder (owner, 2026-11-15). |
 | YAS-17 Phase 0: Update `about_me.md` | Done. Local file only, so no PR. |
-| YAS-18 Phase 1: Make the repo safe to click | PR open. For the public-repo phases (YAS-17 on), don't merge without the owner's yes. |
+| YAS-18 Phase 1: Make the repo safe to click | Done. PRs #1–#20 are in the private `resonance-archive` repo. This repo starts from the cleaned history. |
+| YAS-19 Phase 2: Make the README clear in 30 seconds | PR open. For YAS-17 on, don't merge without the owner's yes. The repo stays private until Phase 3 is done, and goes public before 2027-01-04. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
