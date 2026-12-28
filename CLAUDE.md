@@ -23,7 +23,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-14 Critique your own draft | Done (PR #16). Saves to a new run folder (owner, 2026-11-15). |
 | YAS-17 Phase 0: Update `about_me.md` | Done. Local file only, so no PR. |
 | YAS-18 Phase 1: Make the repo safe to click | Done. PRs #1–#20 are in the private `resonance-archive` repo. This repo starts from the cleaned history. |
-| YAS-19 Phase 2: Make the README clear in 30 seconds | PR open. For YAS-17 on, don't merge without the owner's yes. The repo stays private until Phase 3 is done, and goes public before 2027-01-04. |
+| YAS-19 Phase 2: Make the README clear in 30 seconds | Done (PR #1 in this repo). |
+| YAS-20 Phase 3: Make it visibly work | In progress. For YAS-17 on, don't merge without the owner's yes. The repo stays private until this is done, and goes public before 2027-01-04. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
@@ -48,6 +49,8 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/synth.py`: the Opus steps (profile, then match and drafts) and their cost estimate.
 - `resonance/critic.py`: the persona critic (YAS-10, design in `plans/design_persona_critic.md`). Opus builds a world model once per profile (saved in `world_models/<profile run>.json` and copied into each run), does a gut pass on all three drafts, then a full read of the one it picks. It may cite only the IDs the profile cites. A change is kept only if the text it replaces is really in the draft. Then the rewrite loop (YAS-13): the writer (Opus, `rewrite_*.txt`) applies the top 3 changes, including "confirm first" ones, which the report highlights. The critic reads the result again. A rewrite over the word limit is cut by one more writer call (`cut_*.txt`) before the critic reads it, and discarded if it's still over (YAS-15). The loop stops on Yes with no High or Medium flags, on a rewrite that changes under 10% of words, or after 2 rewrites. Every version stays in the report, and the owner picks which to send: the critic doesn't choose a best version (the owner's call of 2026-11-16, after its picks lost two blind tests). Versions that break the person's rules are marked. These are the owner's settings of 2026-11-15, in `config.py`. `run` and `draft` run the critic unless `--no-critic` is given. `critique` (YAS-14) gives one full read of the owner's own text against the saved world model, with no gut pass over other drafts and no rewrites. It writes a new run folder holding `draft.md`, `critique.json`, `critique.md` and `run.json`, and no `profile.json`, so `draft` still finds the right profile.
 - `resonance/report.py`: renders `report.md` (Profile, Match, Drafts, Sources, Citation check).
+- `resonance/ui.py`: `rich` tables, spinner and progress bar, used only when stdout is a real terminal. Piped output and tests keep the plain lines, so change both when a message changes.
+- `docs/`: the public report viewer (GitHub Pages) and its data in `docs/samples/`. `scripts/export_sample.py` writes that data and `examples/<id>/report.md`, only for people in `examples/samples.json`. `scripts/demo.tape` records the GIF with a real, paid run.
 - `resonance/prompts/`: prompt text files. Keep them domain-neutral. Draft strategies, channel and word limit live in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.
@@ -57,7 +60,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Secrets:**
   - Never print, log, commit or paste API keys. Keys live only in `.env`, which is gitignored.
   - Don't open `.env`. To check that a key is set, test whether the variable exists, not its value.
-- **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits.
+- **Personal data stays out of git:** that means `data/`, `about_me.md`, `benchmarks/` and fetched posts. Don't paste founders' post text into PRs, issues or commits. The only exception is `docs/samples/` and `examples/`, for people the owner has approved in `examples/samples.json` after reading the full report. Never add anyone the owner is contacting.
 - **Stable IDs:** never renumber `P#` / `S#` IDs. Reports cite them.
 - **Prompts:** keep them in separate text files and keep them domain-neutral. "Founder job outreach" comes from the goal, not the code.
 - **Draft quality is judged against the owner's benchmark** (YAS-16). Before merging a change to how drafts are written, compare its best live version blind with the owner's benchmark draft in `benchmarks/`. Citations, word counts and the critic's verdict aren't evidence of quality. Every draft makes the full case (proof, bridge, ask), and drafts don't confess weaknesses.

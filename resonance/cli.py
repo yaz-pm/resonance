@@ -14,7 +14,7 @@ from typing import List, Optional
 import httpx
 import typer
 
-from . import config, pricing
+from . import config, pricing, ui
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
@@ -139,21 +139,32 @@ def run(
             raise typer.Exit(1)
         est = estimate_credits(fetch_li, fetch_x, not person.linkedin_entity_id, linkedin_cap, x_cap)
         total = sum(est.values())
-        typer.echo("About to fetch from Social Fetch:")
-        if fetch_li:
-            typer.echo(f"  LinkedIn @{li_handle}: up to {linkedin_cap} posts, at most {est['linkedin']} credits")
-        if fetch_x:
-            typer.echo(f"  X @{x_handle}: up to {x_cap} posts, at most {est['x']} credits")
-        typer.echo(f"  Total: at most {total} credits (about ${total * pricing.SF_DOLLARS_PER_CREDIT:.2f} "
-                   f"at the Starter rate). Failed calls are free.")
+        dollars = total * pricing.SF_DOLLARS_PER_CREDIT
+        if ui.fancy():
+            rows = [[f"LinkedIn @{li_handle}", str(linkedin_cap), str(est["linkedin"])]] if fetch_li else []
+            rows += [[f"X @{x_handle}", str(x_cap), str(est["x"])]] if fetch_x else []
+            ui.table("About to fetch from Social Fetch", ["Source", "Most posts", "Most credits"], rows,
+                     ["Total", "", str(total)])
+            typer.echo(f"At most about ${dollars:.2f} at the Starter rate. Failed calls are free.")
+        else:
+            typer.echo("About to fetch from Social Fetch:")
+            if fetch_li:
+                typer.echo(f"  LinkedIn @{li_handle}: up to {linkedin_cap} posts, at most {est['linkedin']} credits")
+            if fetch_x:
+                typer.echo(f"  X @{x_handle}: up to {x_cap} posts, at most {est['x']} credits")
+            typer.echo(f"  Total: at most {total} credits (about ${dollars:.2f} "
+                       f"at the Starter rate). Failed calls are free.")
         if not yes and not typer.confirm("Go ahead?", default=False):
             typer.echo("Nothing fetched. No credits spent.")
             raise typer.Exit(0)
         client = SocialFetchClient(key, make_http(), on_call=store.log_call)
 
-    for file in paste:
-        source, is_new = store.add_pasted(person, file)
-        typer.echo(f"Pasted: {file.name} saved as {source.id}" + ("" if is_new else " (already saved)"))
+    pasted = [(file, *store.add_pasted(person, file)) for file in paste]
+    if ui.fancy() and len(pasted) > 5:  # one line, so a long list doesn't push everything else off the screen
+        typer.echo(f"Pasted: {len(pasted)} files saved as {pasted[0][1].id} to {pasted[-1][1].id}")
+    else:
+        for file, source, is_new in pasted:
+            typer.echo(f"Pasted: {file.name} saved as {source.id}" + ("" if is_new else " (already saved)"))
 
     if client:
         out_of_credits = False
@@ -219,17 +230,30 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     worst = ext_est.max_cost + syn_est.max_cost + (crit_est.max_cost if crit_est else 0)
     steps = "profile, match and drafts" if not skip else "profile"
 
-    typer.echo("\nAbout to run the models:")
-    typer.echo(f"  Extraction ({ext_est.model}): {sum(len(c.sources) for c in chunks)} sources in {len(chunks)} "
-               f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}, "
-               f"at most ${ext_est.max_cost:.2f}.")
-    typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}, "
-               f"at most ${syn_est.max_cost:.2f}.")
-    if crit_est:
-        _echo_critic_estimate(crit_est)
-    typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${worst:.2f} (if every call used its full "
-               "output limit).")
-    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    n_sources = sum(len(c.sources) for c in chunks)
+    if ui.fancy():
+        rows = [["Extraction", f"{n_sources} sources in {len(chunks)} chunks, read by {ext_est.model}",
+                 f"${ext_est.typical_cost:.2f}", f"${ext_est.max_cost:.2f}"],
+                ["Synthesis", f"{steps}, by {syn_est.model}", f"${syn_est.typical_cost:.2f}", f"${syn_est.max_cost:.2f}"]]
+        if crit_est:
+            rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
+                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}", f"${crit_est.max_cost:.2f}"])
+        ui.table("About to run the models", ["Step", "What", "About", "At most"], rows,
+                 ["Estimated cost", "", f"${typical:.2f}", f"${worst:.2f}"])
+        typer.echo("\"At most\" is if every call used its full output limit. A call that is declined and re-run on "
+                   "a fallback model can cost up to twice as much." + (" Skip the critic with --no-critic." if crit_est else ""))
+    else:
+        typer.echo("\nAbout to run the models:")
+        typer.echo(f"  Extraction ({ext_est.model}): {n_sources} sources in {len(chunks)} "
+                   f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}, "
+                   f"at most ${ext_est.max_cost:.2f}.")
+        typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}, "
+                   f"at most ${syn_est.max_cost:.2f}.")
+        if crit_est:
+            _echo_critic_estimate(crit_est)
+        typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${worst:.2f} (if every call used its full "
+                   "output limit).")
+        typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
     if skip:
         typer.secho(f"  Match and drafts will be skipped: {skip}.", fg="yellow")
     if not config.anthropic_key_set():
@@ -264,9 +288,15 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         record["total_cost_usd"] = round(sum(s["cost_usd"] for s in steps_done), 4)
         record["seconds"] = round(time.monotonic() - started, 1)
         (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-        parts = ", ".join(f"{k} ${record[k]['cost_usd']:.2f}" for k in ("extraction", "profile", "match", "critic")
-                          if isinstance(record.get(k), dict) and "cost_usd" in record[k])
-        typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
+        costs = [(k, f"${record[k]['cost_usd']:.2f}") for k in ("extraction", "profile", "match", "critic")
+                 if isinstance(record.get(k), dict) and "cost_usd" in record[k]]
+        if ui.fancy():
+            ui.table("Actual cost", ["Step", "Cost"], [[k.capitalize(), c] for k, c in costs],
+                     ["Total", f"${record['total_cost_usd']:.2f}"])
+            typer.echo(f"Took {record['seconds']:.0f}s.")
+        else:
+            parts = ", ".join(f"{k} {c}" for k, c in costs)
+            typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
         typer.echo(f"Run saved in {run_dir}")
         return ok
 
@@ -286,7 +316,8 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
                         fg="yellow")
 
     t0 = time.monotonic()
-    results = run_extraction(llm, chunks, goal, sources, on_done=on_done)
+    with ui.chunk_progress(len(chunks)) as advance:
+        results = run_extraction(llm, chunks, goal, sources, on_done=lambda r: (on_done(r), advance()))
     record["extraction"] = _summarize(store, results, sources, time.monotonic() - t0)
     if any(r.error for r in results):
         typer.secho("Stopping before the profile: it would miss the failed chunks. Run again to retry.",
@@ -475,12 +506,13 @@ def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Pa
 
 
 def _step(message: str, call) -> StepResult:
-    typer.echo(message)
     t0 = time.monotonic()
-    try:
-        step = call()
-    except Exception as e:  # a bug or unexpected SDK error: record it, don't lose the run folder
-        step = StepResult("step", error=f"unexpected error: {type(e).__name__}: {e}")
+    with ui.working(message) as work:
+        try:
+            step = call()
+        except Exception as e:  # a bug or unexpected SDK error: record it, don't lose the run folder
+            step = StepResult("step", error=f"unexpected error: {type(e).__name__}: {e}")
+        work.failed = bool(step.error)
     step.seconds = time.monotonic() - t0
     if step.fell_back and not step.error:
         typer.secho(f"  Declined by {config.SYNTH_MODEL}; {step.served_by} finished it (Anthropic's fallback).",
@@ -619,13 +651,24 @@ def draft(
         size = estimate_tokens(profile.model_dump_json(indent=1))
         crit_est = estimate_critic((size, size), about_me, build_world=not _world_reusable(world_path))
     typer.echo(f"Using the profile from run {origin} ({len(verified)} cited posts). No fetching or extraction.")
-    typer.echo("\nAbout to run the model:")
-    typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
-    if crit_est:
-        _echo_critic_estimate(crit_est, reused=_world_reusable(world_path))
-        typer.echo(f"  Estimated cost: about ${est.typical_cost + crit_est.typical_cost:.2f}, at most "
-                   f"${est.max_cost + crit_est.max_cost:.2f} (if every call used its full output limit).")
-    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    if ui.fancy():
+        rows = [["Match and drafts", f"by {est.model}", f"${est.typical_cost:.2f}", f"${est.max_cost:.2f}"]]
+        if crit_est:
+            rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
+                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}", f"${crit_est.max_cost:.2f}"])
+        ui.table("About to run the model", ["Step", "What", "About", "At most"], rows,
+                 ["Estimated cost", "", f"${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}",
+                  f"${est.max_cost + (crit_est.max_cost if crit_est else 0):.2f}"])
+        typer.echo("\"At most\" is if every call used its full output limit. A call that is declined and re-run on "
+                   "a fallback model can cost up to twice as much.")
+    else:
+        typer.echo("\nAbout to run the model:")
+        typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
+        if crit_est:
+            _echo_critic_estimate(crit_est, reused=_world_reusable(world_path))
+            typer.echo(f"  Estimated cost: about ${est.typical_cost + crit_est.typical_cost:.2f}, at most "
+                       f"${est.max_cost + crit_est.max_cost:.2f} (if every call used its full output limit).")
+        typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         raise typer.Exit(1)

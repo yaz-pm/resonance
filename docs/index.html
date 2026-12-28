@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: sample reports</title>
+<meta name="description" content="Real output from Resonance: a cited profile of one person, the overlap with the writer, and drafts of a first message.">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --ink: #17212f; --soft: #586475; --line: #dde2e9;
+  --accent: #14665b; --accent-bg: #e3f1ee; --mark: #fff0b8; --add: #d5eee6;
+  --high: #a32a2a; --high-bg: #fbe6e4; --med: #7d5300; --med-bg: #fbefd6; --note-bg: #eaeefb; --note: #2f438f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --card: #1a212b; --ink: #e8ecf1; --soft: #a0acbb; --line: #2e3845;
+    --accent: #74cfbd; --accent-bg: #17352f; --mark: #55480f; --add: #1c443b;
+    --high: #ff9c94; --high-bg: #43201f; --med: #f0c36a; --med-bg: #3b2e13; --note-bg: #222b48; --note: #b5c3fb;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+a { color: var(--accent); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.05rem; }
+h2 { font-size: 1.7rem; line-height: 1.2; letter-spacing: -.015em; }
+h3 { font-size: 1.12rem; margin: 34px 0 12px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.small { font-size: .88rem; }
+
+.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 18px 0; }
+.top p { color: var(--soft); }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 22px; }
+.picker button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 9px 14px; text-align: left; }
+.picker button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.picker span { display: block; font-size: .8rem; color: var(--soft); }
+.note { background: var(--note-bg); color: var(--note); border-radius: 8px; padding: 10px 14px; margin: 16px 0; font-size: .94rem; }
+.goal { margin-top: 10px; }
+
+.check { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 18px 0 8px; }
+.check div { padding: 14px 16px; border-left: 1px solid var(--line); }
+.check div:first-child { border-left: 0; }
+.check b { display: block; font-size: 1.45rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.check span { font-size: .85rem; color: var(--soft); }
+
+.tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 22px; }
+.tabs .wrap { display: flex; gap: 4px; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 13px 14px 10px; color: var(--soft); font-weight: 600; }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--accent); }
+main { padding-bottom: 72px; }
+main > section > p:first-child { margin-top: 20px; max-width: 70ch; }
+
+.points { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.points li { padding: 12px 16px; border-top: 1px solid var(--line); }
+.points li:first-child { border-top: 0; }
+.cites { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: baseline; }
+.cite { border: 0; border-radius: 5px; background: var(--accent-bg); color: var(--accent); font-size: .78rem; font-weight: 600; padding: 3px 7px; line-height: 1.3; }
+.cite:hover { text-decoration: underline; }
+.tag { display: inline-block; border-radius: 5px; font-size: .78rem; font-weight: 600; padding: 2px 7px; background: var(--line); }
+.tag.High { background: var(--high-bg); color: var(--high); }
+.tag.Medium { background: var(--med-bg); color: var(--med); }
+.tag.good { background: var(--accent-bg); color: var(--accent); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; margin-bottom: 10px; }
+.label { font-size: .85rem; font-weight: 600; color: var(--soft); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; align-items: start; }
+.mail { display: flex; flex-direction: column; gap: 10px; }
+.mail header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mail header b { margin-right: auto; }
+.mail .subject { font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.mail .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+ins { background: var(--add); text-decoration: none; border-radius: 3px; }
+.confirm { border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; }
+.change { margin-bottom: 10px; display: grid; gap: 8px; }
+.change q { quotes: none; }
+.now { color: var(--soft); text-decoration: line-through; }
+.gut { display: grid; gap: 10px; }
+
+dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); width: min(440px, 100vw); height: 100dvh; max-height: none; max-width: none; margin: 0 0 0 auto; box-shadow: 0 0 40px rgba(0,0,0,.28); }
+dialog::backdrop { background: rgba(10,15,22,.4); }
+dialog .in { padding: 20px 22px 32px; }
+dialog header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 14px; }
+dialog .close { border: 1px solid var(--line); background: none; border-radius: 7px; padding: 6px 12px; }
+blockquote { margin: 0 0 12px; padding: 12px 14px; background: var(--mark); border-radius: 8px; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: inherit; }
+.full { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 14px; }
+footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--soft); font-size: .9rem; }
+
+@media (max-width: 680px) {
+  .check { grid-template-columns: 1fr 1fr; }
+  .check div:nth-child(3) { border-left: 0; }
+  .check div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .pair { grid-template-columns: 1fr; }
+  .tabs button { padding: 13px 9px 10px; flex: 1; }
+  h2 { font-size: 1.45rem; }
+  .cite { padding: 6px 9px; }
+  dialog { width: 100vw; height: auto; max-height: 82dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: slide .16s ease-out; }
+  @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Resonance <span class="soft">sample reports</span></h1>
+    <p class="small"><a href="https://github.com/yaz-pm/resonance">Code and how it was built</a></p>
+  </header>
+  <nav class="picker" id="picker" aria-label="Choose a sample"></nav>
+  <div id="head"><p class="soft">Loading the report…</p></div>
+</div>
+<div class="tabs" id="tabbar" hidden><div class="wrap" role="tablist" aria-label="Report sections"></div></div>
+<main class="wrap" id="main"></main>
+<dialog id="source" aria-labelledby="source-title"><div class="in"></div></dialog>
+<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. The reactions in the critique are a simulation to improve the drafts, not what the person thinks.</div></footer>
+
+<script>
+"use strict";
+// All report text goes in through textContent, never innerHTML.
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...kids.flat(9).filter(k => k != null && k !== false && k !== ""));
+  return n;
+}
+const $ = id => document.getElementById(id);
+const TABS = [["profile", "Profile"], ["match", "Match"], ["drafts", "Drafts"], ["critique", "Critique"]];
+const VIBES = { spam: "Reads like spam", bot: "Reads like a bot", human: "Reads like a person", gets_me: "Gets me" };
+const ACTIONS = { reply: "reply", forward: "forward it", skim_and_forget: "skim it and forget", archive: "archive it", delete: "delete it" };
+let index = [], data = null, tab = "profile";
+
+function cites(ids) {
+  if (!ids || !ids.length) return null;
+  return el("span", { class: "cites" }, ids.map(id =>
+    el("button", { class: "cite", type: "button", "aria-label": `Show source ${id}`, onclick: () => openSource(id) }, id)));
+}
+const points = list => el("ul", { class: "points" }, list.length
+  ? list.map(p => el("li", {}, p.text, " ", p.inferred ? el("span", { class: "tag" }, "A guess from their role") : cites(p.source_ids)))
+  : el("li", { class: "soft" }, "Nothing with enough evidence."));
+const words = t => t.trim().split(/\s+/).length;
+
+function openSource(id) {
+  const s = data.sources[id], box = $("source").firstElementChild;
+  const date = s.date ? new Date(s.date + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "";
+  let body;
+  if (s.text) {
+    body = [el("p", { class: "label" }, "The post, with the checked quotes highlighted"), el("p", { class: "full" }, highlight(s.text, s.quotes)),
+            s.quotes.filter(q => !s.text.includes(q)).map(q => el("blockquote", {}, q))];
+  } else {
+    body = [el("p", { class: "label" }, s.quotes.length > 1 ? "Quotes checked against this post" : "Quote checked against this post"),
+            s.quotes.map(q => el("blockquote", {}, q))];
+  }
+  box.replaceChildren(
+    el("header", {}, el("div", {}, el("h3", { id: "source-title", style: "margin:0" }, `Source ${id}`),
+        el("p", { class: "soft small" }, [s.label, date].filter(Boolean).join(" · "))),
+      el("button", { class: "close", type: "button", onclick: () => $("source").close() }, "Close")),
+    ...body.flat(),
+    s.url ? el("p", {}, el("a", { href: /^https:\/\//.test(s.url) ? s.url : null, target: "_blank", rel: "noopener" }, "Open the original post")) : "");
+  $("source").showModal();
+  $("source").scrollTop = 0;
+}
+$("source").addEventListener("click", e => { if (e.target === $("source")) $("source").close(); });
+
+function highlight(text, quotes) {
+  const on = new Uint8Array(text.length);
+  for (const q of quotes) { const i = text.indexOf(q); if (i >= 0) on.fill(1, i, i + q.length); }
+  const out = [];
+  for (let i = 0; i < text.length;) {
+    let j = i; while (j < text.length && on[j] === on[i]) j++;
+    out.push(on[i] ? el("mark", {}, text.slice(i, j)) : text.slice(i, j)); i = j;
+  }
+  return out;
+}
+
+// Words in `now` that aren't in `before`, by longest common subsequence.
+function diff(before, now) {
+  const a = before.split(/\s+/), b = now.split(/(\s+)/), w = b.filter((_, i) => i % 2 === 0);
+  const t = Array.from({ length: a.length + 1 }, () => new Uint16Array(w.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = w.length - 1; j >= 0; j--)
+    t[i][j] = a[i] === w[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const same = new Set();
+  for (let i = 0, j = 0; i < a.length && j < w.length;)
+    if (a[i] === w[j]) { same.add(j); i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+  const out = []; let run = "";
+  const flush = () => { if (run) { out.push(el("ins", {}, run)); run = ""; } };
+  w.forEach((word, j) => {
+    const gap = b[2 * j + 1] || "", next = j + 1 < w.length && !same.has(j + 1) && !/\n/.test(gap);
+    if (same.has(j)) out.push(word + gap); else { run += word + (next ? gap : ""); if (!next) { flush(); out.push(gap); } }
+  });
+  flush();
+  return out;
+}
+
+function mail(title, draft, tags, body, extra) {
+  return el("article", { class: "card mail" },
+    el("header", {}, el("b", {}, title), tags),
+    el("p", { class: "subject" }, draft.subject), el("div", { class: "body" }, body || draft.body.trim()), extra);
+}
+
+const views = {
+  profile: d => [
+    el("p", { class: "soft" }, "What the posts show about this person. Select any source number to see the words behind the claim."),
+    d.profile.map(s => [el("h3", {}, s.title), points(s.points)])],
+  match: d => [
+    el("p", { class: "soft" }, "Where what they care about meets what the writer can honestly offer."),
+    el("h3", {}, "Strongest overlaps"),
+    d.match.overlaps.map(o => el("div", { class: "card pair" },
+      el("div", {}, el("p", { class: "label" }, "They care about"), el("p", {}, o.their_side, " ", cites(o.source_ids))),
+      el("div", {}, el("p", { class: "label" }, "The writer brings"), el("p", {}, o.your_side)))),
+    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.match.lead_angle.angle, " ", cites(d.match.lead_angle.source_ids)),
+    el("h3", {}, "Biggest gap"),
+    el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.match.gap.gap)),
+      el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.match.gap.how_to_handle)))],
+  drafts: d => {
+    const v = d.versions, picked = d.drafts[d.picked - 1];
+    return [
+      el("p", { class: "soft" }, `Three ways to make the same case. The word limit for this person is ${d.word_limit}.`),
+      el("h3", {}, "First drafts"),
+      el("div", { class: "cols" }, d.drafts.map((x, i) => mail(x.strategy, x,
+        [i + 1 === d.picked && el("span", { class: "tag good" }, "Critic read this one closely"), el("span", { class: "tag" }, `${words(x.body)} words`)]))),
+      v.length > 1 && [
+        el("h3", {}, `How “${picked.strategy}” changed`),
+        el("p", { class: "soft", style: "margin-bottom:12px" }, "Highlighted words are new in that version. The critic doesn’t choose a winner. The writer does."),
+        el("div", { class: "cols" }, v.map((x, i) => mail(i ? `Rewrite ${i}` : "Original", x.draft,
+          [el("span", { class: "tag" }, x.critique ? `Would they reply? ${x.critique.verdict}` : "Not read again"),
+           el("span", { class: "tag" }, `${x.words} words`), x.breaks_rules && el("span", { class: "tag High" }, "Breaks their rules")],
+          i ? diff(v[i - 1].draft.body.trim(), x.draft.body.trim()) : null,
+          x.confirm_first.length ? el("div", { class: "confirm" }, el("b", {}, "Confirm before sending. "),
+            "The writer’s background doesn’t say this: ", x.confirm_first.map((t, k) => [k ? "; " : "", `“${t}”`])) : null)))]];
+  },
+  critique: d => {
+    const c = d.versions[0].critique, order = { High: 0, Medium: 1, Low: 2 };
+    const item = (label, x) => el("li", {}, el("b", {}, label + ". "), x.text, " ", cites(x.source_ids));
+    return [
+      el("p", { class: "soft" }, `Claude plays ${d.name} reading the drafts, using only the profile. It’s a simulation to sharpen the message, not a prediction.`),
+      el("h3", {}, d.world[0].title), points(d.world[0].points),
+      el("h3", {}, "First two seconds with each draft"),
+      el("div", { class: "cols" }, d.gut.reads.map((r, i) => el("div", { class: "card gut" },
+        el("div", {}, el("b", {}, r.strategy), " ", i + 1 === d.picked && el("span", { class: "tag good" }, "Read closely")),
+        el("p", {}, el("span", { class: "label" }, "Subject: "), r.subject_reaction),
+        el("p", {}, el("span", { class: "label" }, "Opening: "), r.opening_reaction, " ", cites(r.source_ids)),
+        el("p", { class: "small soft" }, `${VIBES[r.vibe]}. Keeps reading: ${r.survives}.`)))),
+      el("h3", {}, `Close read of “${d.drafts[d.picked - 1].strategy}”`),
+      el("div", { class: "card", style: "margin-bottom:10px" }, el("b", {}, `Would they reply? ${c.verdict}. `), c.verdict_reason, " ",
+        el("span", { class: "soft" }, `Most likely to ${ACTIONS[c.likely_action]}.`)),
+      c.close_read && el("ul", { class: "points" }, item("What they want and what’s offered", c.close_read.motivation_fit),
+        item("The connection", c.close_read.bridge), item("Credibility", c.close_read.credibility), item("Is the ask worth it", c.close_read.ask_worth_it)),
+      el("h3", {}, "Problems it found"),
+      el("ul", { class: "points" }, c.flags.length ? [...c.flags].sort((a, b) => order[a.severity] - order[b.severity]).map(f =>
+        el("li", {}, el("span", { class: "tag " + f.severity }, f.severity), " ", el("b", {}, f.kind[0].toUpperCase() + f.kind.slice(1) + ". "), f.issue, " ", cites(f.source_ids)))
+        : el("li", { class: "soft" }, "None.")),
+      el("h3", {}, "Changes it asked for"),
+      c.changes.length ? c.changes.map(ch => el("div", { class: "card change" },
+        el("p", { class: "now" }, ch.current), el("p", {}, el("b", {}, ch.rewrite)),
+        el("p", { class: "small" }, ch.why, " ", cites(ch.source_ids), " ",
+          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Confirm first: not in the writer’s background"))))
+        : el("p", { class: "soft" }, "None."),
+      d.world.slice(1).map(s => [el("h3", {}, s.title), points(s.points)])];
+  },
+};
+
+function render() {
+  const d = data, k = d.check, mins = Math.max(1, Math.round(d.seconds / 60));
+  const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
+  document.title = `${d.name}: Resonance sample report`;
+  $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
+    onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name, el("span", {}, s.kind === "fictional" ? "Made-up founder" : s.kind === "self" ? "The person who built this" : "Public posts"))) : []));
+  $("head").replaceChildren(
+    el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
+    el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
+    el("p", { class: "note" }, d.note),
+    el("div", { class: "check", role: "group", "aria-label": "Citation check" },
+      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their post"),
+      stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
+    el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes.`));
+  $("tabbar").hidden = false;
+  $("tabbar").firstElementChild.replaceChildren(...TABS.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
+    "aria-selected": String(id === tab), "aria-controls": "panel", tabindex: id === tab ? "0" : "-1",
+    onclick: () => { location.hash = `${d.id}/${id}`; },
+    onkeydown: e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+      const next = TABS[(TABS.findIndex(t => t[0] === id) + step + TABS.length) % TABS.length][0];
+      location.hash = `${d.id}/${next}`; setTimeout(() => $("tab-" + next).focus(), 60);
+    } }, name)));
+  $("main").replaceChildren(el("section", { id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + tab }, views[tab](d)));
+}
+
+async function get(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+async function route() {
+  const [id, t] = location.hash.slice(1).split("/");
+  const sample = index.find(s => s.id === id) || index[0], changed = !data || data.id !== sample.id;
+  tab = TABS.some(x => x[0] === t) ? t : "profile";
+  if (changed) data = await get(`samples/${sample.id}.json`);
+  render();
+  const top = $("tabbar").offsetTop;
+  if (!changed && scrollY > top) scrollTo(0, top);
+}
+const start = async () => { index = await get("samples/index.json"); if (!index.length) throw new Error("no samples"); await route(); };
+const fail = e => { console.error(e); $("head").replaceChildren(el("p", {}, "The report couldn’t be loaded. "), el("a", { href: "https://github.com/yaz-pm/resonance/tree/main/examples" }, "Read the samples on GitHub instead.")); };
+addEventListener("hashchange", () => route().catch(fail));
+start().catch(fail);
+</script>
+</body>
+</html>
