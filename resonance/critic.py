@@ -290,7 +290,6 @@ class Version:
     draft: Draft
     critique: Critique | None = None  # None if the loop stopped before reading it
     applied: list[Change] = field(default_factory=list)  # the changes the writer applied to get here
-    confirm: list[str] = field(default_factory=list)  # applied "confirm first" rewrites to check before sending
     change_share: float | None = None  # share of words changed from the previous version
     cut_from: int | None = None  # body words before the cut, if the writer had to cut it to the limit
 
@@ -339,7 +338,7 @@ class CriticResult:
                                 "high_flags": sum(f.severity == "High" for f in v.critique.flags) if v.critique else None,
                                 "words": len(v.draft.body.split()), "change_share":
                                     round(v.change_share, 3) if v.change_share is not None else None,
-                                "confirm_first": len(v.confirm), "cut_from": v.cut_from,
+                                "cut_from": v.cut_from,
                                 "breaks_rules": v.breaks_rules} for v in self.versions]
         return out
 
@@ -451,7 +450,8 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
         if n > 1 and _clean_yes(c):
             out.stop_reason = STOP_CLEAN
             return
-        top = c.changes[:config.REWRITE_TOP_CHANGES]
+        usable = [ch for ch in c.changes if not ch.needs_confirmation]  # the rest are questions for the owner
+        top = usable[:config.REWRITE_TOP_CHANGES]
         words, limit = len(last.draft.body.split()), word_limit(out.world)
         if words > limit:  # their word limit is a hard rule: cutting to it is always one of the changes
             top = top + [Change(current=" ".join(last.draft.body.split()[:12]) + " …",
@@ -459,7 +459,7 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
                                 rewrite=f"The whole message cut to at most {limit} words, keeping its strongest facts.",
                                 source_ids=_rule_ids(out.world))]
         if not top:
-            out.stop_reason = "no changes to apply"
+            out.stop_reason = "the changes left need facts from you" if c.changes else "no changes to apply"
             return
         s = step(f"Rewrite {n} (top {len(top)} changes)", lambda: write_rewrite(llm, last.draft, top, about_me,
                                                                               person_name, out.world))
@@ -486,8 +486,7 @@ def _rewrite_loop(llm: LLM, out: CriticResult, about_me: str, person_name: str |
                 return
             check.warnings.append(f"Rewrite {n} came back at {cut_from} words, over the {limit}-word limit, "
                                   f"and was cut to {words}.")
-        confirm = [ch.rewrite for ch in top if ch.needs_confirmation]
-        version = Version(draft=new, applied=top, confirm=confirm, change_share=word_change(last.draft, new),
+        version = Version(draft=new, applied=top, change_share=word_change(last.draft, new),
                           cut_from=cut_from)
         out.versions.append(version)
         if version.change_share < config.REWRITE_MIN_CHANGE:

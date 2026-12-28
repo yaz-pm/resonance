@@ -282,11 +282,13 @@ def _read_block(c: Critique) -> list[str]:
     out += ["", "**Ranked changes**", ""]
     if c.changes:
         for i, ch in enumerate(c.changes, 1):
-            confirm = " **Confirm first:** this says something your about-me doesn't." if ch.needs_confirmation else ""
+            text = " ".join(ch.rewrite.split())
+            fix = (f"**Question for you:** {text} _(not applied: your about-me doesn't say)_" if ch.needs_confirmation
+                   else f"**Try:** \"{text}\"")
             out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
                     f"   **Why it fails for them:** {ch.why}"
                     f"{' _(about the wording)_' if ch.about_wording and not ch.source_ids else _cite(ch.source_ids)}  ",
-                    f"   **Try:** \"{' '.join(ch.rewrite.split())}\"{confirm}"]
+                    f"   {fix}"]
     else:
         out.append("_None._")
     out.append("")
@@ -323,15 +325,6 @@ def _rewrites_block(critic) -> list[str]:
         cut = f", cut from {v.cut_from} to fit their limit" if v.cut_from else ""
         out += [f"#### {_version_name(i)} ({len(v.draft.body.split())} words{cut})", "",
                 f"**Subject:** {v.draft.subject}", "", v.draft.body.strip(), ""]
-        if v.confirm:
-            out += ["**Check before sending.** These lines come from changes marked \"confirm first\": your "
-                    "about-me doesn't say them, so make sure they're true.", ""]
-            body = " ".join(v.draft.body.split())
-            for text in v.confirm:
-                t = " ".join(text.split())
-                where = "" if t in body else " _(the writer may have reworded it)_"
-                out.append(f"- \"{t}\"{where}")
-            out.append("")
         out += ["_Changes applied:_ " + "; ".join(f"\"{' '.join(ch.current.split())}\"" for ch in v.applied), ""]
         if v.critique is not None:
             out += _read_block(v.critique)

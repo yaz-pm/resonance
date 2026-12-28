@@ -17,7 +17,7 @@ import typer
 from . import config, pricing, ui
 from .chunking import chunk_sources
 from .checker import ReportCheck, check_match, check_profile
-from .extract import AnthropicLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
+from .extract import AnthropicLLM, CappedLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
 from .critic import (CriticResult, build_world, critique_own, estimate_critic, estimate_own_critique,
                      parse_own_draft, rules_block, run_critic, word_limit)
 from .chunking import estimate_tokens
@@ -101,6 +101,8 @@ def run(
                                      help="Token budget per chunk for extraction."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending credits or model calls."),
     no_critic: bool = typer.Option(False, "--no-critic", help="Skip the persona critic."),
+    max_cost: float = typer.Option(config.MAX_RUN_COST, "--max-cost", min=0.01,
+                                   help="Most this run may spend on Claude, in dollars."),
 ) -> None:
     """Fetch one person's posts, then build a cited profile, a match and drafts in report.md."""
     config.load_env()
@@ -194,7 +196,8 @@ def run(
         typer.secho("No sources to work with yet.", fg="yellow")
         raise typer.Exit(0)
 
-    if not _run_models(store, person, sources, goal, about, chunk_tokens, yes, no_critic):
+    if not _run_models(store, person, sources, goal, about, chunk_tokens, yes, no_critic,
+                       max_cost):
         raise typer.Exit(1)
 
 
@@ -211,7 +214,8 @@ def _match_skip_reason(goal: str | None, about: Path) -> str | None:
 
 
 def _run_models(store: PersonStore, person: Person, sources: list[Source], goal: str | None, about: Path,
-                chunk_tokens: int, yes: bool, no_critic: bool = False) -> bool:
+                chunk_tokens: int, yes: bool, no_critic: bool = False,
+                max_cost: float = config.MAX_RUN_COST) -> bool:
     """Estimate, confirm, then extract, write the profile, match and drafts, check and report.
     Returns False if a step failed."""
     chunks = chunk_sources(sources, chunk_tokens)
@@ -227,33 +231,28 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         crit_est = estimate_critic((config.SYNTH_TYPICAL_OUTPUT_TOKENS // 2, config.SYNTH_MAX_TOKENS), about_me,
                                    build_world=True)
     typical = ext_est.typical_cost + syn_est.typical_cost + (crit_est.typical_cost if crit_est else 0)
-    worst = ext_est.max_cost + syn_est.max_cost + (crit_est.max_cost if crit_est else 0)
     steps = "profile, match and drafts" if not skip else "profile"
 
     n_sources = sum(len(c.sources) for c in chunks)
     if ui.fancy():
         rows = [["Extraction", f"{n_sources} sources in {len(chunks)} chunks, read by {ext_est.model}",
-                 f"${ext_est.typical_cost:.2f}", f"${ext_est.max_cost:.2f}"],
-                ["Synthesis", f"{steps}, by {syn_est.model}", f"${syn_est.typical_cost:.2f}", f"${syn_est.max_cost:.2f}"]]
+                 f"${ext_est.typical_cost:.2f}"],
+                ["Synthesis", f"{steps}, by {syn_est.model}", f"${syn_est.typical_cost:.2f}"]]
         if crit_est:
             rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
-                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}", f"${crit_est.max_cost:.2f}"])
-        ui.table("About to run the models", ["Step", "What", "About", "At most"], rows,
-                 ["Estimated cost", "", f"${typical:.2f}", f"${worst:.2f}"])
-        typer.echo("\"At most\" is if every call used its full output limit. A call that is declined and re-run on "
-                   "a fallback model can cost up to twice as much." + (" Skip the critic with --no-critic." if crit_est else ""))
+                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}"])
+        ui.table("About to run the models", ["Step", "What", "About"], rows,
+                 ["Estimated cost", "", f"${typical:.2f}"])
+        typer.echo(_limit_note(max_cost) + (" Skip the critic with --no-critic." if crit_est else ""))
     else:
         typer.echo("\nAbout to run the models:")
         typer.echo(f"  Extraction ({ext_est.model}): {n_sources} sources in {len(chunks)} "
-                   f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}, "
-                   f"at most ${ext_est.max_cost:.2f}.")
-        typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}, "
-                   f"at most ${syn_est.max_cost:.2f}.")
+                   f"chunks of up to {chunk_tokens:,} tokens. About ${ext_est.typical_cost:.2f}.")
+        typer.echo(f"  Synthesis ({syn_est.model}): {steps}. About ${syn_est.typical_cost:.2f}.")
         if crit_est:
             _echo_critic_estimate(crit_est)
-        typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${worst:.2f} (if every call used its full "
-                   "output limit).")
-        typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+        typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${max_cost:.2f}.")
+        typer.echo("  " + _limit_note(max_cost))
     if skip:
         typer.secho(f"  Match and drafts will be skipped: {skip}.", fg="yellow")
     if not config.anthropic_key_set():
@@ -263,7 +262,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         typer.echo("No model calls made. Nothing charged.")
         return True
 
-    llm = make_llm()
+    llm = CappedLLM(make_llm(), max_cost)
     run_dir = store.new_run_dir()
     started = time.monotonic()
     record: dict = {
@@ -273,7 +272,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         "critic": "skipped (--no-critic)" if no_critic else None,
         "drafts": {"channel": config.DRAFT_CHANNEL, "max_words": config.DRAFT_MAX_WORDS,
                    "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
-        "about_me_snapshot": None, "estimate_usd": {"about": round(typical, 4), "at_most": round(worst, 4)},
+        "about_me_snapshot": None, "estimate_usd": {"about": round(typical, 4), "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
     }
     if about_me is not None:
@@ -417,10 +416,14 @@ def _profile_origin(run_dir: Path) -> str:
         return run_dir.name
 
 
+def _limit_note(limit: float) -> str:
+    return f"A run stops before any call that could take it past ${limit:.2f}."
+
+
 def _echo_critic_estimate(est, reused: bool = False) -> None:
     world = "world model reused, " if reused else "world model, "
     typer.echo(f"  Persona critic ({est.model}): {world}gut pass, a full read and up to {est.max_rounds} rewrites. "
-               f"About ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}. Skip it with --no-critic.")
+               f"About ${est.typical_cost:.2f}. Skip it with --no-critic.")
 
 
 def _critic_print(what: str, call) -> StepResult:
@@ -482,7 +485,7 @@ def _critic_step(critic: CriticResult, store: PersonStore, llm: LLM, run_dir: Pa
                  "gut_pass": critic.gut.model_dump(), "picked": critic.picked + 1 if critic.picked is not None else None,
                  "critique": critic.critique.model_dump() if critic.critique else None,
                  "versions": [{"draft": v.draft.model_dump(), "critique": v.critique.model_dump() if v.critique else None,
-                               "applied": [ch.model_dump() for ch in v.applied], "confirm_first": v.confirm,
+                               "applied": [ch.model_dump() for ch in v.applied],
                                "change_share": v.change_share, "cut_from": v.cut_from} for v in critic.versions],
                  "stop_reason": critic.stop_reason, "error": critic.error}
         (run_dir / "critique.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False))
@@ -614,6 +617,8 @@ def draft(
     about: Path = typer.Option(Path("about_me.md"), "--about", help="Your reusable about-me file."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before spending model calls."),
     no_critic: bool = typer.Option(False, "--no-critic", help="Skip the persona critic."),
+    max_cost: float = typer.Option(config.MAX_RUN_COST, "--max-cost", min=0.01,
+                                   help="Most this run may spend on Claude, in dollars."),
 ) -> None:
     """Write a new match and drafts from the person's latest saved profile. No fetching, no re-reading."""
     config.load_env()
@@ -652,23 +657,21 @@ def draft(
         crit_est = estimate_critic((size, size), about_me, build_world=not _world_reusable(world_path))
     typer.echo(f"Using the profile from run {origin} ({len(verified)} cited posts). No fetching or extraction.")
     if ui.fancy():
-        rows = [["Match and drafts", f"by {est.model}", f"${est.typical_cost:.2f}", f"${est.max_cost:.2f}"]]
+        rows = [["Match and drafts", f"by {est.model}", f"${est.typical_cost:.2f}"]]
         if crit_est:
             rows.append(["Persona critic", f"a read as the recipient and up to {crit_est.max_rounds} rewrites, by "
-                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}", f"${crit_est.max_cost:.2f}"])
-        ui.table("About to run the model", ["Step", "What", "About", "At most"], rows,
-                 ["Estimated cost", "", f"${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}",
-                  f"${est.max_cost + (crit_est.max_cost if crit_est else 0):.2f}"])
-        typer.echo("\"At most\" is if every call used its full output limit. A call that is declined and re-run on "
-                   "a fallback model can cost up to twice as much.")
+                         f"{crit_est.model}", f"${crit_est.typical_cost:.2f}"])
+        ui.table("About to run the model", ["Step", "What", "About"], rows,
+                 ["Estimated cost", "", f"${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}"])
+        typer.echo(_limit_note(max_cost))
     else:
         typer.echo("\nAbout to run the model:")
-        typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
+        typer.echo(f"  Match and drafts ({est.model}): about ${est.typical_cost:.2f}.")
         if crit_est:
             _echo_critic_estimate(crit_est, reused=_world_reusable(world_path))
-            typer.echo(f"  Estimated cost: about ${est.typical_cost + crit_est.typical_cost:.2f}, at most "
-                       f"${est.max_cost + crit_est.max_cost:.2f} (if every call used its full output limit).")
-        typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+        typer.echo(f"  Estimated cost: about ${est.typical_cost + (crit_est.typical_cost if crit_est else 0):.2f}, "
+                   f"at most ${max_cost:.2f}.")
+        typer.echo("  " + _limit_note(max_cost))
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         raise typer.Exit(1)
@@ -676,7 +679,7 @@ def draft(
         typer.echo("No model calls made. Nothing charged.")
         raise typer.Exit(0)
 
-    llm = make_llm()
+    llm = CappedLLM(make_llm(), max_cost)
     run_dir = store.new_run_dir()
     started = time.monotonic()
     shutil.copyfile(source_run / "profile.json", run_dir / "profile.json")
@@ -688,7 +691,7 @@ def draft(
                    "strategies": [n for n, _ in config.DRAFT_STRATEGIES]},
         "about_me_snapshot": "about_me.md",
         "estimate_usd": {"about": round(est.typical_cost + (crit_est.typical_cost if crit_est else 0), 4),
-                         "at_most": round(est.max_cost + (crit_est.max_cost if crit_est else 0), 4)},
+                         "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
         "critic": "skipped (--no-critic)" if no_critic else None,
     }
@@ -800,8 +803,8 @@ def critique(
                + ("" if own.subject else "; no subject line found") + ".")
     typer.echo(f"Using the profile and world model from run {origin}. No fetching, extraction or rewrites.")
     typer.echo("\nAbout to run the model:")
-    typer.echo(f"  One full read ({est.model}): about ${est.typical_cost:.2f}, at most ${est.max_cost:.2f}.")
-    typer.echo("  A call that is declined and re-run on a fallback model can cost up to twice as much.")
+    typer.echo(f"  One full read ({est.model}): about ${est.typical_cost:.2f}, at most ${config.MAX_RUN_COST:.2f}.")
+    typer.echo("  " + _limit_note(config.MAX_RUN_COST))
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
         raise typer.Exit(1)
@@ -809,7 +812,7 @@ def critique(
         typer.echo("No model calls made. Nothing charged.")
         raise typer.Exit(0)
 
-    llm = make_llm()
+    llm = CappedLLM(make_llm(), config.MAX_RUN_COST)
     run_dir = store.new_run_dir()
     started = time.monotonic()
     shutil.copyfile(draft_file, run_dir / "draft.md")
@@ -845,7 +848,7 @@ def critique(
     rec = critic.record()
     record = {"command": "critique", "created": created, "profile_from": origin, "draft_file": str(draft_file),
               "draft_snapshot": "draft.md", "about_me_snapshot": "about_me.md",
-              "estimate_usd": {"about": round(est.typical_cost, 4), "at_most": round(est.max_cost, 4)},
+              "estimate_usd": {"about": round(est.typical_cost, 4), "at_most": config.MAX_RUN_COST},
               "prices_checked": pricing.LAST_CHECKED, "critic": rec,
               "check": {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
                         "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,

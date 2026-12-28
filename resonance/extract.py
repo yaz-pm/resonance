@@ -5,9 +5,9 @@ The model is behind a small `LLM` interface so tests can swap in a fake (tests/c
 
 from __future__ import annotations
 
-import time
-
 import json
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from importlib import resources
@@ -134,6 +134,42 @@ class AnthropicLLM:
             if reply.result is None:
                 reply.error = f"reply had no parsed {output_type.__name__}"
         return reply
+
+
+class CappedLLM:
+    """Keeps a run under a dollar limit. Before each call it sets aside the most that call could cost: its
+    full output limit, twice, in case a fallback model re-runs it. A call that might not fit isn't made."""
+
+    def __init__(self, llm: LLM, limit: float):
+        self.llm, self.limit = llm, limit
+        self.spent = self._held = 0.0
+        self._changed = threading.Condition()
+
+    def call(self, *, model: str, system: str, user: str, max_tokens: int, effort: str,
+             output_type: type[BaseModel]) -> ModelReply:
+        tokens_in = (len(system) + len(user)) // 3 + 3_000  # on the high side, plus the output schema
+        worst = 2 * pricing.model_cost(model, tokens_in, max_tokens)
+        with self._changed:
+            while self.spent + self._held + worst > self.limit:
+                if not self._held:  # nothing running that could free up room
+                    return ModelReply(None, error=f"stopped at ${self.spent:.2f}: the next call could pass the "
+                                                  f"${self.limit:.2f} limit")
+                self._changed.wait()
+            self._held += worst
+        cost = worst  # if the call dies without reporting its usage, assume the most
+        try:
+            reply = self.llm.call(model=model, system=system, user=user, max_tokens=max_tokens, effort=effort,
+                                  output_type=output_type)
+            if reply.input_tokens or not reply.error:
+                cost = reply.cost(model)
+            return reply
+        finally:
+            with self._changed:
+                self.spent += cost
+                self._held = max(0.0, self._held - worst)
+                if self._held < 1e-9:
+                    self._held = 0.0
+                self._changed.notify_all()
 
 
 # --- estimates ------------------------------------------------------------------------------

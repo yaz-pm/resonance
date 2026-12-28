@@ -198,7 +198,7 @@ class Change(BaseModel):
     current: str  # exact text from the draft
     why: str
     rewrite: str
-    needs_confirmation: bool = False  # the rewrite says something the writer's description doesn't support
+    needs_confirmation: bool = False  # needs a fact the writer hasn't given; `rewrite` is then a question to them
     about_wording: bool = False  # only fixes wording, so it needs no source ID (YAS-16)
     source_ids: list[str]
 

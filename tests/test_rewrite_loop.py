@@ -150,19 +150,21 @@ def test_rewrites_keep_the_strategy_and_long_ones_are_cut(fake_api, tmp_path, ab
     assert all(len(v["draft"]["body"].split()) <= 100 for v in saved["versions"])
 
 
-def test_confirm_first_changes_are_applied_and_highlighted(fake_api, tmp_path, about_me):
-    def confirm(c):
-        c.changes[0].needs_confirmation = True
+def test_a_change_needing_a_fact_becomes_a_question_and_is_never_applied(fake_api, tmp_path, about_me):
+    """A live rewrite of 2026-12-28 claimed a store visit the critic had made up."""
+    asked = "Have you visited a store like theirs?"
+
+    def needs_fact(c):
+        c.changes[0].needs_confirmation, c.changes[0].rewrite = True, asked
         return c
-    fake_api.llm.critic_edit = {"critique": confirm}
+    fake_api.llm.critic_edit = {"critique": needs_fact}
     full_run(fake_api)
     report = (last_run(tmp_path) / "report.md").read_text()
-    rewrite1 = report.split("#### Rewrite 1", 1)[1].split("#### Rewrite 2", 1)[0]
-    assert "**Check before sending.**" in rewrite1
-    assert '- "Version 1 says something much sharper here."' in rewrite1  # applied, and found in the rewrite
-    assert "Version 1 says something much sharper here." in rewrite1.split("**Check before sending.**")[0]
+    assert f"**Question for you:** {asked} _(not applied" in report
+    assert not any(asked in c["user"] for c in fake_api.llm.calls if "<changes_to_apply>" in c["user"])
     run = json.loads((last_run(tmp_path) / "run.json").read_text())
-    assert run["critic"]["versions"][1]["confirm_first"] == 1
+    assert run["critic"]["rewrites"] == 0
+    assert run["critic"]["stop_reason"] == "the changes left need facts from you"
 
 
 # --- the report ------------------------------------------------------------------------------

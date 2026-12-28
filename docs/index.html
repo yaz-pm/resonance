@@ -74,7 +74,6 @@ main > section > p:first-child { margin-top: 20px; max-width: 70ch; }
 .mail .subject { font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .mail .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 ins { background: var(--add); text-decoration: none; border-radius: 3px; }
-.confirm { border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; }
 .change { margin-bottom: 10px; display: grid; gap: 8px; }
 .change q { quotes: none; }
 .now { color: var(--soft); text-decoration: line-through; }
@@ -235,9 +234,7 @@ const views = {
         el("div", { class: "cols" }, v.map((x, i) => mail(i ? `Rewrite ${i}` : "Original", x.draft,
           [el("span", { class: "tag" }, x.critique ? `Would they reply? ${x.critique.verdict}` : "Not read again"),
            el("span", { class: "tag" }, `${x.words} words`), x.breaks_rules && el("span", { class: "tag High" }, "Breaks their rules")],
-          i ? diff(v[i - 1].draft.body.trim(), x.draft.body.trim()) : null,
-          x.confirm_first.length ? el("div", { class: "confirm" }, el("b", {}, "Confirm before sending. "),
-            "The writer’s background doesn’t say this: ", x.confirm_first.map((t, k) => [k ? "; " : "", `“${t}”`])) : null)))]];
+          i ? diff(v[i - 1].draft.body.trim(), x.draft.body.trim()) : null)))]];
   },
   critique: d => {
     const c = d.versions[0].critique, order = { High: 0, Medium: 1, Low: 2 };
@@ -264,7 +261,7 @@ const views = {
       c.changes.length ? c.changes.map(ch => el("div", { class: "card change" },
         el("p", { class: "now" }, ch.current), el("p", {}, el("b", {}, ch.rewrite)),
         el("p", { class: "small" }, ch.why, " ", cites(ch.source_ids), " ",
-          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Confirm first: not in the writer’s background"))))
+          ch.needs_confirmation && el("span", { class: "tag Medium" }, "Question for the writer. Not applied"))))
         : el("p", { class: "soft" }, "None."),
       d.world.slice(1).map(s => [el("h3", {}, s.title), points(s.points)])];
   },
@@ -275,7 +272,7 @@ function render() {
   const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
   document.title = `${d.name}: Resonance sample report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
-    onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name, el("span", {}, s.kind === "fictional" ? "Made-up founder" : s.kind === "self" ? "The person who built this" : "Public posts"))) : []));
+    onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name, el("span", {}, s.kind === "fictional" ? "Made-up founder" : "Public posts"))) : []));
   $("head").replaceChildren(
     el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),

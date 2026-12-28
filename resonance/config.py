@@ -86,4 +86,8 @@ CRITIC_MAX_REWRITES = 2  # so at most 3 full reads of the picked draft
 # that rule stops the loop only from the second round on (owner's choice after the first live loop run).
 REWRITE_TOP_CHANGES = 3  # the writer applies only the critic's top-ranked changes
 REWRITE_MIN_CHANGE = 0.10  # stop when a rewrite changes less than this share of words
-# "Confirm first" changes (facts the about-me doesn't support) are applied and highlighted in the report.
+# A change that needs a fact the about-me doesn't give is never applied. The report asks the owner for the fact
+# instead (owner, 2026-12-28, after a rewrite claimed a store visit that never happened).
+
+# The most one run may spend on Claude, in dollars (owner, 2026-12-28). Enforced before every call.
+MAX_RUN_COST = 3.00

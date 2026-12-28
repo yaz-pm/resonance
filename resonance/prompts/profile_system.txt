@@ -12,6 +12,7 @@ Rules:
 - Each point is one specific statement in plain words. Keep the concrete details that make it true of this person and not of anyone; drop the generic.
 - Merge findings that say the same thing into one point, and keep every source ID that backs it.
 - source_ids: only IDs that appear in the findings' citations. Every point needs at least one. Don't write IDs inside the text itself.
+- Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.
 - Only say what the findings support. A point backed by a repost (marked in the findings) must say the person shared or amplified it.
 - Order each section from most to least important, judged by how often and how strongly it shows up. Aim for 4 to 10 points per section; fewer is fine when the evidence is thin.
 - If the reader's goal is given, use it to judge which details matter most, but describe the person as they are.

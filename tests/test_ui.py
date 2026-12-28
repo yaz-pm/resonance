@@ -29,9 +29,8 @@ def test_estimate_table_has_the_same_figures_and_still_asks(fake_api, tmp_path, 
     fancy(monkeypatch)
     pretty = runner.invoke(app, args, input="n\n").output
     total = plain.split("Estimated cost: about $")[1].split(",")[0]
-    worst = plain.split("Estimated cost: about ")[1].split("at most $")[1].split(" ")[0]
     row = next(line for line in pretty.splitlines() if "Estimated cost" in line)
-    assert f"${total}" in row and f"${worst}" in row
+    assert f"${total}" in row and "past $3.00" in pretty and "at most $3.00" in plain
     assert pretty.count("Go ahead?") == 1 and "Nothing charged" in pretty
     assert fake_api.llm.calls == []
 

@@ -15,6 +15,7 @@ Rules for every finding:
   - quote: a short passage copied character for character from that same source, which shows why it supports the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words.
 - Every citation is checked against its own source, and a citation whose quote isn't in that source is thrown out. Only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
 - Sources marked as reposts are someone else's words. A claim based on one must say the person shared or amplified it, not that they said it.
+- Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.
 - Only claim what the sources show. What the person writes about their own life is fair to report; don't guess beyond it, and no findings about anyone else.
 
 If the reader's goal is given, use it to judge which details matter most, but describe the person as they are. Don't write advice or messages.
