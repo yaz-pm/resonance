@@ -48,7 +48,7 @@ What I took from that:
 - **These tests are small.** They cover one judge (me) and one recipient. The real test is whether people reply.
 
 ## How it was built
-I wrote the specs and made the product decisions. Claude Code wrote the code.
+I wrote the specs with Claude and made the product decisions. Claude Code wrote the code.
 
 - **Specs first.** The [project spec](plans/project_spec.md), [V2 spec](plans/feature_spec_v2.md) and [critic design](plans/design_persona_critic.md) say what to build and how to prove it works.
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
@@ -75,8 +75,7 @@ I wrote the specs and made the product decisions. Claude Code wrote the code.
 
 ## What's next
 1. **Track replies.** Whether people write back matters more than any blind test.
-2. **Close the gap with the benchmark.** The guided session had something the pipeline lacks: Claude could ask me questions. I want to try a short round of questions before drafting.
-3. **Test on more people, with more judges.** One recipient and one judge isn't enough to trust.
+2. **Test on more people, with more judges.** One recipient and one judge isn't enough to trust.
 
 ---
 
