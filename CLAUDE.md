@@ -24,7 +24,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-17 Phase 0: Update `about_me.md` | Done. Local file only, so no PR. |
 | YAS-18 Phase 1: Make the repo safe to click | Done. PRs #1–#20 are in the private `resonance-archive` repo. This repo starts from the cleaned history. |
 | YAS-19 Phase 2: Make the README clear in 30 seconds | Done (PR #1 in this repo). |
-| YAS-20 Phase 3: Make it visibly work | In progress. For YAS-17 on, don't merge without the owner's yes. The repo stays private until this is done, and goes public before 2027-01-04. |
+| YAS-20 Phase 3: Make it visibly work | PR open, waiting for the owner. For YAS-17 on, don't merge without the owner's yes. The repo goes public after YAS-21 and before 2027-01-04. |
+| YAS-21 Cut automated drafting; turn the match into talking points | Plan approved 2026-12-28. Own PR, on top of YAS-20. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
