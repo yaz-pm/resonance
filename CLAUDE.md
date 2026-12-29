@@ -34,7 +34,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-28 Phase 4: README and sample refresh | Done (PR #10). The README leads with what someone is saying right now, every claim linked to its post (owner, 2026-12-28). |
 | YAS-29 UX pass, part 1: a founder on a phone | Done (PR #11). The owner's emails link to github.com/yaz-pm/resonance#readme, so the README's first phone screen has to work. The top line of the sample page is the owner's wording. |
 | YAS-30 UX pass, part 2: running the tool | Done (PR #12). The goal is asked for before anything is spent, and the last goal is offered, never used without asking. The critic now sees the brief's lead, top sentence and reference, and says how the message compares (owner, 2026-12-29). |
-| YAS-31 Claude Desktop extension, part 1: the server | In progress. For the owner only, on a Mac, with no public download (owner, 2026-12-29). The user always gives both the LinkedIn URL and the X handle; there's no X search. |
+| YAS-31 Claude Desktop extension, part 1: the server | PR #13 open. For the owner only, on a Mac, with no public download (owner, 2026-12-29). The user always gives both the LinkedIn URL and the X handle; there's no X search. |
 | YAS-32 Claude Desktop extension, part 2: packaging, README, accuracy check | Next. |
 | YAS-23 Phase 4: Run the tests on every push | Done (PR #4 in this repo). No video. The owner will add real usage numbers after they have results from outreach starting 2027-01-04. |
 
