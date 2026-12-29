@@ -32,7 +32,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-26 Phase 2: Brief-first report layout | Done (PR #8). The first real run failed: Sonnet's check turned advice into descriptions and skipped claims, so it now asks again about those. The replay and the second run kept every rule, bridge point and fact. Audit: 0 of 13 brief claims and 3 of 30 sampled claims needed a correction, one over the bar of 2 set beforehand, and the owner chose to merge (2026-12-28). The top sentence on the sample page is corrected by hand to match the lead. No more fixes in this phase (owner, 2026-12-28). |
 | YAS-27 Phase 3: Compare Resonance with plain Claude | Dropped by the owner (2026-12-28). PR #9 is closed, not merged. The README says nothing about it and shouldn't claim Resonance beats plain Claude. |
 | YAS-28 Phase 4: README and sample refresh | Done (PR #10). The README leads with what someone is saying right now, every claim linked to its post (owner, 2026-12-28). |
-| YAS-29 UX pass, part 1: a founder on a phone | In progress. The owner's emails link to github.com/yaz-pm/resonance#readme, so the README's first phone screen has to work. The top line of the sample page is the owner's wording. |
+| YAS-29 UX pass, part 1: a founder on a phone | Done (PR #11). The owner's emails link to github.com/yaz-pm/resonance#readme, so the README's first phone screen has to work. The top line of the sample page is the owner's wording. |
 | YAS-30 UX pass, part 2: running the tool | Next. |
 | YAS-23 Phase 4: Run the tests on every push | Done (PR #4 in this repo). No video. The owner will add real usage numbers after they have results from outreach starting 2027-01-04. |
 
