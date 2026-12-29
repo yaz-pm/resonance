@@ -12,7 +12,8 @@ import pytest
 
 from resonance import assistant as asst
 from resonance.assistant import Assistant, Problem
-from resonance.mcp_server import RULES, build
+from resonance.assistant import RULES, SHORT_RULES
+from resonance.mcp_server import build
 from resonance.models import Person, Source
 from resonance.store import PersonStore
 
@@ -263,7 +264,7 @@ def test_posts_come_with_date_platform_and_whose_words(tmp_path, api):
     assert "P1 | 2 Mar 2024 | LinkedIn | their own post" in out and "OVER A YEAR OLD" in out.split("P2 |")[0]
     assert "SOMEONE ELSE'S WORDS" in out.split("P2 |")[1].split("P3 |")[0]
     assert "comment on someone else's post" in out and "https://example.com/3" in out
-    assert "P99: no such post" in out and "Cite IDs and dates" in out
+    assert "P99: no such post" in out and "Cite post IDs and dates" in out
 
 
 def test_search_is_newest_first_and_can_leave_out_reposts(tmp_path, api):
@@ -402,3 +403,27 @@ def test_the_server_never_loads_the_claude_code():
 def test_the_data_folder_falls_back_to_the_apps_own(monkeypatch, value):
     monkeypatch.setenv("RESONANCE_DATA_DIR", value)
     assert asst.default_root().parts[-2:] == ("Application Support", "Resonance")
+
+
+def test_the_rules_reach_claude_without_the_servers_instructions(tmp_path, api):
+    """The Claude desktop app is reported to drop them, so every way into the tools has to carry the rules."""
+    from mcp import Client
+
+    saved(tmp_path, POSTS)
+
+    async def go():
+        async with Client(build(make(tmp_path, api, Click(False)), instructions="")) as c:
+            tools = {t.name: t.description for t in (await c.list_tools()).tools}
+            out = {}
+            for name, args in (("list_people", {}), ("get_my_profile", {}), ("search_posts", {"person": "example-founder"}),
+                               ("get_posts", {"person": "example-founder", "ids": ["P1"]}), ("confirm_fetch", {"estimate_id": "x"}),
+                               ("estimate_fetch", {"linkedin_url": URL, "x_handle": "@founder", "goal": "advice"})):
+                out[name] = (await c.call_tool(name, args)).content[0].text
+            return tools, out
+
+    tools, out = asyncio.run(go())
+    for name in ("list_people", "get_my_profile", "estimate_fetch"):
+        assert RULES in out[name]
+    for name in ("search_posts", "get_posts"):
+        assert SHORT_RULES in out[name]
+    assert SHORT_RULES in tools["search_posts"] and "don't draft a message" in tools["estimate_fetch"]
