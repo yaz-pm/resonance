@@ -18,6 +18,9 @@ venv/
 *.egg-info/
 .pytest_cache/
 
+# The built Claude extension
+dist/
+
 # OS / editor
 .DS_Store
 .vscode/

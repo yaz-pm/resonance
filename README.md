@@ -28,6 +28,17 @@ I was emailing founders about roles that were a stretch for me, and pasting hund
 
 The sample run cost $0.74 in Claude usage, not counting the fetch, and took just under 3 minutes. The critique of my message cost $0.19.
 
+## Use it inside Claude
+There's also a version that runs inside the Claude desktop app. I ask questions in a normal chat, and Claude answers from the person's saved posts, with post IDs and dates.
+
+1. **Set up once.** Claude asks about me, or reads a document I give it, and saves a profile on my Mac.
+2. **Add someone.** I give their LinkedIn URL, their X handle and my goal. It shows the most the fetch can cost, and spends nothing until I click a button in a window on my Mac.
+3. **Ask anything.** Claude rereads each post it cites before answering. It names whose view it is, dates old posts, and says when the posts don't cover something. It won't answer as the person.
+
+It needs a Social Fetch key and a Claude account, but no Anthropic API key. It runs on a Mac only, and there's no public download for now. **It's available on request:** [message me on LinkedIn](https://linkedin.com/in/yaseenelmehrek).
+
+It skips the separate claim check that the full report gets, so I measured it on the sample person. 0 of 30 claims needed a correction, or 1 of 30 counted strictly. That's one person and short answers, graded by the same Claude model that wrote them, so it isn't directly comparable to the numbers below. I changed two of its rules afterwards and haven't measured it again.
+
 ## Results and what I learned
 
 **The quotes are real.** Across the 19 profiles I've saved, 2,505 of 2,509 quotes matched their post, and the other 4 were dropped. A real quote can still be misread, which is what the next two checks are for.
@@ -63,6 +74,7 @@ What I took from that:
 - **These tests are small.** They cover one judge (me) and one recipient. The real test is whether people reply.
 
 ### Known limits
+- **LinkedIn and X restrict this kind of data use.** Both limit scraping and reuse of their content without permission. Resonance gets public posts through Social Fetch and never uses anyone's login, but that doesn't settle the question, and each user is responsible for how they use it.
 - **It's only as current as the last fetch.** Saved posts don't update on their own. `--refresh` fetches them again.
 - **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
 - **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead told different stories, and one bridge point was no help. I corrected the top sentence on the sample page by hand, but the tool can still do this.
@@ -77,7 +89,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **241 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **288 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 
@@ -92,6 +104,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 ## Privacy and responsible use
 - **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text I paste in.
 - **Saved data stays on my computer.** Posts, profiles and reports are saved in folders that git ignores. To do its work, Resonance sends the person's handle to Social Fetch, and the posts and my background to the Claude API.
+- **Inside Claude, the posts it reads go to Anthropic.** The files stay on my Mac, but anything Claude reads in a chat is sent to Anthropic, like the rest of the chat.
 - **Easy to delete.** `resonance forget <handle>` deletes everything Resonance saved for that person.
 - **One person at a time, and no sending.** There is no bulk mode. It's for writing one careful message, not for spam.
 - **No profiles of people I contact.** I don't publish them, and the founder I tested on isn't named in this repo.
