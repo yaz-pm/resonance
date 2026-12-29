@@ -3,6 +3,7 @@ Uses the fake Claude in conftest.py, so no model calls are made."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from pathlib import Path
@@ -96,7 +97,9 @@ def test_talking_points_lead_first_then_the_bridge_the_rules_and_the_gap(fake_ap
 def test_synthesis_uses_opus_with_the_checked_findings(fake_api, tmp_path, about_me):
     full_run(fake_api)
     synth = [c for c in fake_api.llm.calls if c["output_type"] not in ("ExtractionResult", "SupportResult")]
-    assert sum(c["output_type"] == "SupportResult" for c in fake_api.llm.calls) == 3  # one check after each (YAS-24)
+    order = [c["output_type"] for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"]
+    # each one is followed by its check, in one or more batches (YAS-24, YAS-25)
+    assert [k for k, _ in itertools.groupby(order)] == ["Profile", "SupportResult", "WorldModel", "SupportResult", "MatchResult", "SupportResult"]
     # the world model comes first, so the talking points fit the person's rules (YAS-15)
     assert [c["output_type"] for c in synth] == ["Profile", "WorldModel", "MatchResult"]
     assert all(c["model"] == "claude-opus-5-5" for c in synth)
@@ -158,7 +161,7 @@ def test_without_about_me_the_match_is_skipped_but_the_profile_is_written(fake_a
     assert "Talking points will be skipped: about_me.md was not found" in result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
     assert "_Skipped: about_me.md was not found" in section(report, "Talking points")
-    assert [c["output_type"] for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"] == ["Profile", "SupportResult"]
+    assert {c["output_type"] for c in fake_api.llm.calls} == {"ExtractionResult", "Profile", "SupportResult"}
     run = json.loads((run_dir(tmp_path) / "run.json").read_text())
     assert run["about_me_snapshot"] is None and "skipped" in run["match"]
 

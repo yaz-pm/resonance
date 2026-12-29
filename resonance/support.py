@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -177,22 +178,42 @@ def _apply(claims: list[Claim], reply: SupportResult, check: ReportCheck) -> Non
             claim.obj.stated = found.stated
 
 
+def _batches(claims: list[Claim]) -> list[list[Claim]]:
+    """Even batches of at most SUPPORT_BATCH claims, in order, so claims from one section stay together."""
+    n = -(-len(claims) // config.SUPPORT_BATCH)
+    return [claims[len(claims) * i // n:len(claims) * (i + 1) // n] for i in range(n)]
+
+
 def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source], now: str, check: ReportCheck, step, what: str):
     """The result with every claim checked against its posts, and the step's record (None if nothing to check).
-    If the call fails, the claims stay, the report says they weren't checked, and the rules in code still run."""
+    Batches run side by side. If one fails, its claims stay, the report says they weren't checked, and the rules in
+    code still run on them."""
     result = result.model_copy(deep=True)
     claims, s = claims_in(result), None
     if claims:
-        def call():
-            reply = llm.call(model=config.SUPPORT_MODEL, system=_system(), user=build_prompt(claims, sources, now),
+        batches, system, label = _batches(claims), _system(), what.replace("_", " ")
+
+        def ask(batch: list[Claim]) -> StepResult:
+            reply = llm.call(model=config.SUPPORT_MODEL, system=system, user=build_prompt(batch, sources, now),
                              max_tokens=config.SUPPORT_MAX_TOKENS, effort=config.SUPPORT_EFFORT, output_type=SupportResult)
             return StepResult.from_reply(f"check_{what}", reply, config.SUPPORT_MODEL)
-        s = step(f"Checking each claim against its posts: {what.replace('_', ' ')}", call)
-        if s.error:
-            check.warnings.append(f"The final check of the {what.replace('_', ' ')} failed ({s.error}), so its claims "
-                                  "weren't compared with their posts. Check them by hand.")
-        else:
-            _apply(claims, s.result, check)
+
+        def call() -> StepResult:
+            with ThreadPoolExecutor(max_workers=config.SUPPORT_WORKERS) as pool:
+                parts = list(pool.map(ask, batches))
+            return StepResult(name=f"check_{what}", result=parts, error="; ".join(p.error for p in parts if p.error) or None,
+                              input_tokens=sum(p.input_tokens for p in parts), output_tokens=sum(p.output_tokens for p in parts),
+                              cost=sum(p.cost for p in parts), served_by=parts[0].served_by,
+                              fell_back=any(p.fell_back for p in parts))
+
+        s = step(f"Checking each claim against its posts: {label}", call)
+        for batch, part in zip(batches, s.result or [None] * len(batches)):  # in order, so reports come out the same way
+            if part is None or part.error:
+                check.warnings.append(f"The final check of {len(batch)} claims in the {label} failed "
+                                      f"({part.error if part else s.error}), so they weren't compared with their posts. "
+                                      "Check them by hand.")
+            else:
+                _apply(batch, part.result, check)
         apply_rules(claims, verified, sources, check)
         if isinstance(result, Critique):
             kept = {i for c in claims if c.own_ids is not None for i in c.own_ids}

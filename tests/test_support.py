@@ -96,6 +96,26 @@ def test_the_check_sees_the_full_posts_their_dates_today_and_the_current_role():
     assert "<today>2024-01-01</today>" in llm.user and "Nothing here shows their current role" in llm.user
 
 
+def test_batches_run_side_by_side_and_one_failure_leaves_the_rest_checked():
+    import threading
+    from resonance.extract import ModelReply
+    meet = threading.Barrier(3, timeout=5)  # passes only if all three calls are running at once
+
+    class Llm(Checker):
+        def call(self, **k):
+            meet.wait()
+            if '"claim": "Claim 0."' in k["user"]:
+                return ModelReply(None, 10, 0, "refusal", "declined")
+            return super().call(**k)
+
+    check = ReportCheck()
+    out, s = support.final_check(Llm(), profile(values=[point(f"Claim {i}.", "P7") for i in range(20)]), set(SOURCES), SOURCES, "",
+                                 check, lambda _, f: f(), "profile")
+    assert [p.text for p in out.values] == [f"Claim {i}." for i in range(20)]
+    assert len(check.warnings) == 1 and "6 claims in the profile failed (declined)" in check.warnings[0]
+    assert s.input_tokens == 210 and s.error == "declined"
+
+
 def test_a_failed_check_warns_and_the_rules_in_code_still_run():
     check = ReportCheck()
     failed = lambda _, f: StepResult(name="check_profile", result=None, error="declined")  # noqa: E731

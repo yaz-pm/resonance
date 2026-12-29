@@ -47,7 +47,7 @@ The result is one report with the profile, the talking points, the sources and t
 | Sample person | 19 of 74 | 5 of 73 |
 | Second person, kept private | 35 of 73 | 3 of 68 |
 
-I wrote the rules after seeing mistakes in both people's earlier reports, so the next test is someone they haven't seen. The sample page still shows the earlier run, with its corrections listed.
+These audits covered every claim. Later ones check a random sample of about 30 claims per report. I wrote the rules after seeing mistakes in both people's earlier reports, so the next test is someone they haven't seen. The sample page still shows the earlier run, with its corrections listed.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -70,7 +70,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **199 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **200 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 

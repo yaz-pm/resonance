@@ -48,7 +48,9 @@ SYNTH_TYPICAL_OUTPUT_TOKENS = 8_000  # per call, for the "about" figure
 # The final check that each claim says only what its posts say (YAS-24, owner's rules of 2026-12-28).
 SUPPORT_MODEL = SYNTH_MODEL
 SUPPORT_EFFORT = "high"
-SUPPORT_MAX_TOKENS = 24_000  # per call, includes thinking
+SUPPORT_MAX_TOKENS = 12_000  # per call, includes thinking
+SUPPORT_BATCH = 8  # claims per call; the calls run side by side
+SUPPORT_WORKERS = 4
 SEVERAL_POSTS = 3  # "often" and the like need at least this many cited posts
 RECENT_DAYS = 365  # a claim whose newest post is older than this has to say when
 

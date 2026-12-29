@@ -419,7 +419,7 @@ def _checks_record(checks: list[StepResult | None]) -> dict:
     done = [c for c in checks if c is not None]
     return {"model": config.SUPPORT_MODEL, "errors": [f"{c.name}: {c.error}" for c in done if c.error],
             "input_tokens": sum(c.input_tokens for c in done), "output_tokens": sum(c.output_tokens for c in done),
-            "cost_usd": round(sum(c.cost for c in done), 4)}
+            "cost_usd": round(sum(c.cost for c in done), 4), "seconds": round(sum(c.seconds for c in done), 1)}
 
 
 def _limit_note(limit: float) -> str:
