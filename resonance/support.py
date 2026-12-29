@@ -89,10 +89,14 @@ def claims_in(result) -> list[Claim]:
 
 # --- the rules in code ------------------------------------------------------------------------
 
+# Only where the sentence itself says the person does it often: "They often...", "In 2023, their comments were usually...".
+# In "They said they had always wanted one", the word is part of what they said, not a claim about a habit.
 _OFTEN = re.compile(
-    r"\b(often|always|regularly|frequently|constantly|consistently|repeatedly|usually|typically|routinely|habitually|"
-    r"generally|again and again|tends? to|recurring|(?:keep|keeps|kept) (?:\w+ing)|(?:come|comes|return|returns) back to|"
-    r"returns? to|most of their posts|many of their posts)\b", re.I)
+    r"(?:^|[.!?;:]\s+)(?:(?:In|Through|Throughout|Between|From|Since|During) [^,.]{1,40}, )?(?:they|their [\w' -]{1,40}?)\s+"
+    r"(?:(?:have|had|are|were|also)\s+)*"
+    r"(?:(?:often|always|regularly|frequently|constantly|consistently|repeatedly|usually|typically|routinely|habitually|"
+    r"generally)\b|tend(?:s|ed)? to\b|(?:keep|keeps|kept) \w+ing\b|(?:come|comes|came|return|returns|returned) back to\b|"
+    r"returns? to\b)|\bagain and again\b", re.I)
 _QUOTED = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]")
 _YEAR = re.compile(r"\b(?:19|20)\d\d\b")
 

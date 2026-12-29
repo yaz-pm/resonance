@@ -115,6 +115,11 @@ def test_a_failed_check_warns_and_the_rules_in_code_still_run():
     ("They keep a notebook.", ["P7"], False),
     ("They wrote \"I often fail\".", ["P7"], False),
     ("They praised one team.", ["P7"], False),
+    ("They said they had always wanted a tool like it.", ["P7"], False),
+    ("In 2026, they said they struggle with saying yes too often.", ["P7"], False),
+    ("In 2023, they regularly credited others.", ["P7"], True),
+    ("Their comments are often short.", ["P7"], True),
+    ("They wrote one post. They also usually reply.", ["P7"], True),
 ])
 def test_often_needs_several_posts(text, ids, flagged):
     assert support.too_often(text, ids) is flagged

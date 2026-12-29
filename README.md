@@ -26,19 +26,28 @@ flowchart TD
     C -->|quote not in the post| D["Dropped"]
     C -->|quote is real| E["Cited profile and<br/>their rules for messages"]
     F["My background<br/>and goal"] --> G["Talking points"]
-    E -->|Opus 5.5 writes| G
+    E -->|Opus 5.5 writes, then checks<br/>each claim against its posts| G
     G --> H["I write the message"]
     H -->|Opus 5.5 predicts how they'd read it| I["Critique"]
     I --> J["I edit and send"]
 ```
 
-The result is one report with the profile, the talking points, the sources and the citation check. Full runs have cost me $0.61 to $1.66 in Claude usage and taken 2 to 8 minutes, not counting the fetch. Those figures include the drafting step I've since cut.
+The result is one report with the profile, the talking points, the sources and the citation check. The two full runs with the current version cost $1.01 and $1.16 in Claude usage and took 4 to 5 minutes, not counting the fetch. A critique of my message cost $0.25.
 
 ## Results and what I learned
 
 **The citations hold up.** Across every profile saved so far, 2,178 of 2,182 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still check by hand. The page lists every correction.
 
 **It credits the right person.** People often post other people's ideas: a guest's takeaways, a quote, a repost. Every quote is tagged with whose view it is, and code won't let someone else's view back a claim about what the person believes. In a blind audit of the sample report, guests' views credited to the host fell from 11 to 0, and corrections needed fell from 24 to 13.
+
+**It says only what the posts say.** Real quotes can still be stretched: one post becomes a habit, or an old job becomes a current one. So a last step rereads every claim next to its posts and softens or drops the ones that go too far. A separate Claude agent then checked old and new reports without being told which was which:
+
+| Claims that needed a correction | Before | After |
+|---|---|---|
+| Sample person | 19 of 74 | 5 of 73 |
+| Second person, kept private | 35 of 73 | 3 of 68 |
+
+I wrote the rules after seeing mistakes in both people's earlier reports, so the next test is someone they haven't seen. The sample page still shows the earlier run, with its corrections listed.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -61,13 +70,14 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **172 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **199 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 
 | Decision | Why | What it costs |
 |---|---|---|
 | **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
+| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | About $0.45 more per run, which roughly doubles the cost. |
 | **Two models** | Sonnet 5.5 does the bulk reading for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
 | **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
 | **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the talking points. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
