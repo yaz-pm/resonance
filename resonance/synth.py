@@ -12,6 +12,7 @@ from string import Template
 
 from . import config, pricing
 from .chunking import estimate_tokens
+from .deadlines import deadline
 from .extract import LLM, ModelReply, load_prompt
 from .models import Finding, MatchResult, Profile, Source
 
@@ -77,7 +78,8 @@ def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: 
     post's date, so the brief can say what's recent (YAS-26)."""
     ids = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
     dated = sorted(((sources[i].published_at or "")[:10], i) for i in ids if i in (sources or {}))
-    dates = "\n".join(f"{i} {day or 'no date'} {sources[i].kind}" for day, i in reversed(dated))
+    dates = "\n".join(f"{i} {day or 'no date'} {sources[i].kind}" + (f", deadline {end}" if (end := deadline(sources[i])) else "")
+                      for day, i in reversed(dated))
     name_block = f"<person_name>\n{person_name.strip()}\n</person_name>\n\n" if person_name and person_name.strip() else ""
     return Template(load_prompt("match_user.txt")).substitute(
         name_block=now + name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),

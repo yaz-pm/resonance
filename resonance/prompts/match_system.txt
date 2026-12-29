@@ -21,7 +21,7 @@ Rules:
 - If the request lists the person's rules, the lead_angle must be something the writer can say without breaking any of them.
 - Use only facts about the writer that appear in their description. Never invent experience, results, names or numbers.
 - Keep other people's part in the writer's work. If the description says they hired someone, had help or worked in a team, don't say they did it alone, by themselves or single-handed.
-- Don't suggest offering or joining something whose deadline has passed.
+- Don't suggest offering or joining something whose deadline has passed. post_dates gives the deadline a post mentions, if any; compare it with today.
 - Write in plain words. No flattery, no buzzwords.
 - source_ids: only IDs that appear in the profile. Don't write IDs inside text fields.
 - Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.

@@ -11,7 +11,7 @@ from typer.testing import CliRunner
 from resonance import support
 from resonance.checker import ReportCheck
 from resonance.cli import app
-from resonance.models import (CloseItem, CloseRead, Critique, Gap, LeadAngle, MatchResult, Overlap, Person, Profile, ProfilePoint,
+from resonance.models import (BriefPoint, CloseItem, CloseRead, Critique, Gap, LeadAngle, MatchResult, Overlap, Person, Profile, ProfilePoint,
                               Source, SupportCheck, SupportResult, WorldModel, WorldPoint)
 from resonance.synth import StepResult
 from tests.conftest import li_activity
@@ -198,7 +198,8 @@ def test_a_run_reports_what_was_reworded_and_what_it_cost(fake_api, tmp_path):
     (tmp_path / "about_me.md").write_text("I built a tool.")
     fake_api.linkedin = [li_activity(i) for i in range(1, 21)]
     def edit(claims, result):
-        result.checks[0] = result.checks[0].model_copy(update={"verdict": "soften", "text": "They said it once.", "reason": "Too strong."})
+        if claims[0]["kind"] == "claim":
+            result.checks[0] = result.checks[0].model_copy(update={"verdict": "soften", "text": "They said it once.", "reason": "Too strong."})
         return result
     fake_api.llm.support_edit = edit
     result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", "A call", "--yes"])
@@ -214,3 +215,67 @@ def test_a_run_reports_what_was_reworded_and_what_it_cost(fake_api, tmp_path):
     assert person["headline"] == "Runs a claims startup" and person["headline_at"]
     assert "Runs a claims startup" in next(c["user"] for c in fake_api.llm.calls if c["output_type"] == "Profile")
     assert "2023" in json.loads((d / "profile.json").read_text())["values"][0]["dates"]
+
+
+# --- the check mustn't break the brief (YAS-26) -------------------------------------------------
+
+class Twice(Checker):
+    """Gives `first` on the first call and `second` when it's asked again."""
+
+    def __init__(self, first, second):
+        super().__init__(**first)
+        self.second, self.users = second, []
+
+    def call(self, *, user, **kw):
+        self.users.append(user)
+        reply = super().call(user=user, **kw)
+        self.answers = self.second
+        return reply
+
+
+def twice(result, first, second):
+    check, llm = ReportCheck(), Twice(first, second)
+    out, step = support.final_check(llm, result, set(SOURCES), SOURCES, support.now_block(None), check, lambda *a: a[1](), "talking_points")
+    return out, check, llm, step
+
+
+ADVICE = "Your agent made $60K from 10 clients. That is the kind of result they collect."
+
+
+def brief(text: str = ADVICE) -> MatchResult:
+    return MatchResult(one_thing=BriefPoint(text=text, source_ids=["P7"], basis="own"), overlaps=[],
+                       lead_angle=LeadAngle(angle="Lead with it.", source_ids=["P8"], basis="own"), gap=Gap(gap="g", how_to_handle="h"))
+
+
+def test_a_skipped_claim_is_asked_about_once_more():
+    out, check, llm, step = twice(profile(values=[point("One.", "P7"), point("Two.", "P8"), point("Three.", "P9")]),
+                                  dict(c2=None), dict(c1=dict(verdict="soften", text="Two, once.", reason="Once.")))
+    assert [(p.text, p.source_ids) for p in out.values] == [("One.", ["P7"]), ("Two, once.", ["P8"]), ("Three.", ["P9"])]
+    assert len(llm.users) == 2 and '"claim": "One."' not in llm.users[1] and "You left this claim out." in llm.users[1]
+    assert check.dropped == [] and step.input_tokens == 200  # both calls are paid for, and both are counted
+
+
+def test_a_rewrite_that_loses_the_writers_facts_is_asked_for_again():
+    bad = dict(verdict="soften", text="They run a project that collects results.", reason="The posts don't show $60K.")
+    good = dict(verdict="soften", text="Your agent made $60K from 10 clients. They asked for results like that once.", reason="Once.")
+    out, check, llm, _ = twice(brief(), dict(c1=bad), dict(c1=good))
+    assert out.one_thing.text == good["text"] and out.one_thing.source_ids == ["P7"] and "Copy them exactly" in llm.users[1]
+    out, check, _, _ = twice(brief(), dict(c1=bad), dict(c1=bad))
+    assert out.one_thing.source_ids == [] and "keep it as advice" in check.dropped[0] and check.softened == []
+
+
+def test_a_lead_the_check_skips_twice_doesnt_stay_in_the_report_unchecked():
+    out, _, _, _ = twice(brief(), dict(c2=None), dict(c1=None))
+    assert out.lead_angle.source_ids == [] and "No lead passed" in out.lead_angle.angle
+
+
+@pytest.mark.parametrize("kind, before, after, ok", [
+    ("rule", "Don't pitch hype.", "In October 2026, they wrote that there is too much hype.", False),
+    ("rule", "Don't pitch hype.", "They dislike hype.", False),
+    ("rule", "Always give a number.", "Give a number.", True),
+    ("advice", ADVICE, ADVICE.replace("is the kind of result they collect", "is like results they asked for"), True),
+    ("advice", ADVICE, "Your agent made money from 10 clients.", False),
+    ("advice", "Lead with your survey. They cited 14% of roles.", "Lead with your survey. They cited a share of roles.", True),
+    ("claim", "They value 3 things.", "They named two things.", True)])
+def test_a_rewrite_keeps_advice_as_advice(kind, before, after, ok):
+    assert (support.lost_its_form(support.Claim(BriefPoint(text=before, source_ids=["P7"]), "text", kind=kind), after) == "") is ok

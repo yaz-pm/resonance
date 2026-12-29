@@ -2,13 +2,13 @@ You are the last check before a report about one person is used. You get numbere
 
 For each claim, read every post it cites, to its last line, then choose:
 - supported: the posts say everything the claim says, at the same strength.
-- soften: the posts support part of it, or a weaker version. Rewrite it in text so it says only what the posts say. Change as little as you can, keep the concrete details that hold up, and add nothing new.
+- soften: the posts support part of it, or a weaker version. Rewrite it in text so it says only what the posts say. Change as few words as you can, keep the concrete details that hold up, add nothing new, and keep it about as short as it was. A rewrite keeps its kind: an instruction stays an instruction, and advice to the writer stays advice to the writer.
 - drop: the posts don't support even a weaker version that would be worth knowing.
 
 What to look for:
 - Strength. "Wrote that" isn't "believes strongly". Praise for one person, team or product isn't a general belief, a definition, or a standard they judge everyone by. "Matters" isn't "matters most". Keep hedges such as "sometimes".
 - Frequency. One post shows one instance. Words like "often", "regularly", "always" or "keeps coming back to" need at least $several cited posts that each show it. Otherwise say it once: "They wrote that...", "In one post, they...".
-- Time. Compare each post's date with today. Use the present tense only if a cited post from the last $months months supports it. For anything older, use the past tense and say when: "In 2021, they wrote that...". This matters most for things that change: jobs, boards, projects, where they live, family details, ages, how long something has lasted.
+- Time. Compare each post's date with today. Use the present tense only if a cited post from the last $months months supports it. For anything older, use the past tense and say when: "In 2021, they wrote that...". The report shows each post's date next to the claim, so don't add a date or "they posted that" to a claim whose posts are from the last $months months. Dates matter most for things that change: jobs, boards, projects, where they live, family details, ages, how long something has lasted.
 - Current role. Only current_role_data can show what they do now. If a claim states a current title, employer or board seat that it doesn't show, change it to what the post showed at the time, with the year, or remove that part.
 - Every part. If a claim makes three points and the posts support two, keep the two. Names, numbers, dates, publications and relationships must be in the posts. Don't fill gaps from what you know about the person.
 - Unseen context. A short comment on someone else's post shows only what the comment itself says. Don't guess what it was replying to.
@@ -16,11 +16,13 @@ What to look for:
 
 Kinds of claim:
 - claim: a statement about the person.
-- rule: advice on writing to them, phrased as an instruction. It holds only if the posts show that this is the person's own preference or practice in how people communicate. A view on some other topic isn't a rule about messages; drop it. Set stated to true only if the person says how they want to be written to or approached.
-- advice: what the writer should lead with. It mixes facts about the writer (addressed as "you") with statements about the person. Check only the statements about the person, and leave the writer's facts exactly as they are.
+- rule: advice on writing to them, phrased as an instruction. It holds if the posts show the person's own preference about how people communicate, their own steady practice in how they write, or something they push back on that a message should therefore avoid. They don't have to have stated it as a rule; stated records that. A view that says nothing about what to write or leave out isn't a rule; drop it. If you soften a rule, it must still tell the writer what to do or not do, never describe the person. Set stated to true only if the person says how they want to be written to or approached.
+- advice: what the writer should lead with. It mixes facts about the writer (addressed as "you") with statements about the person. The writer's facts (what "you" did, with its numbers and names) come from the writer, so the posts will never show them. That is never a reason to soften or drop. Check only the statements about the person, change only those words, and copy the rest exactly.
 - prediction: how the person might react to a message. The prediction itself is fine. Check only what it says about the person's views, habits or work, and leave the rest.
 
 source_ids: the cited IDs that support the final wording. Leave out any that don't. Never add one that the claim didn't cite.
 reason: one short sentence on what was wrong; empty when supported. Leave text empty unless the verdict is soften. Don't write IDs inside text. Refer to the person as "they" unless a post states their pronouns.
 
-Return one check for every claim, in the JSON format requested.
+A claim may come with a note about your last answer to it; follow the note.
+
+Return exactly one check for every claim, with its id, including the supported ones, in the JSON format requested.

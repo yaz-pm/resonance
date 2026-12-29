@@ -1,8 +1,9 @@
 """Does each claim say exactly what its posts say, and no more? (YAS-24)
 
 Two parts, run on the profile, the world model, the talking points and the critique:
-  1. a final check: Opus reads each claim next to the full text of the posts it cites, and keeps, softens or
-     drops it. A claim it skips is dropped;
+  1. a final check: the model reads each claim next to the full text of the posts it cites, and keeps, softens or
+     drops it. It's asked once more about a claim it skipped, or whose rewrite is no longer advice (YAS-26). A claim
+     that still fails is dropped;
   2. rules in code, applied afterwards, so a softened claim has to pass them too:
      - a word like "often" needs several posts;
      - a claim whose newest post isn't recent has to say when.
@@ -14,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from . import config, pricing
@@ -150,12 +151,13 @@ def apply_rules(claims: list[Claim], verified: set[str], sources: dict[str, Sour
 
 # --- the final check --------------------------------------------------------------------------
 
-def build_prompt(claims: list[Claim], sources: dict[str, Source], now: str) -> str:
-    lines = [json.dumps({"id": f"c{i}", "kind": c.kind, "claim": c.text, "source_ids": c.ids}, ensure_ascii=False)
+def build_prompt(claims: list[Claim], sources: dict[str, Source], now: str, notes: list[str] | None = None) -> str:
+    lines = [json.dumps({"id": f"c{i}", "kind": c.kind, "claim": c.text, "source_ids": c.ids}
+                        | ({"note": notes[i - 1]} if notes else {}), ensure_ascii=False)
              for i, c in enumerate(claims, 1)]
     cited = sorted({i for c in claims for i in c.ids if i in sources}, key=lambda s: (s[0], int(s[1:])))
     posts = "\n\n".join(format_source(sources[i]) for i in cited)
-    return f"{now}<claims>\n" + "\n".join(lines) + f"\n</claims>\n\n<posts>\n{posts}\n</posts>\n"
+    return f"{now}<claims>\n" + "\n".join(lines) + f"\n</claims>\n\n<posts>\n{posts}\n</posts>\n\nReturn {len(claims)} checks, c1 to c{len(claims)}.\n"
 
 
 def _system() -> str:
@@ -167,19 +169,62 @@ REMOVED = {"prediction": "The posts don't support this point, so it was removed.
            "advice": "No lead passed the final check. Run `resonance match` for a new one."}
 
 
+_YOU = re.compile(r"\byou(?:r|rs|'ve|'re|\u2019ve|\u2019re)?\b", re.I)
+_NUMBER = re.compile(r"\d[\d,.]*\d|\d")
+_ABOUT_THEM = re.compile(r"\s*(?:(?:In|On|Since|From|Through|Throughout) [^,]{1,40}, )?(?:they|their|he|his|she|her)\b", re.I)
+
+
+def lost_its_form(claim: Claim, text: str) -> str:
+    """Why a rewrite can't be used as advice, or "". The check may correct what is said about the person, but it
+    mustn't turn advice into a description or take out the writer's own facts."""
+    if claim.kind == "rule" and _ABOUT_THEM.match(text) and not _ABOUT_THEM.match(claim.text):
+        return "Your rewrite described the person. Keep it an instruction to the writer, or drop it."
+    if claim.kind == "advice":
+        ours = " ".join(s for s in re.split(r"(?<=[.!?])\s+", claim.text) if _YOU.search(s))
+        gone = [n for n in _NUMBER.findall(ours) if n not in text]
+        if gone or (_YOU.search(claim.text) and not _YOU.search(text)):
+            return ("Your rewrite took out the writer's own facts, which the posts can't show. Copy them exactly and "
+                    "change only what is said about the person.")
+    return ""
+
+
+def _redo(claims: list[Claim], reply: SupportResult) -> dict[int, str]:
+    """The claims to ask about once more (by position), and what to say about each."""
+    by_id, notes = {c.id: c for c in reply.checks}, {}
+    for i, claim in enumerate(claims):
+        found = by_id.get(f"c{i + 1}")
+        note = ("You left this claim out." if found is None
+                else lost_its_form(claim, found.text) if found.verdict == "soften" else "")
+        if note:
+            notes[i] = note
+    return notes
+
+
+def _merge(first: SupportResult, second: SupportResult, positions: list[int]) -> SupportResult:
+    """The second answers replace the first ones, with their numbers put back."""
+    again = {f"c{positions[int(c.id[1:]) - 1] + 1}": c for c in second.checks
+             if re.fullmatch(r"c\d+", c.id) and 1 <= int(c.id[1:]) <= len(positions)}
+    return SupportResult(checks=[c for c in first.checks if c.id not in again]
+                         + [c.model_copy(update={"id": k}) for k, c in again.items()])
+
+
 def _apply(claims: list[Claim], reply: SupportResult, check: ReportCheck) -> None:
     by_id = {c.id: c for c in reply.checks}
     for i, claim in enumerate(claims, 1):
         found = by_id.get(f"c{i}")
         before = claim.text
         if found is None:
-            check.dropped.append(f"\"{before}\" (the final check skipped it)")
-            claim.set(before, [])
+            check.dropped.append(f"\"{before}\" (the final check skipped it twice)")
+            claim.set(REMOVED.get(claim.kind, before), [])
             continue
         kept = [s for s in claim.ids if s in found.source_ids]  # it can remove a source, never add one
         text = found.text.strip() if found.verdict == "soften" else before
         if found.verdict == "drop" or not kept or not text:
             check.dropped.append(f"\"{before}\" ({found.reason or 'its posts do not support it'})")
+            claim.set(REMOVED.get(claim.kind, before), [])
+            continue
+        if found.verdict == "soften" and lost_its_form(claim, text):
+            check.dropped.append(f"\"{before}\" (the final check couldn't correct it and keep it as advice)")
             claim.set(REMOVED.get(claim.kind, before), [])
             continue
         if text != before:
@@ -205,9 +250,19 @@ def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source]
         batches, system, label = _batches(claims), _system(), what.replace("_", " ")
 
         def ask(batch: list[Claim]) -> StepResult:
-            reply = llm.call(model=config.SUPPORT_MODEL, system=system, user=build_prompt(batch, sources, now),
-                             max_tokens=config.SUPPORT_MAX_TOKENS, effort=config.SUPPORT_EFFORT, output_type=SupportResult)
-            return StepResult.from_reply(f"check_{what}", reply, config.SUPPORT_MODEL)
+            def once(part: list[Claim], notes: list[str] | None = None) -> StepResult:
+                reply = llm.call(model=config.SUPPORT_MODEL, system=system, user=build_prompt(part, sources, now, notes),
+                                 max_tokens=config.SUPPORT_MAX_TOKENS, effort=config.SUPPORT_EFFORT, output_type=SupportResult)
+                return StepResult.from_reply(f"check_{what}", reply, config.SUPPORT_MODEL)
+
+            first = once(batch)
+            notes = {} if first.error else _redo(batch, first.result)
+            if not notes:
+                return first
+            second = once([batch[i] for i in notes], list(notes.values()))
+            return replace(first, result=first.result if second.error else _merge(first.result, second.result, list(notes)),
+                           input_tokens=first.input_tokens + second.input_tokens,
+                           output_tokens=first.output_tokens + second.output_tokens, cost=first.cost + second.cost)
 
         def call() -> StepResult:
             with ThreadPoolExecutor(max_workers=config.SUPPORT_WORKERS) as pool:
