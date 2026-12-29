@@ -198,6 +198,9 @@ def test_failure_part_way_keeps_posts_already_fetched(fake_api, tmp_path):
     result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
     assert result.exit_code == 0, result.output
     assert "kept 50 posts" in result.output
+    # so are the name and headline they carry, which the current-role rule needs (YAS-25)
+    person = json.loads((person_dir(tmp_path) / "person.json").read_text())
+    assert person["name"] == "Example Founder" and person["headline"] == "Runs a claims startup" and person["headline_at"]
     assert len(load(person_dir(tmp_path) / "sources" / "linkedin.json")) == 50
 
 

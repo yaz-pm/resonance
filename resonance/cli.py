@@ -177,10 +177,6 @@ def run(
                     person.linkedin_entity_id, display = client.linkedin_entity_id(li_handle)
                     person.name = person.name or display
                 posts = client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
-                person.name = person.name or next((p.author_name for p in posts if p.author_name), None)
-                headline = next((p.author_headline for p in posts if p.author_headline), None)
-                if headline:  # what they do now, which old posts can't show (YAS-24)
-                    person.headline, person.headline_at = headline, now_iso()
                 return posts
             out_of_credits = _fetch_source("LinkedIn", li_handle, "linkedin", fetch_linkedin, store, person)
         if fetch_x and not out_of_credits:
@@ -543,19 +539,28 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
     }
 
 
+def _save_fetched(store: PersonStore, person: Person, platform: str, raw: list) -> tuple[int, int]:
+    """Save the posts, plus the name and headline they carry, whether or not the fetch finished."""
+    person.name = person.name or next((p.author_name for p in raw if p.author_name), None)
+    headline = next((p.author_headline for p in raw if p.author_headline), None)
+    if headline:  # what they do now, which old posts can't show (YAS-24)
+        person.headline, person.headline_at = headline, now_iso()
+    return store.merge_fetched(person, platform, raw)
+
+
 def _fetch_source(label: str, handle: str, platform: str, fetch, store: PersonStore, person) -> bool:
     """Fetch one platform and save what came back, even if it stopped part way.
     Returns True if the account is out of credits, so later fetches should be skipped."""
     try:
         raw = fetch()
     except FetchFailed as e:
-        new, total_saved = store.merge_fetched(person, platform, e.partial)
+        new, total_saved = _save_fetched(store, person, platform, e.partial)
         typer.secho(f"{label}: stopped part way, kept {len(e.partial)} posts already fetched "
                     f"({new} new, {total_saved} saved).", fg="yellow", err=True)
         return _report_error(label, handle, e.cause)
     except SocialFetchError as e:
         return _report_error(label, handle, e)
-    new, total_saved = store.merge_fetched(person, platform, raw)
+    new, total_saved = _save_fetched(store, person, platform, raw)
     typer.echo(f"{label}: fetched {len(raw)} posts, {new} new, {total_saved} saved.")
     return False
 

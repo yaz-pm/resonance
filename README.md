@@ -32,7 +32,7 @@ flowchart TD
     I --> J["I edit and send"]
 ```
 
-The result is one report with the profile, the talking points, the sources and the citation check. The two full runs with the current version cost $1.01 and $1.16 in Claude usage and took 4 to 5 minutes, not counting the fetch. A critique of my message cost $0.25.
+The result is one report with the profile, the talking points, the sources and the citation check. The three latest full runs cost $1.01 to $1.56 in Claude usage, not counting the fetch. The newest took just under 4 minutes. A critique of my message cost $0.25.
 
 ## Results and what I learned
 
@@ -47,7 +47,12 @@ The result is one report with the profile, the talking points, the sources and t
 | Sample person | 19 of 74 | 5 of 73 |
 | Second person, kept private | 35 of 73 | 3 of 68 |
 
-These audits covered every claim. Later ones check a random sample of about 30 claims per report. I wrote the rules after seeing mistakes in both people's earlier reports, so the next test is someone they haven't seen. The sample page still shows the earlier run, with its corrections listed.
+Those two audits covered every claim. Later ones check a random sample of 30 claims per report:
+
+- **Someone new:** I wrote the rules after seeing mistakes in the first two people's reports, so I tried a third person, also kept private. 1 of 30 claims needed a correction.
+- **Without the last step:** I reran the first two people with the same rules but no last step. 13 of 60 claims needed a correction, against 3 of 60 with it, so I kept it.
+
+The sample page still shows the earlier run, with its corrections listed.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -63,6 +68,12 @@ What I took from that:
 - **The useful part was knowing what to say.** I kept the profile, the talking points and the critique of my own messages. The drafting code is in the git history.
 - **These tests are small.** They cover one judge (me) and one recipient. The real test is whether people reply.
 
+### Known limits
+- **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
+- **It can suggest something that's over.** A critique suggested pitching a project whose call for entries had closed. A deadline check catches some of these, not all.
+- **It can miss whose idea it is.** When someone passes on another person's idea in their own words, it may be credited to them. This happened with 3 quotes on the second person. The third person's posts had no case like it, so it's still untested.
+- **The auditor is also Claude,** and samples of 30 are small.
+
 ## How it was built
 I wrote the specs with Claude and made the product decisions. Claude Code wrote the code.
 
@@ -77,7 +88,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 | Decision | Why | What it costs |
 |---|---|---|
 | **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
-| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | About $0.45 more per run, which roughly doubles the cost. |
+| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | About $0.45 to $0.77 more per run, which roughly doubles the cost. |
 | **Two models** | Sonnet 5.5 does the bulk reading for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
 | **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
 | **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the talking points. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
