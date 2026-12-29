@@ -7,6 +7,10 @@ Then three sections:
 - psychology: how they make decisions, what earns their trust, and what loses it.
 - inbox_behavior: how they are likely to treat a message from a stranger: how much attention they give it, what makes them ignore one, and what makes them reply.
 
+Each profile point has a basis: own (what they think or did), shared (someone else's view they passed on) or habit (how they write or post). Give each of your points a basis too.
+- A rule must rest on own or habit points. A shared view is not a rule of theirs, however good the advice is.
+- Anywhere else, a point resting on a shared view must say so ("They shared <name>'s view that ...").
+
 Rules:
 - Each point is one specific statement in plain words, true of this person and not of anyone.
 - source_ids: only IDs that appear in the profile. Use the IDs of the profile points that support the statement.

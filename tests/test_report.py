@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 from resonance.checker import check_report
 from resonance.cli import app
 from resonance.extract import load_prompt
-from resonance.models import Gap, LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, Source
+from resonance.models import Citation, ExtractedFinding, Gap, LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, Source
 from resonance.synth import build_match_prompt
 from tests.conftest import li_activity
 
@@ -214,6 +214,8 @@ def test_synthesis_prompts_are_domain_neutral():
 
 def test_reposts_are_labelled_in_sources(fake_api, tmp_path, about_me):
     fake_api.linkedin = [li_activity(1), li_activity(2, repost=True)]
+    fake_api.llm.extra = [ExtractedFinding(category="value", claim="They shared Someone Else's view.", basis="shared", citations=[
+        Citation(source_id="P2", quote="LinkedIn post number 2", view="repost", whose="Someone Else")])]
     runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL, "--yes"])
     sources = section((run_dir(tmp_path) / "report.md").read_text(), "Sources")
     assert "repost (someone else's words)" in sources

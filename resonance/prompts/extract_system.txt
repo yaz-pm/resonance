@@ -10,11 +10,27 @@ Each finding has one category:
 
 Rules for every finding:
 - claim: one specific sentence about the person. Prefer the concrete detail over the generic one. "Values hard work" is too vague; say what kind, in what context.
+- basis: what the claim says about the person.
+  - own: what they themselves think, value, want, did or lived through.
+  - shared: they passed on someone else's view. The claim must name whose it is, in the form "They shared <name>'s view that ...".
+  - habit: how they write, or what kinds of things they post about. It says nothing about whether they agree with the content.
 - citations: one entry for each source the claim rests on. Each entry has:
   - source_id: the source's id attribute, exactly as written (for example "P12" or "S3"). Only cite sources in this batch.
   - quote: a short passage copied character for character from that same source, which shows why it supports the claim (usually one sentence, under 40 words). Don't fix typos, change capitalization, join separate passages or use "..." to skip words.
+  - view: whose view the quoted words express. Judge the quoted words, not who posted them.
+    - own: the person's own opinion, experience, choice or comment.
+    - relayed: a view held by someone they quote, host, summarize or introduce.
+    - repost: from a source marked as a repost.
+  - whose: the name of whoever holds the view when it isn't the person's own (or a short description, such as "a podcast guest", if no name is given). Empty when view is own.
 - Every citation is checked against its own source, and a citation whose quote isn't in that source is thrown out. Only cite a source if you can quote it. If no source has a passage that supports the claim, leave the finding out.
-- Sources marked as reposts are someone else's words. A claim based on one must say the person shared or amplified it, not that they said it.
+- Work out whose view it is before you write the claim. People often post other people's ideas in their own voice, without quotation marks. Treat these as relayed:
+  - a list of takeaways or lessons from a named person, episode, talk, book or article, including every item in the list;
+  - a quotation, or a line credited to someone ("via ...", a dash and a name);
+  - an introduction to someone else's article or guest post, including the argument it sums up, even when the credit comes only at the end;
+  - a list of topics from a conversation with a guest.
+  Read the whole post, to its last line, before you decide a view is the person's own.
+- In those same posts, the person's own framing is own: praise such as "this changed how I work", agreement, disagreement, or a story about themselves. Passing something on is not agreeing with it. Claim agreement only if they state it, and quote the words that state it.
+- An own claim needs an own quote; relayed and repost quotes are thrown out of it. If only relayed quotes support a view, write it as shared. Never drop the name to make it sound like the person's view.
 - Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.
 - Only claim what the sources show. What the person writes about their own life is fair to report; don't guess beyond it, and no findings about anyone else.
 

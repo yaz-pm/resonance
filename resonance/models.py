@@ -39,11 +39,18 @@ Category = Literal["background", "value", "hiring_signal", "pet_peeve", "recurri
 CheckStatus = Literal["passed", "failed"]
 
 
+# Whose view a quote is, and what a claim says about the person (YAS-22).
+View = Literal["own", "relayed", "repost"]  # their own words and view; someone they quote or interview; a repost
+Basis = Literal["own", "shared", "habit"]  # they believe or did it; they passed on someone's view; how they write or post
+
+
 class Citation(BaseModel):
     """One cited source and a passage copied exactly from that source."""
 
     source_id: str
     quote: str
+    view: View
+    whose: str  # who holds the view, when it isn't the person's own; else ""
 
 
 class ExtractedFinding(BaseModel):
@@ -52,6 +59,7 @@ class ExtractedFinding(BaseModel):
 
     category: Category
     claim: str
+    basis: Basis
     citations: list[Citation]
 
 
@@ -73,6 +81,7 @@ class Finding(BaseModel):
 
     category: Category
     claim: str
+    basis: Basis
     source_ids: list[str]  # IDs of the citations that checked out, the only ones later steps may cite
     citations: list[CheckedCitation]  # the citations that checked out
     dropped_citations: list[CheckedCitation] = Field(default_factory=list)  # each with its problem
@@ -86,6 +95,8 @@ class Finding(BaseModel):
 class ProfilePoint(BaseModel):
     text: str  # one specific statement about the person, without inline IDs
     source_ids: list[str]  # IDs from the checked findings that back it
+    basis: Basis | None = None  # None only in profiles saved before YAS-22; checked as "own"
+    whose: str = ""  # whose view it is, when basis is "shared"
 
 
 class Profile(BaseModel):
@@ -103,6 +114,7 @@ class Overlap(BaseModel):
     their_side: str  # what they care about
     your_side: str  # the true thing about the reader that meets it
     source_ids: list[str]  # backs their side
+    basis: Basis | None = None  # what their_side claims
 
 
 class Gap(BaseModel):
@@ -113,6 +125,7 @@ class Gap(BaseModel):
 class LeadAngle(BaseModel):
     angle: str
     source_ids: list[str]
+    basis: Basis | None = None  # what the angle claims about the person
 
 
 class Draft(BaseModel):
@@ -143,6 +156,7 @@ class WorldPoint(BaseModel):
     text: str
     source_ids: list[str]  # profile IDs that support it; empty only when inferred
     inferred: bool = False  # True: "unknown: inferred from role"
+    basis: Basis | None = None
 
 
 class WorldModel(BaseModel):

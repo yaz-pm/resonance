@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 from resonance import config
-from resonance.checker import ReportCheck, normalize
+from resonance.checker import OTHERS_VIEW, ReportCheck, normalize
 from resonance.critic import word_limit
 from resonance.models import Critique, MatchResult, Profile, WorldModel
 from resonance.report import ExtractionStats, render
@@ -218,10 +218,11 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         bundle["sources"][sid] = {"date": date, "label": label, "url": s.url, "quotes": quotes[sid],
                                   "text": s.text.strip() if entry.get("full_text") else None}
     ext = run["extraction"]
+    others = ext["drop_reasons"].get(OTHERS_VIEW, 0)  # real quotes, but not the person's own view (YAS-22)
     bundle["check"] = {
         "sources_read": len([s for s in by_id.values() if s.text.strip()]),
         "quotes_matched": sum(len(f["citations"]) for f in findings),
-        "quotes_dropped": ext["dropped_citations"],
+        "quotes_dropped": ext["dropped_citations"] - others, "others_views_dropped": others,
         "citations_in_report": _citations([bundle["profile"], bundle["points"], bundle["rules"], bundle["message"]]),
     }
     return bundle

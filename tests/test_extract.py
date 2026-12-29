@@ -26,10 +26,10 @@ def src(n: int, text: str | None = None, **kw) -> Source:
                   published_at=f"2026-01-{(n % 28) + 1:02d}T00:00:00+00:00", **kw)
 
 
-def finding(*cites, category="value") -> ExtractedFinding:
+def finding(*cites, category="value", basis="own", view="own", whose="") -> ExtractedFinding:
     """finding(("P1", "a quote"), ("P2", "another")): one citation per pair."""
-    return ExtractedFinding(category=category, claim="A claim.",
-                            citations=[Citation(source_id=s, quote=q) for s, q in cites])
+    return ExtractedFinding(category=category, claim="A claim.", basis=basis,
+                            citations=[Citation(source_id=s, quote=q, view=view, whose=whose) for s, q in cites])
 
 
 SOURCES = {s.id: s for s in [

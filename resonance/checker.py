@@ -4,7 +4,8 @@ A finding has one or more citations, each a source ID plus a quote from that sou
 A citation holds up when:
   - the ID exists in the person's sources;
   - the ID was in the chunk the model read (an ID from outside it is a guess);
-  - the quote is not empty and appears in that source's own text.
+  - the quote is not empty and appears in that source's own text;
+  - if the claim is about what the person themselves thinks or did, the quote is their own view (YAS-22).
 Citations that don't hold up are dropped: they're kept on file with the reason, but never
 passed on. The finding keeps the citations that held up, and fails only if none did.
 (Owner's choice, 2026-11-15: a copying slip in one quote shouldn't lose an important finding.)
@@ -20,7 +21,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from .models import (CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
+from .models import (Basis, CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
                      Overlap, Profile, ProfilePoint, Source)
 
 _TRANSLATE = str.maketrans({
@@ -37,6 +38,9 @@ def normalize(text: str) -> str:
     return _SPACE.sub(" ", text).strip()
 
 
+OTHERS_VIEW = "someone else's view, not their own"
+
+
 def _clean_quote(quote: str) -> str:
     q = normalize(quote)
     # The model sometimes wraps the quote in quote marks; those aren't part of the source.
@@ -45,8 +49,11 @@ def _clean_quote(quote: str) -> str:
     return q
 
 
-def check_citation(c: Citation, sources: dict[str, Source], chunk_ids: set[str]) -> CheckedCitation:
+def check_citation(c: Citation, sources: dict[str, Source], chunk_ids: set[str],
+                   basis: Basis = "own") -> CheckedCitation:
     quote = _clean_quote(c.quote)
+    # A repost is known from the post itself, so the model's tag can't override it.
+    view = "repost" if c.source_id in sources and sources[c.source_id].kind == "repost" else c.view
     if c.source_id not in sources:
         problem = f"{c.source_id}: no such source"
     elif c.source_id not in chunk_ids:
@@ -55,20 +62,27 @@ def check_citation(c: Citation, sources: dict[str, Source], chunk_ids: set[str])
         problem = f"{c.source_id}: empty quote"
     elif quote not in normalize(sources[c.source_id].text):
         problem = f"{c.source_id}: quote not found in this source"
+    elif basis == "own" and view != "own":
+        problem = f"{c.source_id}: {OTHERS_VIEW}"
     else:
         problem = None
-    return CheckedCitation(source_id=c.source_id, quote=c.quote, ok=problem is None, problem=problem)
+    return CheckedCitation(source_id=c.source_id, quote=c.quote, view=view, whose=c.whose, ok=problem is None,
+                           problem=problem)
 
 
 def check_finding(f: ExtractedFinding, chunk: int, sources: dict[str, Source],
                   chunk_ids: set[str]) -> Finding:
-    checked = [check_citation(c, sources, chunk_ids) for c in f.citations]
+    checked = [check_citation(c, sources, chunk_ids, f.basis) for c in f.citations]
     kept = [c for c in checked if c.ok]
     dropped = [c for c in checked if not c.ok]
     problems = [c.problem for c in dropped]
     if not checked:
         problems.append("no source cited")
-    return Finding(category=f.category, claim=f.claim, source_ids=[c.source_id for c in kept],
+    names = [c.whose for c in kept if c.view != "own"]
+    if kept and f.basis == "shared" and not credits(f.claim, names):
+        problems.append(f"passes on {OTHERS_VIEW}, without saying whose")
+        kept = []
+    return Finding(category=f.category, claim=f.claim, basis=f.basis, source_ids=[c.source_id for c in kept],
                    citations=kept, dropped_citations=dropped, chunk=chunk,
                    status="passed" if kept else "failed", problems=problems)
 
@@ -89,6 +103,65 @@ def passed(findings: list[Finding]) -> list[Finding]:
 # source that a checked finding quoted. Others are dropped and listed. A profile point or overlap
 # left with no citation is removed, so every claim in the report carries a checked citation.
 
+# Whose view a claim is (YAS-22) follows the same path. Each source ID carries what checked claims used it for:
+# "own", "shared" or "habit". A claim about what the person thinks keeps only the IDs that back their own view,
+# unless its text credits the view to the person who holds it.
+
+_PASSED_ON = re.compile(r"\b(shar(?:e|es|ed|ing)|pass(?:es|ed|ing)? (?:along|on)|relay\w*|quot(?:e|es|ed|ing)|"
+                        r"repost\w*|amplif\w*|featur\w*|highlight\w*|prais\w*|recommend\w*|cit(?:e|es|ed|ing))\b", re.I)
+_SOMEONE = re.compile(r"\b(guests?|interviewees?|someone else|other people|others)\b", re.I)
+
+
+def credits(text: str, names: list[str]) -> bool:
+    """True if the text says the person passed the view on, and whose it is: a name, or a word like "guest"."""
+    if not _PASSED_ON.search(text):
+        return False
+    words = {w.lower() for n in names for w in re.findall(r"[^\W\d_]{3,}", n) if w[0].isupper()}
+    return bool(_SOMEONE.search(text) or words & {w.lower() for w in re.findall(r"[^\W\d_]{3,}", text)})
+
+
+@dataclass
+class Evidence:
+    """What each checked source ID may support, and who else's views it carries."""
+
+    basis: dict[str, set[str]] = field(default_factory=dict)
+    names: dict[str, list[str]] = field(default_factory=dict)
+
+    def add(self, sid: str, basis: str, whose: str = "") -> None:
+        self.basis.setdefault(sid, set()).add(basis)
+        if whose:
+            self.names.setdefault(sid, []).append(whose)
+
+    @classmethod
+    def from_findings(cls, findings: list[Finding]) -> "Evidence":
+        out = cls()
+        for f in findings:
+            for c in f.citations:
+                out.add(c.source_id, f.basis, c.whose if c.view != "own" else "")
+        return out
+
+    @classmethod
+    def from_profile(cls, profile: Profile) -> "Evidence":
+        out = cls()
+        for name in Profile.model_fields:
+            for p in getattr(profile, name):
+                for sid in p.source_ids:
+                    out.add(sid, p.basis or "own", p.whose)
+        return out
+
+    def supports(self, sid: str, text: str, basis: str | None, may_share: bool = True) -> bool:
+        has = self.basis.get(sid, set())
+        if may_share and "shared" in has and credits(text, self.names.get(sid, [])):
+            return True
+        if basis == "shared":
+            return False
+        if basis == "own":
+            return "own" in has
+        if basis == "habit":
+            return bool(has & {"own", "habit"})
+        return "own" in has or has == {"habit"}  # not stated: anything that also carries another view needs credit
+
+
 INLINE_IDS = re.compile(r"\s*\[(?:[PS]\d+)(?:\s*,\s*[PS]\d+)*\]")
 
 
@@ -99,15 +172,18 @@ class ReportCheck:
     removed: list[str] = field(default_factory=list)  # claims removed because no citation held up
     inline_ids_removed: int = 0  # bracketed IDs found inside text, where they don't belong
     warnings: list[str] = field(default_factory=list)
+    evidence: Evidence | None = None  # whose view each ID carries; None skips that check
 
 
 def _keep_ids(ids: list[str], where: str, verified: set[str], sources: dict[str, Source],
-              check: ReportCheck) -> list[str]:
+              check: ReportCheck, text: str = "", basis: str | None = None, may_share: bool = True) -> list[str]:
     kept: list[str] = []
     for sid in ids:
         if sid in kept:
             continue
-        if sid in verified:
+        if sid in verified and check.evidence and not check.evidence.supports(sid, text, basis, may_share):
+            check.dropped.append(f"{where}: {sid} ({OTHERS_VIEW})")
+        elif sid in verified:
             kept.append(sid)
         else:
             reason = "not backed by a checked finding" if sid in sources else "no such source"
@@ -129,9 +205,9 @@ def check_profile(profile: Profile, verified: set[str], sources: dict[str, Sourc
         points = []
         for i, p in enumerate(getattr(profile, name), 1):
             text = _strip_inline(p.text, check)
-            ids = _keep_ids(p.source_ids, f"profile {name} #{i}", verified, sources, check)
+            ids = _keep_ids(p.source_ids, f"profile {name} #{i}", verified, sources, check, text, p.basis or "own")
             if ids:
-                points.append(ProfilePoint(text=text, source_ids=ids))
+                points.append(p.model_copy(update={"text": text, "source_ids": ids}))
             else:
                 check.removed.append(f"profile {name}: {text}")
         sections[name] = points
@@ -141,17 +217,24 @@ def check_profile(profile: Profile, verified: set[str], sources: dict[str, Sourc
 def check_match(match: MatchResult, verified: set[str], sources: dict[str, Source], check: ReportCheck) -> MatchResult:
     overlaps = []
     for i, o in enumerate(match.overlaps, 1):
-        ids = _keep_ids(o.source_ids, f"overlap #{i}", verified, sources, check)
+        ids = _keep_ids(o.source_ids, f"overlap #{i}", verified, sources, check, o.their_side, o.basis)
         o = Overlap(their_side=_strip_inline(o.their_side, check),
-                    your_side=_strip_inline(o.your_side, check), source_ids=ids)
+                    your_side=_strip_inline(o.your_side, check), source_ids=ids, basis=o.basis)
         if ids:
             overlaps.append(o)
         else:
             check.removed.append(f"overlap: {o.their_side}")
-    lead_ids = _keep_ids(match.lead_angle.source_ids, "lead angle", verified, sources, check)
-    if not lead_ids:
+    lead = match.lead_angle
+    lead_ids = _keep_ids(lead.source_ids, "lead angle", verified, sources, check, lead.angle, lead.basis)
+    angle = _strip_inline(lead.angle, check)
+    if not lead_ids and any(d.startswith("lead angle:") and OTHERS_VIEW in d for d in check.dropped):
+        check.removed.append(f"lead angle: {angle}")
+        check.warnings.append("The lead credited someone else's view to them, so it was removed. "
+                              "Run `resonance match` for a new one.")
+        angle = "No lead passed the check on whose view it is. Run `resonance match` for a new one."
+    elif not lead_ids:
         check.warnings.append("The lead angle has no checked citation; treat it as a suggestion.")
-    lead = LeadAngle(angle=_strip_inline(match.lead_angle.angle, check), source_ids=lead_ids)
+    lead = LeadAngle(angle=angle, source_ids=lead_ids, basis=lead.basis)
     gap = Gap(gap=_strip_inline(match.gap.gap, check), how_to_handle=_strip_inline(match.gap.how_to_handle, check))
     if len(overlaps) != 3:
         check.warnings.append(f"{len(overlaps)} overlaps after the check, not 3.")

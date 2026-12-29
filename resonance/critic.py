@@ -115,9 +115,10 @@ def check_world_model(world: WorldModel, verified: set[str], sources: dict[str, 
         points = []
         for i, p in enumerate(getattr(world, name), 1):
             text = _strip_inline(p.text, check)
-            ids = _keep_ids(p.source_ids, f"world model {name} #{i}", verified, sources, check)
+            ids = _keep_ids(p.source_ids, f"world model {name} #{i}", verified, sources, check, text, p.basis,
+                            may_share=name != "their_rules")  # a rule can't rest on someone else's view (YAS-22)
             if ids:
-                points.append(WorldPoint(text=text, source_ids=ids, inferred=False))
+                points.append(WorldPoint(text=text, source_ids=ids, inferred=False, basis=p.basis))
             elif p.inferred and name != "their_rules":  # a rule must rest on their own words
                 points.append(WorldPoint(text=text, source_ids=[], inferred=True))
             else:
@@ -129,7 +130,7 @@ def check_world_model(world: WorldModel, verified: set[str], sources: dict[str, 
 
 def _check_item(item: CloseItem, where: str, verified: set[str], sources: dict[str, Source],
                 check: ReportCheck) -> CloseItem:
-    ids = _keep_ids(item.source_ids, where, verified, sources, check)
+    ids = _keep_ids(item.source_ids, where, verified, sources, check, item.text)
     return CloseItem(text=_strip_inline(item.text, check), source_ids=ids, uncited=not ids)
 
 
@@ -178,7 +179,7 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
                              for name in CloseRead.model_fields})
     flags = []
     for i, f in enumerate(c.flags, 1):
-        ids = _keep_ids(f.source_ids, f"flag #{i}", verified, sources, check)
+        ids = _keep_ids(f.source_ids, f"flag #{i}", verified, sources, check, f.issue)
         if ids or f.kind in config.WORDING_FLAG_KINDS:  # wording flags need no citation (YAS-16)
             flags.append(f.model_copy(update={"issue": _strip_inline(f.issue, check), "source_ids": ids,
                                               "about_wording": not ids}))
@@ -186,7 +187,7 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
             check.removed.append(f"flag ({f.kind}): {f.issue}")
     changes = []
     for i, ch in enumerate(c.changes[:config.CRITIC_MAX_CHANGES], 1):
-        ids = _keep_ids(ch.source_ids, f"change #{i}", verified, sources, check)
+        ids = _keep_ids(ch.source_ids, f"change #{i}", verified, sources, check, ch.why)
         if not ids and not ch.about_wording:
             check.removed.append(f"change: {ch.current}")
         elif not _in_draft(ch.current, draft):
@@ -198,8 +199,10 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
         "subject_reaction": _strip_inline(c.subject_reaction, check),
         "opening_reaction": _strip_inline(c.opening_reaction, check),
         "verdict_reason": _strip_inline(c.verdict_reason, check),
-        "first_look_source_ids": _keep_ids(c.first_look_source_ids, "critique first look", verified, sources, check),
-        "verdict_source_ids": _keep_ids(c.verdict_source_ids, "critique verdict", verified, sources, check),
+        "first_look_source_ids": _keep_ids(c.first_look_source_ids, "critique first look", verified, sources, check,
+                                           f"{c.subject_reaction} {c.opening_reaction}"),
+        "verdict_source_ids": _keep_ids(c.verdict_source_ids, "critique verdict", verified, sources, check,
+                                        c.verdict_reason),
         "close_read": close, "flags": flags, "changes": changes})
 
 

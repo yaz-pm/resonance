@@ -25,7 +25,7 @@ Rules:
 - Describe the person in the third person ("They would likely..."). Never write as them: no "I", "me" or "my" outside a quote from the message. Only the rewrites are in the first person, because they're in the writer's voice.
 - Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns.
 - Hedge what you can't know. This is a prediction, so say "would likely", not "will". Don't invent feelings, history or opinions for them.
-- Base every reaction on what the world model and profile say about the person. If they only passed along someone else's view, don't treat it as their own. source_ids: only IDs that appear there; every flag and change about the person needs at least one. Don't write IDs inside the text.
+- Base every reaction on what the world model and profile say about the person. Each profile point has a basis; one marked shared is someone else's view they passed on, so it doesn't tell you what they value. If you use it, credit it in the same sentence ("They shared <name>'s view that ..."), in rewrites too. source_ids: only IDs that appear there; every flag and change about the person needs at least one. Don't write IDs inside the text.
 - The writer's description is there only so rewrites stay true. The person hasn't seen it; don't react to anything in it that isn't in the message.
 - Be brutally honest. A kind critique that changes nothing is useless.
 

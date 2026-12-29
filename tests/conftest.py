@@ -112,8 +112,8 @@ class FakeLLM:
         number = int(re.search(r"This is batch (\d+) of", user).group(1))
         if number in self.fail_chunks:
             return ModelReply(None, 1000, 0, "refusal", "the model declined (category: None)")
-        findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}",
-                                     citations=[Citation(source_id=sid, quote=text.strip()[:60])])
+        findings = [ExtractedFinding(category="value", claim=f"Claim about {sid}", basis="own",
+                                     citations=[Citation(source_id=sid, quote=text.strip()[:60], view="own", whose="")])
                     for sid, text in SOURCE_RE.findall(user)]
         reply = ModelReply(ExtractionResult(findings=findings + self.extra),
                            input_tokens=len(user) // 4, output_tokens=200 * len(findings), stop_reason="end_turn",
@@ -198,7 +198,8 @@ def _synthesize(self, *, model, user, output_type):
         for line in _between(user, "findings").splitlines():
             f = json.loads(line)
             sections[SECTION_OF[f["category"]]].append(
-                ProfilePoint(text=f["claim"], source_ids=[c["id"] for c in f["citations"]]))
+                ProfilePoint(text=f["claim"], source_ids=[c["id"] for c in f["citations"]], basis=f["basis"],
+                             whose=next((c["whose"] for c in f["citations"] if "whose" in c), "")))
         for name, point in self.profile_extra:
             sections[name].append(point)
         result = Profile(**sections)

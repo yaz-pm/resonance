@@ -16,7 +16,7 @@ import typer
 
 from . import config, pricing, ui
 from .chunking import chunk_sources
-from .checker import ReportCheck, check_match, check_profile
+from .checker import OTHERS_VIEW, Evidence, ReportCheck, check_match, check_profile
 from .extract import AnthropicLLM, CappedLLM, ChunkResult, LLM, clear_findings, estimate, run_extraction, save_chunk
 from .critic import (CriticResult, build_world, critique_own, estimate_own_critique, estimate_world, parse_own_draft,
                      rules_block, word_limit)
@@ -320,7 +320,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     # 2. Profile
     by_id = {s.id: s for s in sources}
     verified = {i for f in passed for i in f.source_ids}
-    check = ReportCheck()
+    check = ReportCheck(evidence=Evidence.from_findings(passed))
     profile_step = _step(f"Writing the profile with {config.SYNTH_MODEL}...",
                          lambda: write_profile(llm, passed, by_id, goal))
     record["profile"] = profile_step.record()
@@ -328,6 +328,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         typer.secho(f"Profile: failed: {profile_step.error}", fg="red", err=True)
         return finish(False)
     profile = check_profile(profile_step.result, verified, by_id, check)
+    check.evidence = Evidence.from_profile(profile)  # what the profile says each post backs, for the later steps
     (run_dir / "profile.json").write_text(profile.model_dump_json(indent=2))
     quotes = first_quotes(passed)
     (run_dir / "quotes.json").write_text(json.dumps(quotes, indent=2, ensure_ascii=False))
@@ -353,7 +354,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
             typer.secho(f"Talking points: failed: {match_step.error}", fg="red", err=True)
             skip, ok = f"the model call failed ({match_step.error})", False
         else:
-            match = check_match(match_step.result, verified, by_id, check)
+            match = check_match(match_step.result, profile_ids, by_id, check)
             (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
 
     # 5. Report
@@ -390,6 +391,14 @@ def _profile_origin(run_dir: Path) -> str:
         return json.loads((run_dir / "run.json").read_text(encoding="utf-8")).get("profile_from") or run_dir.name
     except (OSError, ValueError):
         return run_dir.name
+
+
+def _use_profile_views(profile: Profile, check: ReportCheck) -> None:
+    """Later steps may use a post only the way the saved profile did (YAS-22)."""
+    check.evidence = Evidence.from_profile(profile)
+    if any(p.basis is None for name in Profile.model_fields for p in getattr(profile, name)):
+        check.warnings.append("This profile was saved before views were tagged, so someone else's view may be "
+                              "credited to them. Run `resonance run` again to fix that.")
 
 
 def _limit_note(limit: float) -> str:
@@ -461,7 +470,7 @@ def _problem_kind(problem: str) -> str:
     for marker, kind in (("no such source", "cited ID doesn't exist"),
                          ("not in the chunk", "cited ID outside the chunk"),
                          ("quote not found", "quote not in the cited source"),
-                         ("empty quote", "empty quote"), ("no source cited", "no source cited")):
+                         (OTHERS_VIEW, OTHERS_VIEW), ("empty quote", "empty quote"), ("no source cited", "no source cited")):
         if marker in problem:
             return kind
     return problem
@@ -627,6 +636,7 @@ def match(
 
     check = ReportCheck()
     profile = check_profile(profile, verified, by_id, check)  # keeps everything; counts its citations
+    _use_profile_views(profile, check)
     critic = _world_step(store, llm, run_dir, origin, profile, who, verified, by_id, check)
     record["world_model"] = critic.record()
     step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
@@ -736,6 +746,7 @@ def critique(
     if (source_run / "quotes.json").is_file():
         quotes = json.loads((source_run / "quotes.json").read_text(encoding="utf-8"))
     check = ReportCheck()
+    _use_profile_views(profile, check)
     critic = build_world(llm, profile, who.name, world, verified, by_id, check, _critic_print)  # reused, no call
     (run_dir / "world_model.json").write_text(critic.world.model_dump_json(indent=2))
     critic = critique_own(llm, critic, profile=profile, draft=own, about_me=about_me, person_name=who.name,

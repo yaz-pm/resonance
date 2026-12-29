@@ -5,6 +5,10 @@ Write:
 - overlaps: the bridge, as the three strongest links between the two. For each, their_side is what the person cares about (with the profile's source IDs), and your_side is the specific, true thing about the writer that meets it.
 - gap: the writer's biggest gap against what the person looks for, and how the writer could handle it if it comes up. This is private preparation, not something to put in the message.
 
+Each profile point has a basis: own (what they think or did), shared (someone else's view they passed on, named in whose) or habit (how they write or post). Give lead_angle and each overlap the basis of what it says about the person.
+- Build the lead_angle and overlaps on own points first. They are what the person will recognize as theirs.
+- You may use a shared point if you credit it: "They shared <name>'s view that ...". Never say they believe, argue or care about it. The writer could repeat your words to them, and crediting them with a guest's idea would show the writer hadn't read closely.
+
 Rules:
 - If the request lists the person's rules, the lead_angle must be something the writer can say without breaking any of them.
 - Use only facts about the writer that appear in their description. Never invent experience, results, names or numbers.

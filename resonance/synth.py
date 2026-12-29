@@ -53,10 +53,10 @@ def findings_payload(findings: list[Finding], sources: dict[str, Source]) -> str
             cite = {"id": c.source_id, "quote": c.quote}
             if s and s.published_at:
                 cite["date"] = s.published_at[:10]
-            if s and s.kind == "repost":
-                cite["repost"] = True
+            if c.view != "own":
+                cite |= {"view": c.view, "whose": c.whose}
             cites.append(cite)
-        lines.append(json.dumps({"category": f.category, "claim": f.claim, "citations": cites},
+        lines.append(json.dumps({"category": f.category, "claim": f.claim, "basis": f.basis, "citations": cites},
                                 ensure_ascii=False))
     return "\n".join(lines)
 
