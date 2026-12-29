@@ -4,14 +4,14 @@
 
 **Resonance reads one person's public posts, works out what they care about, and tells me what to lead with when I write to them. Every claim about the person links back to a real post.**
 
-[![A sample report: the citation check at the top, then what to lead with and the bridge between the person and the writer](docs/report.png)](https://yaz-pm.github.io/resonance/)
+[![A sample report: one sentence to say first, then what to lead with, the bridge between the person and the writer, and the person's rules](docs/report.png)](https://yaz-pm.github.io/resonance/)
 
 <sub>A real report on Lenny Rachitsky, built from his public LinkedIn posts. Not affiliated with him. Each number opens the post behind the claim.</sub>
 
 **[See the sample report](https://yaz-pm.github.io/resonance/)**
 
 - **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
-- **It says what to lead with.** The talking points cover the opening, the bridge between us, and the person's own rules for messages.
+- **It says what to lead with.** The report opens with a one-screen brief: the one thing to say, how to open, the bridge between us, the person's rules for messages, and what they've posted lately. The full profile sits below it as evidence.
 - **I write the message.** Resonance can predict how they'd read my message and flag problems, but it doesn't write or send anything.
 
 ## Why I built it
@@ -32,7 +32,7 @@ flowchart TD
     I --> J["I edit and send"]
 ```
 
-The result is one report with the profile, the talking points, the sources and the citation check. The three latest full runs cost $1.01 to $1.56 in Claude usage, not counting the fetch. The newest took just under 4 minutes. Those runs used Opus for the last step. It now uses Sonnet, which should cost less. A critique of my message cost $0.25.
+The result is one report with the brief, the profile, the sources and the citation check. The sample run cost $0.74 in Claude usage, not counting the fetch, and took just under 3 minutes. A critique of my message cost $0.19.
 
 ## Results and what I learned
 
@@ -53,7 +53,7 @@ Those two audits covered every claim. Later ones check a random sample of 30 cla
 - **Without the last step:** I reran the first two people with the same rules but no last step. 13 of 60 claims needed a correction, against 3 of 60 with it, so I kept it.
 - **A cheaper checker:** Opus did the check in all the tests above. Sonnet was about as accurate on a sample of 60: 5 claims needed a correction, against 4 with Opus. It costs about half as much, so it does the check now.
 
-The sample page still shows the earlier run, with its corrections listed.
+The report on the sample page is newer than these tests. In its audit, all 13 claims in the brief held up, and 3 of 30 sampled from the rest needed a small correction. I made those by hand, and the page lists them.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -71,7 +71,8 @@ What I took from that:
 
 ### Known limits
 - **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
-- **It can suggest something that's over.** A critique suggested pitching a project whose call for entries had closed. A deadline check catches some of these, not all.
+- **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead point to different stories, and one bridge point was no help.
+- **It can suggest something that's over.** Critiques keep suggesting I pitch a project whose call for entries has closed. A deadline check catches some of these, not all, so I removed them from the sample by hand.
 - **It can miss whose idea it is.** When someone passes on another person's idea in their own words, it may be credited to them. This happened with 3 quotes on the second person. The third person's posts had no case like it, so it's still untested.
 - **The auditor is also Claude,** and samples of 30 are small.
 

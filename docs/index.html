@@ -265,8 +265,7 @@ function render() {
   $("head").replaceChildren(
     el("h2", {}, d.name, " ", el("span", { class: "soft", style: "font-size:1rem;font-weight:400;letter-spacing:0" }, d.about)),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
-    el("p", { class: "note" }, d.note),
-    el("p", { class: "small" }, el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => $("checked").scrollIntoView(), 80); } },
+    el("p", { class: "note" }, d.note, " ", el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => $("checked").scrollIntoView(), 80); } },
       `Checked against ${d.check.sources_read} posts, with ${d.corrections.length} corrections by hand`)));
   $("tabbar").hidden = false;
   $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,

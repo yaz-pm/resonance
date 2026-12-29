@@ -8,92 +8,50 @@
     "full_text": false,
     "corrections": [
       {
-        "from": "They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.",
-        "to": "They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.",
-        "why": "The Linktree post gives no reason for building it."
-      },
-      {
-        "from": "They feel a strong pull toward in-person community.",
-        "to": "They see a big need for in-person community.",
-        "why": "In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it."
-      },
-      {
-        "from": "view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.",
-        "to": "view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.",
-        "why": "“More than ever” is in a different post from the ones cited."
-      },
-      {
-        "from": "early-career, remote $300K+ and highest-paying roles.",
-        "drop": [
-          "P76"
-        ],
-        "why": "P76 announces pay benchmarks, not a list of roles."
-      },
-      {
-        "from": "They often post guests' views that taste is the skill rising in value.",
-        "drop": [
-          "P114"
-        ],
-        "add": [
-          "P89",
-          "P90"
-        ],
-        "why": "P114 is about an AI model's taste. P89 and P90 are about people's, and the checker had wrongly dropped them."
-      },
-      {
-        "from": "such as remote-role percentages or data on PM demand.",
-        "to": "such as data on PM demand.",
-        "drop": [
-          "P87"
-        ],
-        "why": "P87 reports a trend. It doesn't challenge a popular story."
-      },
-      {
-        "from": "Some posts open with a dramatic contrast: they put the doubters' words in quotes (e.g. Google was \"cooked\"), then follow with",
-        "to": "One post opens with a dramatic contrast: it puts the doubters' words in quotes (Google was \"cooked\"), then follows with",
-        "why": "Only one post was cited."
-      },
-      {
-        "from": "an investigation platform at Gemini the fraud team now uses",
-        "to": "an investigation platform at crypto exchange Gemini that the fraud team now uses",
+        "from": "Open with the Gemini story in short numbered lines:",
+        "to": "Open with your story from Gemini, the crypto exchange, in short numbered lines:",
         "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
       },
       {
-        "from": "They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier.",
-        "to": "Introducing an episode with the head of Google Labs, they wrote that every company needs to think and operate like a labs team now, because what's possible changes every few months.",
-        "why": "These are Lenny's words, but they open a promo for a guest's episode, so “believe” was too strong."
+        "from": "They get several posts out of one podcast episode. From",
+        "to": "They got several posts out of one podcast episode. From",
+        "why": "The posts cited are all about one episode."
       },
       {
-        "from": "They believe managers are the biggest lever for employee happiness. In their view, bad management comes",
-        "to": "Their tech worker surveys found that managers are the biggest lever for employee happiness. In their view, bad management comes",
-        "why": "P109 reports this as a survey finding."
+        "from": "They object to non-specialists doing user research. In their experience, many people think",
+        "to": "They doubt companies can do significant user research well without a great user researcher involved. In their experience, many people think",
+        "why": "The same post says teams can do good user research with a bit of guidance."
       }
     ],
-    "run": "20261229T011553Z",
-    "rule_corrections": [
-      {
-        "rule": "Don't suggest that anyone can do specialist work like user research without training; respect expertise.",
-        "keep": [],
-        "why": "P108 is about the user research job market, not about how to write to him."
-      }
-    ],
+    "run": "20261229T035202Z",
+    "rule_corrections": [],
     "critique_label": "Predicted reaction, based on his public posts",
-    "critique_run": "20261229T011759Z",
+    "critique_run": "20261229T035438Z",
     "critique_corrections": [
       {
-        "from": "is about the writer's need, not anything Lenny tracks or cares about. To someone who runs a job board and gets many career messages, it",
-        "to": "is about the writer's need. To someone who runs a job board, it",
-        "why": "Lenny says they want to help people figure out where to work, and no post says how many messages they get."
+        "from": "The first line is about the writer's job search, not about anything they care about, such as working AI workflows.",
+        "to": "The first line is about the writer's job search and offers nothing they have asked for, such as a working AI workflow.",
+        "why": "Lenny says they want to help people figure out where to work (P81)."
       },
       {
-        "from": "Happy to write it up for Hype(less) if it's useful.",
+        "from": "For Hype(less): at",
         "remove": true,
         "why": "The project's call for entries closed on October 30, 2026 (P66)."
       },
       {
-        "from": "(for Hype(less))",
+        "from": "A working AI workflow for Hype(less)",
         "remove": true,
         "why": "The project's call for entries closed on October 30, 2026 (P66)."
+      },
+      {
+        "from": "If it's useful for Hype(less)",
+        "remove": true,
+        "why": "The project's call for entries closed on October 30, 2026 (P66)."
+      },
+      {
+        "from": "What share of",
+        "remove": true,
+        "why": "It was a follow-up to a suggestion that was also removed."
       }
     ],
     "rules_note": "Inferred from his posts. None of the posts read here say how he wants to be written to."
