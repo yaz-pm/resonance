@@ -72,12 +72,16 @@ def build_profile_prompt(findings: list[Finding], sources: dict[str, Source], go
 
 
 def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                       rules_block: str = "", now: str = "") -> str:
-    """`rules_block` holds the person's own rules (YAS-15), which the lead must not break."""
+                       rules_block: str = "", now: str = "", sources: dict[str, Source] | None = None) -> str:
+    """`rules_block` holds the person's own rules (YAS-15), which the lead must not break. `sources` gives each cited
+    post's date, so the brief can say what's recent (YAS-26)."""
+    ids = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
+    dated = sorted(((sources[i].published_at or "")[:10], i) for i in ids if i in (sources or {}))
+    dates = "\n".join(f"{i} {day or 'no date'} {sources[i].kind}" for day, i in reversed(dated))
     name_block = f"<person_name>\n{person_name.strip()}\n</person_name>\n\n" if person_name and person_name.strip() else ""
     return Template(load_prompt("match_user.txt")).substitute(
         name_block=now + name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),
-        rules_block=rules_block)
+        rules_block=rules_block, post_dates=dates)
 
 
 # --- calls ----------------------------------------------------------------------------------
@@ -91,9 +95,10 @@ def write_profile(llm: LLM, findings: list[Finding], sources: dict[str, Source],
 
 
 def write_match(llm: LLM, profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                model: str = config.SYNTH_MODEL, rules_block: str = "", now: str = "") -> StepResult:
+                model: str = config.SYNTH_MODEL, rules_block: str = "", now: str = "",
+                sources: dict[str, Source] | None = None) -> StepResult:
     reply = llm.call(model=model, system=load_prompt("match_system.txt"),
-                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block, now),
+                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block, now, sources),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=MatchResult)
     return StepResult.from_reply("match", reply, model)
 

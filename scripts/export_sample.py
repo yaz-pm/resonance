@@ -26,7 +26,7 @@ from resonance import config
 from resonance.checker import OTHERS_VIEW, ReportCheck, normalize
 from resonance.critic import word_limit
 from resonance.models import Critique, MatchResult, Profile, WorldModel
-from resonance.report import ExtractionStats, render
+from resonance.report import is_dont, ExtractionStats, render
 from resonance.report import ACTIONS, KIND_LABELS, PLATFORM_LABELS, SECTION_TITLES
 from resonance.store import PersonStore
 
@@ -221,7 +221,7 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         "created": run["created"][:10], "models": run["models"], "cost_usd": run["total_cost_usd"],
         "seconds": run["seconds"], "included_drafting": "drafts" in run,  # runs from before YAS-21
         "profile": sections, "points": match.model_dump(exclude={"gap"}),  # the writer's gap stays private (owner, 2026-12-28)
-        "rules": [p.model_dump() for p in world.their_rules], "word_limit": word_limit(world),
+        "rules": [{**p.model_dump(), "dont": is_dont(p.text)} for p in world.their_rules], "word_limit": word_limit(world),
         "rules_note": entry.get("rules_note", ""),
     }
     bundle["message"] = _message(entry, store, run_dir)
@@ -270,11 +270,12 @@ def build_report(entry: dict, store: PersonStore, run_dir: Path, message: dict |
                   quotes=_read(run_dir / "quotes.json"), world=world, also_cited=_ids_in(message),
                   extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]),
                   check=ReportCheck(citations_kept=count))
-    text = re.sub(r"### Biggest gap .*?(?=\n## Sources\n)", "", text, count=1, flags=re.S)
+    text = re.sub(r"## Biggest gap .*?(?=## Profile\n)", "", text, count=1, flags=re.S)
     for key, title in TITLES.items():
         text = text.replace(f"### {SECTION_TITLES[key]}\n", f"### {title}\n")
     if entry.get("rules_note"):
-        text = text.replace("### Their rules\n", f"### Their rules\n\n_{entry['rules_note']}_\n", 1)
+        text = text.replace("### Their rules\n", f"### Their rules\n\n_{entry['rules_note']}_\n", 1).replace(
+            " _(inferred from their posts)_", "")  # the note above says it once
     if message:
         text = text.replace("\n## Sources\n", f"\n{_message_report(message)}\n## Sources\n", 1)
     fixes = _corrections(entry)

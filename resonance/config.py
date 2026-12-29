@@ -52,6 +52,7 @@ SUPPORT_MAX_TOKENS = 12_000  # per call, includes thinking
 SUPPORT_BATCH = 8  # claims per call; the calls run side by side
 SUPPORT_WORKERS = 4
 SEVERAL_POSTS = 3  # "often" and the like need at least this many cited posts
+LATELY_DAYS = 90  # "what they've posted about lately" may cite only posts this new (YAS-26)
 RECENT_DAYS = 365  # a claim whose newest post is older than this has to say when
 
 # Messages: the owner's decisions of 2026-11-15. Ask before changing them.

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .deadlines import passed as deadline_passed
-from .models import (Basis, CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
+from .models import (BriefPoint, Basis, CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
                      Overlap, Profile, ProfilePoint, Source)
 
 _TRANSLATE = str.maketrans({
@@ -250,10 +250,25 @@ def check_match(match: MatchResult, verified: set[str], sources: dict[str, Sourc
         check.warnings.append("The lead angle has no checked citation; treat it as a suggestion.")
     lead = LeadAngle(angle=angle, source_ids=lead_ids, basis=lead.basis,
                      deadline_passed=deadline_passed(angle, lead_ids, sources))
+
+    def brief(p: BriefPoint | None, where: str) -> BriefPoint | None:
+        if p is None:
+            return None
+        ids = _keep_ids(p.source_ids, where, verified, sources, check, p.text, p.basis)
+        text = _strip_inline(p.text, check)
+        if not ids:
+            check.removed.append(f"{where}: {text}")
+            return None
+        return p.model_copy(update={"text": text, "source_ids": ids, "deadline_passed": deadline_passed(text, ids, sources)})
+
+    one, ref = brief(match.one_thing, "one thing to say"), brief(match.reference, "one thing to reference")
+    recent = [r for i, p in enumerate(match.recent, 1) if (r := brief(p, f"posted lately #{i}"))]
     gap = Gap(gap=_strip_inline(match.gap.gap, check), how_to_handle=_strip_inline(match.gap.how_to_handle, check))
     if len(overlaps) != 3:
         check.warnings.append(f"{len(overlaps)} overlaps after the check, not 3.")
-    return MatchResult(overlaps=overlaps, gap=gap, lead_angle=lead)
+    if one is None:
+        check.warnings.append("The brief has no top sentence: none passed the check. Run `resonance match` for a new one.")
+    return MatchResult(overlaps=overlaps, gap=gap, lead_angle=lead, one_thing=one, reference=ref, recent=recent)
 
 
 def check_report(profile: Profile, match: MatchResult | None, verified: set[str],

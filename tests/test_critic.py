@@ -115,7 +115,7 @@ def test_a_world_model_failure_keeps_the_talking_points_and_exits_non_zero(fake_
     fake_api.llm.fail_steps = {"world_model"}
     assert full_run(fake_api).exit_code == 1
     assert not (person_dir(tmp_path) / "world_models").exists()
-    points = section((last_run(tmp_path) / "report.md").read_text(), "Talking points")
+    points = section((last_run(tmp_path) / "report.md").read_text(), "Brief")
     assert "### Lead with" in points and "_Not available: world model:" in points
 
 
@@ -153,8 +153,8 @@ def test_the_rules_reach_the_talking_points_and_the_report(fake_api, tmp_path, a
     fake_api.llm.critic_edit = {"world_model": lambda w: w.model_copy(update={"max_words": 60})}
     full_run(fake_api)
     assert "<their_rules>" in prompt_for(fake_api, "MatchResult") and RULE in prompt_for(fake_api, "MatchResult")
-    points = section((last_run(tmp_path) / "report.md").read_text(), "Talking points")
-    assert f"- {RULE} [P" in points
+    points = section((last_run(tmp_path) / "report.md").read_text(), "Brief")
+    assert f"- {RULE} ([P" in points
     assert "**Word limit:** 60 words for the body (set by their rules)." in points
 
 

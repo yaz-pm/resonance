@@ -20,7 +20,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 a { color: var(--accent); }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.05rem; }
@@ -31,14 +31,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .soft { color: var(--soft); }
 .small { font-size: .88rem; }
 
-.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 18px 0; }
+.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 12px 0; }
 .top p { color: var(--soft); }
 .picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 22px; }
+.picker:empty { display: none; }
 .picker button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 9px 14px; text-align: left; }
 .picker button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .picker span { display: block; font-size: .8rem; color: var(--soft); }
-.note { background: var(--note-bg); color: var(--note); border-radius: 8px; padding: 10px 14px; margin: 16px 0; font-size: .94rem; }
-.goal { margin-top: 10px; }
+.note { color: var(--soft); margin: 8px 0 4px; font-size: .84rem; line-height: 1.45; }
+.goal { margin-top: 6px; }
 
 .check { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 18px 0 8px; }
 .check div { padding: 14px 16px; border-left: 1px solid var(--line); }
@@ -46,7 +47,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .check b { display: block; font-size: 1.45rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .check span { font-size: .85rem; color: var(--soft); }
 
-.tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 22px; }
+.tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 10px; }
 .tabs .wrap { display: flex; gap: 4px; }
 .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 13px 14px 10px; color: var(--soft); font-weight: 600; }
 .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--accent); }
@@ -59,6 +60,7 @@ main > section > p:first-child { margin-top: 20px; max-width: 70ch; }
 .cites { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: baseline; }
 .cite { border: 0; border-radius: 5px; background: var(--accent-bg); color: var(--accent); font-size: .78rem; font-weight: 600; padding: 3px 7px; line-height: 1.3; }
 .cite:hover { text-decoration: underline; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
 .tag { display: inline-block; border-radius: 5px; font-size: .78rem; font-weight: 600; padding: 2px 7px; background: var(--line); }
 .tag.High { background: var(--high-bg); color: var(--high); }
 .tag.Medium { background: var(--med-bg); color: var(--med); }
@@ -67,6 +69,14 @@ main > section > p:first-child { margin-top: 20px; max-width: 70ch; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; margin-bottom: 10px; }
 .label { font-size: .85rem; font-weight: 600; color: var(--soft); }
+.brief { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 30px; align-items: start; font-size: .92rem; line-height: 1.42; }
+.brief h3 { font-size: 1rem; margin: 16px 0 5px; }
+.brief ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.brief .meet { display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid var(--line); }
+.one { background: var(--accent-bg); border-radius: 10px; padding: 14px 18px; margin-top: 16px; }
+.one p:last-child { font-size: 1.2rem; line-height: 1.4; font-weight: 600; }
+.one .cites { font-weight: 400; }
+.when { color: var(--soft); font-size: .82rem; white-space: nowrap; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; align-items: start; }
 .mail { display: flex; flex-direction: column; gap: 10px; }
 .mail header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -89,11 +99,12 @@ mark { background: var(--mark); color: inherit; }
 .full { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 14px; }
 footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--soft); font-size: .9rem; }
 
+@media (max-width: 960px) { .brief { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 680px) {
   .check { grid-template-columns: 1fr 1fr; }
   .check div:nth-child(3) { border-left: 0; }
   .check div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .pair { grid-template-columns: 1fr; }
+  .pair, .brief { grid-template-columns: 1fr; }
   .tabs button { padding: 13px 9px 10px; flex: 1; }
   h2 { font-size: 1.45rem; }
   .cite { padding: 6px 9px; }
@@ -134,16 +145,26 @@ function el(tag, props, ...kids) {
   return n;
 }
 const $ = id => document.getElementById(id);
-const TABS = [["profile", "Profile"], ["points", "Talking points"], ["critique", "Predicted reaction"]];
-let index = [], data = null, tab = "profile";
+const TABS = [["brief", "Brief and profile"], ["critique", "Predicted reaction"]];
+let index = [], data = null, tab = "brief";
 
 function cites(ids) {
   if (!ids || !ids.length) return null;
   return el("span", { class: "cites" }, ids.map(id =>
     el("button", { class: "cite", type: "button", "aria-label": `Show source ${id}`, onclick: () => openSource(id) }, id)));
 }
+const day = (id, o) => new Date(data.sources[id].date + "T12:00:00").toLocaleDateString("en-US", o);
+// When the cited posts are from: "Oct 2026" or "Sep to Oct 2026"
+function when(ids) {
+  const d = (ids || []).filter(i => data.sources[i].date).sort((a, b) => data.sources[a].date < data.sources[b].date ? -1 : 1);
+  if (!d.length) return null;
+  const my = { month: "short", year: "numeric" }, first = day(d[0], my), last = day(d[d.length - 1], my);
+  const from = first.slice(-4) === last.slice(-4) ? first.slice(0, -5) : first;
+  return el("span", { class: "when" }, first === last ? last : `${from} to ${last}`);
+}
+const proof = ids => [" ", cites(ids), " ", when(ids)];
 const points = list => el("ul", { class: "points" }, list.length
-  ? list.map(p => el("li", {}, p.text, " ", p.inferred ? el("span", { class: "tag" }, "A guess from their role") : cites(p.source_ids)))
+  ? list.map(p => el("li", {}, p.text, " ", p.inferred ? el("span", { class: "tag" }, "A guess from their role") : proof(p.source_ids)))
   : el("li", { class: "soft" }, "Nothing with enough evidence."));
 const words = t => t.trim().split(/\s+/).length;
 
@@ -181,19 +202,44 @@ function highlight(text, quotes) {
 }
 
 const late = s => s.deadline_passed ? ` Check first: ${s.deadline_passed}` : "";
+// How the report was checked: below the evidence, so the brief comes first
+function checked(d) {
+  const k = d.check, mins = Math.max(1, Math.round(d.seconds / 60));
+  const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
+  return el("section", { id: "checked" }, el("h2", { style: "margin:44px 0 14px" }, "How it was checked"),
+    el("div", { class: "check", role: "group", "aria-label": "Citation check" },
+      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
+      stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
+    el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes${d.included_drafting ? ", including a drafting step I’ve since removed" : ""}.`),
+    d.corrections.length ? el("details", { class: "small", style: "margin:14px 0 30px" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
+      el("ul", {}, d.corrections.map(c => el("li", {}, c.what + " ", el("span", { class: "soft" }, c.why))))) : "");
+}
 const views = {
-  profile: d => [
-    el("p", { class: "soft" }, "What the posts show about this person. Select any source number to see the words behind the claim."),
-    d.profile.map(s => [el("h3", {}, s.title), points(s.points)])],
-  points: d => [
-    el("p", { class: "soft" }, "What to say to this person, and how. The writer writes the message."),
-    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.points.lead_angle.angle, late(d.points.lead_angle), " ", cites(d.points.lead_angle.source_ids)),
-    el("h3", {}, "The bridge"),
-    d.points.overlaps.map(o => el("div", { class: "card pair" },
-      el("div", {}, el("p", { class: "label" }, "They care about"), el("p", {}, o.their_side, " ", cites(o.source_ids))),
-      el("div", {}, el("p", { class: "label" }, "The writer brings"), el("p", {}, o.your_side, late(o))))),
-    el("h3", {}, "Their rules"), d.rules_note ? el("p", { class: "soft", style: "margin-bottom:12px" }, d.rules_note) : "", points(d.rules),
-    el("p", { class: "soft" }, `Word limit: ${d.word_limit}.`)],
+  brief: d => {
+    const p = d.points, rules = dont => d.rules.filter(r => !!r.dont === dont);
+    const item = x => el("li", {}, x.text, late(x), proof(x.source_ids));
+    const latest = ids => ids.reduce((a, b) => data.sources[a].date > data.sources[b].date ? a : b);
+    return [
+      p.one_thing && el("div", { class: "one" }, el("p", { class: "label" }, "If you say only one thing, say this"),
+        el("p", {}, p.one_thing.text, late(p.one_thing), " ", cites(p.one_thing.source_ids))),
+      el("div", { class: "brief" },
+        el("div", {},
+          el("h3", {}, "Lead with"), el("p", {}, p.lead_angle.angle, late(p.lead_angle), proof(p.lead_angle.source_ids)),
+          p.reference && [el("h3", {}, "Reference this"), el("p", {}, p.reference.text, late(p.reference), proof(p.reference.source_ids))],
+          p.recent && p.recent.length > 0 && [el("h3", {}, "Posted about lately"), el("ul", {}, p.recent.map(x => el("li", {},
+            el("b", {}, day(latest(x.source_ids), { month: "short", day: "numeric" }) + ": "), x.text, late(x), " ", cites(x.source_ids))))]),
+        el("div", {},
+          el("h3", {}, "The bridge"), el("ul", {}, p.overlaps.map(o => el("li", { class: "meet" },
+            el("p", {}, el("b", {}, "Them: "), o.their_side, proof(o.source_ids)), el("p", {}, el("b", {}, "You: "), o.your_side, late(o)))))),
+        el("div", {},
+          rules(false).length > 0 && [el("h3", {}, "Do"), el("ul", {}, rules(false).map(item))],
+          rules(true).length > 0 && [el("h3", {}, "Don’t"), el("ul", {}, rules(true).map(item))],
+          el("p", { class: "soft small", style: "margin-top:8px" }, [d.rules_note, `Keep it under ${d.word_limit} words.`].filter(Boolean).join(" ")))),
+      el("h2", { style: "margin-top:44px", id: "evidence" }, "The evidence"),
+      el("p", { class: "soft" }, "The full profile behind the brief. Select a source number to see the words behind a claim, and the post."),
+      d.profile.map(s => [el("h3", {}, s.title), points(s.points)]),
+      checked(d)];
+  },
   critique: d => {
     const m = d.message;
     return [
@@ -210,23 +256,18 @@ const views = {
 };
 
 function render() {
-  const d = data, k = d.check, mins = Math.max(1, Math.round(d.seconds / 60));
+  const d = data;
   const tabs = TABS.filter(t => t[0] !== "critique" || d.message);
-  if (!tabs.some(t => t[0] === tab)) tab = "points";
-  const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
+  if (!tabs.some(t => t[0] === tab)) tab = "brief";
   document.title = `${d.name}: Resonance sample report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
     onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name)) : []));
   $("head").replaceChildren(
-    el("h2", {}, d.name), el("p", { class: "soft" }, d.about),
+    el("h2", {}, d.name, " ", el("span", { class: "soft", style: "font-size:1rem;font-weight:400;letter-spacing:0" }, d.about)),
     el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
     el("p", { class: "note" }, d.note),
-    d.corrections.length ? el("details", { class: "small" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
-      el("ul", {}, d.corrections.map(c => el("li", {}, c.what + " ", el("span", { class: "soft" }, c.why))))) : "",
-    el("div", { class: "check", role: "group", "aria-label": "Citation check" },
-      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
-      stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
-    el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes${d.included_drafting ? ", including a drafting step I’ve since removed" : ""}.`));
+    el("p", { class: "small" }, el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => $("checked").scrollIntoView(), 80); } },
+      `Checked against ${d.check.sources_read} posts, with ${d.corrections.length} corrections by hand`)));
   $("tabbar").hidden = false;
   $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
     "aria-selected": String(id === tab), "aria-controls": "panel", tabindex: id === tab ? "0" : "-1",
@@ -247,7 +288,7 @@ async function get(path) {
 async function route() {
   const [id, t] = location.hash.slice(1).split("/");
   const sample = index.find(s => s.id === id) || index[0], changed = !data || data.id !== sample.id;
-  tab = TABS.some(x => x[0] === t) ? t : "profile";
+  tab = TABS.some(x => x[0] === t) ? t : "brief";  // old links to /profile and /points land here too
   if (changed) data = await get(`samples/${sample.id}.json`);
   render();
   const top = $("tabbar").offsetTop;

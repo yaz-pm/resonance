@@ -140,6 +140,13 @@ class Draft(BaseModel):
     body: str
 
 
+class BriefPoint(BaseModel):
+    text: str
+    source_ids: list[str]
+    basis: Basis | None = None  # what it claims about the person
+    deadline_passed: str = ""  # set by the checker: what it points at is over (deadlines.py)
+
+
 class MatchResult(BaseModel):
     """The talking points Opus writes from the profile, the reader's about-me and the goal. Runs saved before
     YAS-21 also have drafts in match.json; they're ignored."""
@@ -147,6 +154,10 @@ class MatchResult(BaseModel):
     overlaps: list[Overlap]
     gap: Gap
     lead_angle: LeadAngle
+    # the rest of the brief (YAS-26); runs saved before it don't have these
+    one_thing: BriefPoint | None = None  # if the writer says only one thing
+    reference: BriefPoint | None = None  # one story or number of theirs to mention
+    recent: list[BriefPoint] = []  # what they've posted about lately
 
 
 # --- the final check (YAS-24) ----------------------------------------------------------------

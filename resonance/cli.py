@@ -353,7 +353,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     else:
         match_step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
                            lambda: write_match(llm, profile, about_me, goal, person.name,
-                                               rules_block=rules_block(world), now=now))
+                                               rules_block=rules_block(world), now=now, sources=by_id))
         record["match"] = match_step.record()
         if match_step.error:
             typer.secho(f"Talking points: failed: {match_step.error}", fg="red", err=True)
@@ -672,7 +672,7 @@ def match(
     record["world_model"] = critic.record()
     step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
                  lambda: write_match(llm, profile, about_me, goal, who.name, rules_block=rules_block(critic.world),
-                                     now=now_block(who)))
+                                     now=now_block(who), sources=by_id))
     record["match"] = step.record()
     ok = not step.error and not critic.error
     if step.error:

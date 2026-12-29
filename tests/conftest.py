@@ -11,7 +11,7 @@ import pytest
 
 from resonance import cli, support
 from resonance.extract import ModelReply
-from resonance.models import (Change, Citation, CloseItem, CloseRead, Critique, ExtractedFinding, ExtractionResult, Flag, Gap,
+from resonance.models import (BriefPoint, Change, Citation, CloseItem, CloseRead, Critique, ExtractedFinding, ExtractionResult, Flag, Gap,
                               LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, SupportCheck, SupportResult, WorldModel,
                               WorldPoint)
 
@@ -227,7 +227,10 @@ def _synthesize(self, *, model, user, output_type):
             overlaps=[Overlap(their_side=p.text, your_side="Something true from the about-me file.",
                               source_ids=p.source_ids) for p in points[:3]],
             gap=Gap(gap="A gap.", how_to_handle="Name it plainly."),
-            lead_angle=LeadAngle(angle="Lead with the shared belief.", source_ids=points[0].source_ids))
+            lead_angle=LeadAngle(angle="Lead with the shared belief.", source_ids=points[0].source_ids),
+            one_thing=BriefPoint(text="Your tool cut review time by 40%, the kind of result they praise.", source_ids=points[0].source_ids),
+            reference=BriefPoint(text="Their story about the first claims team.", source_ids=points[min(1, len(points) - 1)].source_ids),
+            recent=[BriefPoint(text="Posted about hiring.", source_ids=points[-1].source_ids)])
         if self.match_edit:
             result = self.match_edit(result)
     return ModelReply(result, input_tokens=len(user) // 4, output_tokens=3000, stop_reason="end_turn",

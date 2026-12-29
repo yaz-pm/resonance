@@ -53,7 +53,7 @@ def test_report_has_all_five_parts_and_run_folder_is_complete(fake_api, tmp_path
     assert result.exit_code == 0, result.output
     d = run_dir(tmp_path)
     report = (d / "report.md").read_text()
-    for title in ("Profile", "Their world", "Talking points", "Sources", "Citation check"):
+    for title in ("Brief", "Profile", "Their world", "Sources", "Citation check"):
         assert f"\n## {title}\n" in report, title
     run = json.loads((d / "run.json").read_text())
     assert run["goal"] == GOAL
@@ -75,8 +75,8 @@ def test_every_profile_point_is_cited_and_every_citation_is_in_sources(fake_api,
     report = (run_dir(tmp_path) / "report.md").read_text()
     profile = section(report, "Profile")
     points = [line for line in profile.splitlines() if line.startswith("- ")]
-    assert points and all(re.search(r"\[(P\d+)(, P\d+)*\]$", p) for p in points)
-    cited = set(re.findall(r"P\d+", profile + section(report, "Their world") + section(report, "Talking points")))
+    assert points and all(re.search(r"\(\[P\d+\]\(https://\S+\)(, \[P\d+\]\(https://\S+\))*; \w{3} 2023\)$", p) for p in points)
+    cited = set(re.findall(r"P\d+", profile + section(report, "Their world") + section(report, "Brief")))
     sources = section(report, "Sources")
     for sid in cited:
         line = re.search(rf"^- \*\*{sid}\*\* · (\S+) · .*\[link\]\((\S+)\)\s*\n\s+\"(.+)\"$", sources, re.M)
@@ -87,10 +87,11 @@ def test_every_profile_point_is_cited_and_every_citation_is_in_sources(fake_api,
 def test_talking_points_lead_first_then_the_bridge_the_rules_and_the_gap(fake_api, tmp_path, about_me):
     result = full_run(fake_api)
     report = (run_dir(tmp_path) / "report.md").read_text()
-    points = section(report, "Talking points")
-    order = [points.index(f"### {t}") for t in ("Lead with", "The bridge", "Their rules", "Biggest gap")]
-    assert order == sorted(order)
-    assert re.search(r"Lead with the shared belief\. \[P\d+", points)
+    points = section(report, "Brief")
+    order = [points.index(f"### {t}") for t in ("Lead with", "The bridge", "Their rules", "One thing to reference", "What they've posted about lately")]
+    assert order == sorted(order) and points.strip().startswith("**If you say only one thing, say this:** Your tool cut")
+    assert report.index("## Brief") < report.index("## Biggest gap") < report.index("## Profile")  # evidence comes last
+    assert re.search(r"Lead with the shared belief\. \(\[P\d+", points)
     assert "Draft" not in report and "draft" not in result.output.lower()
 
 
@@ -117,7 +118,7 @@ def test_final_pass_drops_unchecked_citations_and_removes_uncited_claims(fake_ap
     assert result.exit_code == 0, result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
     profile = section(report, "Profile")
-    assert "- Mixed support. [P1]" in profile
+    assert "- Mixed support. ([P1](" in profile
     assert "Made up." not in profile and "No citation at all." not in profile and "P9999" not in profile
     check = section(report, "Citation check")
     assert "P9999 (no such source)" in check and "Removed because no citation held up (2)" in check
@@ -134,7 +135,7 @@ def test_ids_written_into_text_and_missing_overlaps_are_caught(fake_api, tmp_pat
     result = full_run(fake_api)
     assert result.exit_code == 0, result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
-    assert "Lead with your post about this." in section(report, "Talking points")
+    assert "Lead with your post about this." in section(report, "Brief")
     assert "1 IDs written inside text were removed" in report
     assert "2 overlaps after the check, not 3." in result.output
 
@@ -160,7 +161,7 @@ def test_without_about_me_the_match_is_skipped_but_the_profile_is_written(fake_a
     assert result.exit_code == 0, result.output
     assert "Talking points will be skipped: about_me.md was not found" in result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
-    assert "_Skipped: about_me.md was not found" in section(report, "Talking points")
+    assert "_Skipped: about_me.md was not found" in section(report, "Brief")
     assert {c["output_type"] for c in fake_api.llm.calls} == {"ExtractionResult", "Profile", "SupportResult"}
     run = json.loads((run_dir(tmp_path) / "run.json").read_text())
     assert run["about_me_snapshot"] is None and "skipped" in run["match"]
@@ -181,7 +182,7 @@ def test_match_failure_still_writes_the_profile_report(fake_api, tmp_path, about
     result = full_run(fake_api)
     assert result.exit_code == 1
     report = (run_dir(tmp_path) / "report.md").read_text()
-    assert "_Skipped: the model call failed" in section(report, "Talking points")
+    assert "_Skipped: the model call failed" in section(report, "Brief")
     assert "- " in section(report, "Profile")
 
 
@@ -259,6 +260,6 @@ def test_background_section_comes_first_in_the_report(fake_api, tmp_path, about_
     fake_api.llm.profile_extra = [("background", ProfilePoint(text="Grew up somewhere specific.", source_ids=["P1"]))]
     full_run(fake_api)
     profile = section((run_dir(tmp_path) / "report.md").read_text(), "Profile")
-    assert profile.lstrip().startswith("### Background and motivations")
-    assert "- Grew up somewhere specific. [P1]" in profile
+    assert profile.index("### ") == profile.index("### Background and motivations")
+    assert "- Grew up somewhere specific. ([P1](" in profile
     assert "background:" in load_prompt("extract_system.txt") and "background:" in load_prompt("profile_system.txt")

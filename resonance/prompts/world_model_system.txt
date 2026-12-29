@@ -17,6 +17,7 @@ Rules:
 - Time: compare the dates with today. Use the present tense only when a source from the last 12 months supports it. Otherwise use the past tense and give the year ("In 2021, they wrote that...").
 - Current role: state a current position, title or board seat only if current_role_data shows it. Older posts show only what was true then.
 - Frequency: "often", "regularly" or "keep coming back to" needs at least 3 source IDs that each show it.
+- Write each rule as one instruction of at most 15 words, starting with a verb or "Don't".
 - A rule is about how to write to them. A view on another topic isn't a rule, however strongly they hold it.
 - Each point is one specific statement in plain words, true of this person and not of anyone.
 - source_ids: only IDs that appear in the profile. Use the IDs of the profile points that support the statement.

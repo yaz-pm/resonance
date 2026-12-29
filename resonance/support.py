@@ -48,6 +48,7 @@ class Claim:
     ids_key: str = "source_ids"
     kind: str = "claim"  # claim, rule, advice (mixes in the writer's facts) or prediction
     recurring: bool = False  # sits under "Stories and themes they come back to"
+    lately: bool = False  # sits under "What they've posted about lately", so only new posts count
     own_ids: list[str] | None = None  # for two texts that share one list of IDs
 
     @property
@@ -74,7 +75,10 @@ def claims_in(result) -> list[Claim]:
         found = [Claim(p, "text", kind="rule") for p in result.their_rules]
         found += [Claim(p, "text") for name in ("daily_reality", "psychology", "inbox_behavior") for p in getattr(result, name)]
     elif isinstance(result, MatchResult):
-        found = [Claim(result.lead_angle, "angle", kind="advice")] + [Claim(o, "their_side") for o in result.overlaps]
+        found = [Claim(result.one_thing, "text", kind="advice")] if result.one_thing else []
+        found += [Claim(result.lead_angle, "angle", kind="advice")] + [Claim(o, "their_side") for o in result.overlaps]
+        found += [Claim(result.reference, "text")] if result.reference else []
+        found += [Claim(p, "text", lately=True) for p in result.recent]
     elif isinstance(result, Critique):
         found = [Claim(result, k, "first_look_source_ids", "prediction", own_ids=list(result.first_look_source_ids))
                  for k in ("subject_reaction", "opening_reaction")]
@@ -121,6 +125,13 @@ def apply_rules(claims: list[Claim], verified: set[str], sources: dict[str, Sour
     for c in claims:
         if not c.ids:
             continue
+        if c.lately:
+            new = [i for i in c.ids if (d := post_dates([i], sources)) and d[0] >= today() - timedelta(days=config.LATELY_DAYS)]
+            if not new:
+                check.dropped.append(f"\"{c.text}\" (listed as recent, but its posts are over {config.LATELY_DAYS} days old)")
+            c.set(c.text, new)
+            if not new:
+                continue
         good = [i for i in c.ids if i in verified]  # the rest are dropped by checker.py, so they can't count
         if c.kind != "rule" and too_often(c.text, good, c.recurring):  # in a rule, "always" is an instruction
             if c.kind != "claim":  # the lead and the critique are partly about the writer: kept and flagged

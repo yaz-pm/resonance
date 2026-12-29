@@ -1,10 +1,12 @@
-"""Render report.md: Profile, Their world, Talking points, Sources, Citation check."""
+"""Render report.md: the Brief first (YAS-26), then the evidence: Profile, Their world, Sources, Citation check."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from datetime import date
 
-from .checker import ReportCheck
+from .checker import ReportCheck, post_dates
 from .models import Critique, Finding, MatchResult, Profile, Source, WorldModel
 
 SECTION_TITLES = {
@@ -31,6 +33,31 @@ def _cite(ids: list[str]) -> str:
     return f" [{', '.join(ids)}]" if ids else ""
 
 
+def when(ids: list[str], sources: dict[str, Source]) -> str:
+    """When the cited posts are from: "Oct 2026", "Sep to Oct 2026" or "Dec 2021 to Feb 2023"."""
+    d = post_dates(ids, sources)
+    if not d:
+        return ""
+    first, last = d[0], d[-1]
+    if (first.year, first.month) == (last.year, last.month):
+        return f"{last:%b %Y}"
+    return f"{first:%b} to {last:%b %Y}" if first.year == last.year else f"{first:%b %Y} to {last:%b %Y}"
+
+
+def _linked(ids: list[str], sources: dict[str, Source]) -> str:
+    """Each ID linked to its post, and when the posts are from."""
+    if not ids:
+        return ""
+    links = ", ".join(f"[{i}]({sources[i].url})" if i in sources and sources[i].url else i for i in ids)
+    dates = when(ids, sources)
+    return f" ({links}{'; ' + dates if dates else ''})"
+
+
+def is_dont(rule: str) -> bool:
+    """True for a rule about what not to do. The brief lists those separately."""
+    return bool(re.match(r"(?:don['\u2019]t|do not|never|avoid|skip|leave out|stay away)\b", rule.strip(), re.I))
+
+
 def _late(suggestion) -> str:
     return f" **Check first:** {suggestion.deadline_passed}" if suggestion.deadline_passed else ""
 
@@ -43,6 +70,7 @@ def cited_ids(profile: Profile, match: MatchResult | None, world: WorldModel | N
     ids = {i for name in Profile.model_fields for p in getattr(profile, name) for i in p.source_ids}
     if match:
         ids |= {i for o in match.overlaps for i in o.source_ids} | set(match.lead_angle.source_ids)
+        ids |= {i for p in (match.one_thing, match.reference, *match.recent) if p for i in p.source_ids}
     if world:
         ids |= {i for name in WORLD_TITLES for p in getattr(world, name) for i in p.source_ids}
     return sorted(ids, key=_id_key)
@@ -77,11 +105,37 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
                + ("  " if profile_from else ""))
     if profile_from:
         out.append(f"**Profile:** reused from run {profile_from}")
-    out += ["", "## Profile", ""]
+    out += ["", "## Brief", ""]
+    if match is None:
+        out += [f"_Skipped: {match_skipped}_", ""]
+    else:
+        def line(p) -> str:
+            return f"{p.text}{_linked(p.source_ids, sources)}{_late(p)}"
+        if match.one_thing:
+            out += [f"**If you say only one thing, say this:** {line(match.one_thing)}", ""]
+        lead = match.lead_angle
+        out += ["### Lead with", "", f"{lead.angle}{_linked(lead.source_ids, sources)}{_late(lead)}", "", "### The bridge", ""]
+        for i, o in enumerate(match.overlaps, 1):
+            out += [f"{i}. **They care about:** {o.their_side}{_linked(o.source_ids, sources)}  ",
+                    f"   **You bring:** {o.your_side}{_late(o)}"]
+        out.append("")
+    if world is not None:
+        out += _rules_block(world, sources)
+    elif world_error:
+        out += ["### Their rules", "", f"_Not available: {world_error}_", ""]
+    if match is not None:
+        if match.reference:
+            out += ["### One thing to reference", "", line(match.reference), ""]
+        if match.recent:
+            out += ["### What they've posted about lately", ""] + [f"- {line(p)}" for p in match.recent] + [""]
+        out += ["## Biggest gap (for you, not for the message)", "", match.gap.gap, "",
+                f"**How to handle it:** {match.gap.how_to_handle}", ""]
+
+    out += ["## Profile", "", "_The evidence behind the brief. Each number links to its post._", ""]
     for name, heading in SECTION_TITLES.items():
         out += [f"### {heading}", ""]
         points = getattr(profile, name)
-        out += [f"- {p.text}{_cite(p.source_ids)}" for p in points] or ["_Nothing with enough evidence._"]
+        out += [f"- {p.text}{_linked(p.source_ids, sources)}" for p in points] or ["_Nothing with enough evidence._"]
         out.append("")
 
     parts = [(k, t) for k, t in WORLD_TITLES.items() if k != "their_rules"]
@@ -89,27 +143,9 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
         out += ["## Their world", ""]
         for key, heading in parts:
             out += [f"### {heading}", ""]
-            out += [f"- {p.text}" + (" _(unknown: inferred from role)_" if p.inferred else _cite(p.source_ids))
+            out += [f"- {p.text}" + (" _(unknown: inferred from role)_" if p.inferred else _linked(p.source_ids, sources))
                     for p in getattr(world, key)] or ["_Nothing with enough evidence._"]
             out.append("")
-
-    out += ["## Talking points", ""]
-    if match is None:
-        out += [f"_Skipped: {match_skipped}_", ""]
-    else:
-        out += ["### Lead with", "", f"{match.lead_angle.angle}{_cite(match.lead_angle.source_ids)}{_late(match.lead_angle)}", "",
-                "### The bridge", ""]
-        for i, o in enumerate(match.overlaps, 1):
-            out += [f"{i}. **They care about:** {o.their_side}{_cite(o.source_ids)}  ",
-                    f"   **You bring:** {o.your_side}{_late(o)}"]
-        out.append("")
-    if world is not None:
-        out += _rules_block(world)
-    elif world_error:
-        out += ["### Their rules", "", f"_Not available: {world_error}_", ""]
-    if match is not None:
-        out += ["### Biggest gap (for you, not for the message)", "", match.gap.gap, "",
-                f"**How to handle it:** {match.gap.how_to_handle}", ""]
 
     out += ["## Sources", ""]
     if quotes is None:
@@ -183,7 +219,7 @@ def render_own_critique(*, title: str, created: str, draft_file: str, draft, cri
            "A simulation to sharpen the message, not a prediction. No rewrites are made._", "",
            "## Your draft", "", f"**Subject:** {draft.subject or '_(none)_'}", "", draft.body.strip(), ""]
     if critic.world is not None:
-        out += _rules_block(critic.world, "## Their rules")
+        out += _rules_block(critic.world, sources, "## Their rules")
     out += ["## Full read", ""]
     out += _read_block(critic.critique) if critic.critique is not None else [f"_No read: {critic.error}_", ""]
     out += ["## Sources", ""]
@@ -213,13 +249,19 @@ def _cite_or_mark(ids: list[str], uncited: bool) -> str:
     return " _(no citation)_" if uncited else _cite(ids)
 
 
-def _rules_block(world: WorldModel, heading: str = "### Their rules") -> list[str]:
+def _rules_block(world: WorldModel, sources: dict[str, Source], heading: str = "### Their rules") -> list[str]:
     """What the person has said about how to write to them, and the word limit it sets."""
     from . import config
     from .critic import word_limit
     limit = word_limit(world)
     set_by = "set by their rules" if limit < config.MESSAGE_MAX_WORDS else "the default ceiling"
-    return ([heading, ""] + ([f"- {p.text}{_cite(p.source_ids)}{'' if p.stated else ' _(inferred from their posts)_'}" for p in world.their_rules] or ["_None found._"])
+    out = [heading, ""]
+    for label, dont in (("Do", False), ("Don't", True)):
+        rules = [p for p in world.their_rules if is_dont(p.text) == dont]
+        if rules:
+            out += [f"**{label}**", ""] + [f"- {p.text}{_linked(p.source_ids, sources)}{'' if p.stated else ' _(inferred from their posts)_'}"
+                                           for p in rules] + [""]
+    return (out + ([] if world.their_rules else ["_None found._", ""])
             + [f"- **Word limit:** {limit} words for the body ({set_by}).", ""])
 
 

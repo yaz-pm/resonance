@@ -82,7 +82,7 @@ def test_match_report_is_complete_and_the_new_goal_reaches_the_prompt(fake_api, 
     assert result.exit_code == 0, result.output
     new = runs(tmp_path)[-1]
     report = (new / "report.md").read_text()
-    for title in ("Profile", "Their world", "Talking points", "Sources", "Citation check"):
+    for title in ("Brief", "Profile", "Their world", "Sources", "Citation check"):
         assert f"\n## {title}\n" in report, title
     assert report.startswith("# Resonance report: Example Founder")
     assert f"**Goal:** {NEW_GOAL}" in report
@@ -91,7 +91,7 @@ def test_match_report_is_complete_and_the_new_goal_reaches_the_prompt(fake_api, 
     assert (new / "quotes.json").read_bytes() == (source / "quotes.json").read_bytes()
     # same profile section as the source run's report
     old_report = (source / "report.md").read_text()
-    profile_of = lambda r: r.split("## Profile\n", 1)[1].split("\n## Talking points", 1)[0]
+    profile_of = lambda r: r.split("## Profile\n", 1)[1].split("\n## Their world", 1)[0]
     assert profile_of(report) == profile_of(old_report)
     assert NEW_GOAL in fake_api.llm.calls[0]["user"] and GOAL not in fake_api.llm.calls[0]["user"]
     assert "citations in the report, 0 failures" in result.output
