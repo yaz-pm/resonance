@@ -93,7 +93,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
                  "**Verdict: Maybe**", "**Ranked changes**", "## Sources", "## Citation check", "**0 failures.**"):
         assert part in md, part
     assert "Rewrite" not in md
-    assert "One full read and a check of its claims (claude-opus-5-5)" in result.output and "Actual cost: $" in result.output
+    assert "One full read (claude-opus-5-5) and a check of its claims (claude-sonnet-5-5)" in result.output and "Actual cost: $" in result.output
     assert f"Critique: {d / 'critique.md'}" in result.output
     # earlier run folders are untouched, and the next `match` still uses the run's profile
     assert all((r / "profile.json").is_file() for r in before)

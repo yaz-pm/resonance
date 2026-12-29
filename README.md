@@ -26,13 +26,13 @@ flowchart TD
     C -->|quote not in the post| D["Dropped"]
     C -->|quote is real| E["Cited profile and<br/>their rules for messages"]
     F["My background<br/>and goal"] --> G["Talking points"]
-    E -->|Opus 5.5 writes, then checks<br/>each claim against its posts| G
+    E -->|Opus 5.5 writes, Sonnet 5.5 checks<br/>each claim against its posts| G
     G --> H["I write the message"]
     H -->|Opus 5.5 predicts how they'd read it| I["Critique"]
     I --> J["I edit and send"]
 ```
 
-The result is one report with the profile, the talking points, the sources and the citation check. The three latest full runs cost $1.01 to $1.56 in Claude usage, not counting the fetch. The newest took just under 4 minutes. A critique of my message cost $0.25.
+The result is one report with the profile, the talking points, the sources and the citation check. The three latest full runs cost $1.01 to $1.56 in Claude usage, not counting the fetch. The newest took just under 4 minutes. Those runs used Opus for the last step. It now uses Sonnet, which should cost less. A critique of my message cost $0.25.
 
 ## Results and what I learned
 
@@ -51,6 +51,7 @@ Those two audits covered every claim. Later ones check a random sample of 30 cla
 
 - **Someone new:** I wrote the rules after seeing mistakes in the first two people's reports, so I tried a third person, also kept private. 1 of 30 claims needed a correction.
 - **Without the last step:** I reran the first two people with the same rules but no last step. 13 of 60 claims needed a correction, against 3 of 60 with it, so I kept it.
+- **A cheaper checker:** Opus did the check in all the tests above. Sonnet was about as accurate on a sample of 60: 5 claims needed a correction, against 4 with Opus. It costs about half as much, so it does the check now.
 
 The sample page still shows the earlier run, with its corrections listed.
 
@@ -88,8 +89,8 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 | Decision | Why | What it costs |
 |---|---|---|
 | **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
-| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | About $0.45 to $0.77 more per run, which roughly doubles the cost. |
-| **Two models** | Sonnet 5.5 does the bulk reading for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
+| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | A slower, more expensive run. With Opus it added $0.45 to $0.77. Sonnet costs about half that. |
+| **Two models** | Sonnet 5.5 does the bulk reading and the last check for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
 | **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
 | **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the talking points. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
 | **Ask me, don't invent** | A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. | Some good suggestions wait for my answer. |

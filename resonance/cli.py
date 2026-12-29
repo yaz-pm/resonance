@@ -230,7 +230,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     check_cost = estimate_checks(sum(c.tokens for c in chunks), parts).typical_cost
     syn_cost = syn_est.typical_cost + world_cost + check_cost
     typical = ext_est.typical_cost + syn_cost
-    steps = ("profile, their rules and talking points" if not skip else "profile") + ", each claim checked against its posts"
+    steps = ("profile, their rules and talking points" if not skip else "profile") + ", each claim checked against its posts by " + config.SUPPORT_MODEL
 
     n_sources = sum(len(c.sources) for c in chunks)
     if ui.fancy():
@@ -261,7 +261,7 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     started = time.monotonic()
     record: dict = {
         "goal": goal, "created": now_iso(), "chunk_tokens": chunk_tokens,
-        "models": {"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL},
+        "models": {"extraction": config.EXTRACT_MODEL, "synthesis": config.SYNTH_MODEL, "final_check": config.SUPPORT_MODEL},
         "effort": {"extraction": config.EXTRACT_EFFORT, "synthesis": config.SYNTH_EFFORT},
         "about_me_snapshot": None, "estimate_usd": {"about": round(typical, 4), "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
@@ -422,8 +422,8 @@ def _limit_note(limit: float) -> str:
     return f"A run stops before any call that could take it past ${limit:.2f}."
 
 
-def _critic_print(what: str, call) -> StepResult:
-    return _step(f"{what} with {config.CRITIC_MODEL}...", call)
+def _critic_print(what: str, call, model: str = config.CRITIC_MODEL) -> StepResult:
+    return _step(f"{what} with {model}...", call)
 
 
 def _world_reusable(path: Path) -> bool:
@@ -638,7 +638,7 @@ def match(
         if not reused:
             typer.echo(f"  Their rules, in a new world model ({est.model}): about ${world_cost:.2f}.")
         typer.echo(f"  Talking points ({est.model}): about ${est.typical_cost:.2f}.")
-        typer.echo(f"  Final check of each claim against its posts: about ${check_cost:.2f}.")
+        typer.echo(f"  Final check of each claim against its posts ({config.SUPPORT_MODEL}): about ${check_cost:.2f}.")
         typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${max_cost:.2f}.")
         typer.echo("  " + _limit_note(max_cost))
     if not config.anthropic_key_set():
@@ -655,7 +655,7 @@ def match(
     (run_dir / "about_me.md").write_text(about_me, encoding="utf-8")
     record: dict = {
         "command": "match", "goal": goal, "created": now_iso(), "profile_from": origin,
-        "models": {"synthesis": config.SYNTH_MODEL}, "effort": {"synthesis": config.SYNTH_EFFORT},
+        "models": {"synthesis": config.SYNTH_MODEL, "final_check": config.SUPPORT_MODEL}, "effort": {"synthesis": config.SYNTH_EFFORT},
         "about_me_snapshot": "about_me.md",
         "estimate_usd": {"about": round(typical, 4), "at_most": max_cost},
         "prices_checked": pricing.LAST_CHECKED,
@@ -766,7 +766,7 @@ def critique(
                + ("" if own.subject else "; no subject line found") + ".")
     typer.echo(f"Using the profile and world model from run {origin}. No fetching, extraction or rewrites.")
     typer.echo("\nAbout to run the model:")
-    typer.echo(f"  One full read and a check of its claims ({est.model}): about ${typical:.2f}, at most ${config.MAX_RUN_COST:.2f}.")
+    typer.echo(f"  One full read ({est.model}) and a check of its claims ({config.SUPPORT_MODEL}): about ${typical:.2f}, at most ${config.MAX_RUN_COST:.2f}.")
     typer.echo("  " + _limit_note(config.MAX_RUN_COST))
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)

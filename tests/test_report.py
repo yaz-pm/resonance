@@ -58,7 +58,7 @@ def test_report_has_all_five_parts_and_run_folder_is_complete(fake_api, tmp_path
     run = json.loads((d / "run.json").read_text())
     assert run["goal"] == GOAL
     assert (d / "about_me.md").read_text() == ABOUT and run["about_me_snapshot"] == "about_me.md"
-    assert run["models"] == {"extraction": "claude-sonnet-5-5", "synthesis": "claude-opus-5-5"}
+    assert run["models"] == {"extraction": "claude-sonnet-5-5", "synthesis": "claude-opus-5-5", "final_check": "claude-sonnet-5-5"}
     for step in ("extraction", "profile", "match"):
         assert run[step]["input_tokens"] > 0 and run[step]["output_tokens"] > 0 and run[step]["cost_usd"] > 0
     assert run["total_cost_usd"] == pytest.approx(

@@ -46,7 +46,7 @@ SYNTH_MAX_TOKENS = 32_000  # per call, includes thinking
 SYNTH_TYPICAL_OUTPUT_TOKENS = 8_000  # per call, for the "about" figure
 
 # The final check that each claim says only what its posts say (YAS-24, owner's rules of 2026-12-28).
-SUPPORT_MODEL = SYNTH_MODEL
+SUPPORT_MODEL = EXTRACT_MODEL  # Sonnet: about as accurate as Opus on 60 sampled claims, for half the cost (owner, 2026-12-28)
 SUPPORT_EFFORT = "high"
 SUPPORT_MAX_TOKENS = 12_000  # per call, includes thinking
 SUPPORT_BATCH = 8  # claims per call; the calls run side by side

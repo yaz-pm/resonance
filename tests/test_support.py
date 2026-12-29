@@ -64,7 +64,7 @@ class Checker:
 
 def checked(result, **answers):
     check, llm = ReportCheck(), Checker(**answers)
-    out, _ = support.final_check(llm, result, set(SOURCES), SOURCES, support.now_block(None), check, lambda _, f: f(), "profile")
+    out, _ = support.final_check(llm, result, set(SOURCES), SOURCES, support.now_block(None), check, lambda *a: a[1](), "profile")
     return out, check, llm
 
 
@@ -110,7 +110,7 @@ def test_batches_run_side_by_side_and_one_failure_leaves_the_rest_checked():
 
     check = ReportCheck()
     out, s = support.final_check(Llm(), profile(values=[point(f"Claim {i}.", "P7") for i in range(20)]), set(SOURCES), SOURCES, "",
-                                 check, lambda _, f: f(), "profile")
+                                 check, lambda *a: a[1](), "profile")
     assert [p.text for p in out.values] == [f"Claim {i}." for i in range(20)]
     assert len(check.warnings) == 1 and "6 claims in the profile failed (declined)" in check.warnings[0]
     assert s.input_tokens == 210 and s.error == "declined"
@@ -118,7 +118,7 @@ def test_batches_run_side_by_side_and_one_failure_leaves_the_rest_checked():
 
 def test_a_failed_check_warns_and_the_rules_in_code_still_run():
     check = ReportCheck()
-    failed = lambda _, f: StepResult(name="check_profile", result=None, error="declined")  # noqa: E731
+    failed = lambda *_: StepResult(name="check_profile", result=None, error="declined")  # noqa: E731
     out, _ = support.final_check(None, profile(values=[point("They value candor.", "P2")]), set(SOURCES), SOURCES, "", check,
                                  failed, "profile")
     assert "weren't compared with their posts" in check.warnings[0]
@@ -206,6 +206,8 @@ def test_a_run_reports_what_was_reworded_and_what_it_cost(fake_api, tmp_path):
     d = next((tmp_path / "data/people/example-founder/runs").iterdir())
     report, run = (d / "report.md").read_text(), json.loads((d / "run.json").read_text())
     assert "They said it once." in report and "Reworded to say only what the posts say" in report
+    assert {c["model"] for c in fake_api.llm.calls if c["output_type"] == "SupportResult"} == {"claude-sonnet-5-5"}
+    assert "profile with claude-sonnet-5-5" in result.output
     assert run["final_check"]["cost_usd"] > 0 and run["final_check"]["errors"] == [] and run["check"]["softened"]
     assert "(inferred from their posts)" in report
     person = json.loads((d.parent.parent / "person.json").read_text())  # their own headline, not a reposted author's

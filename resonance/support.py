@@ -206,7 +206,7 @@ def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source]
                               cost=sum(p.cost for p in parts), served_by=parts[0].served_by,
                               fell_back=any(p.fell_back for p in parts))
 
-        s = step(f"Checking each claim against its posts: {label}", call)
+        s = step(f"Checking each claim against its posts: {label}", call, config.SUPPORT_MODEL)
         for batch, part in zip(batches, s.result or [None] * len(batches)):  # in order, so reports come out the same way
             if part is None or part.error:
                 check.warnings.append(f"The final check of {len(batch)} claims in the {label} failed "
