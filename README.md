@@ -10,7 +10,7 @@
 
 **[See the sample report](https://yaz-pm.github.io/resonance/)**
 
-- **It's current.** The report shows what they've posted about in the last 90 days and puts a date on every claim. The sample was built on December 28, 2026, and its newest post is from December 22.
+- **It's current.** The report shows what they've posted about in the last 90 days and puts a date on every claim. The newest post in the sample was a week old when I built it.
 - **It shows its sources.** Code checks every quote against the original post and drops any that don't match. Then a last step checks that each claim says only what its posts say. Anything it infers is labeled.
 - **It fits on one screen.** The brief gives me the one thing to say, how to open, what we have in common and how to write to them. The full profile sits below it as evidence.
 - **I write the message.** Resonance can predict how they'd read it and flag problems, but it doesn't write or send anything.
