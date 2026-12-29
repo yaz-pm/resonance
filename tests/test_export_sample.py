@@ -195,9 +195,10 @@ def test_hand_corrections_are_applied_and_listed(site):
 
 
 def test_rules_the_person_never_stated_are_labelled(site):
-    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "rules_note": "Inferred from their posts."}]))
+    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "rules_note": "Inferred from their posts.", "intro": "What this is."}]))
     bundle = json.loads(exporter.export("sample", root=site).read_text())
     assert bundle["rules_note"] == "Inferred from their posts."
+    assert bundle["intro"] == "What this is."
     assert "### Their rules\n\n_Inferred from their posts._" in (site / "examples/sample/report.md").read_text()
 
 
