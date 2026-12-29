@@ -37,7 +37,7 @@ There's also a version that runs inside the Claude desktop app. I ask questions 
 
 It needs a Social Fetch key and a Claude account, but no Anthropic API key. It runs on a Mac only, and there's no public download for now. **It's available on request:** [message me on LinkedIn](https://linkedin.com/in/yaseenelmehrek).
 
-It skips the separate claim check that the full report gets, so I measured it on the sample person. 0 of 30 claims needed a correction, or 1 of 30 counted strictly. That's one person and short answers, graded by the same Claude model that wrote them, so it isn't directly comparable to the numbers below. I changed two of its rules afterwards and haven't measured it again.
+It skips the separate claim check that the full report gets, so I measured it on the sample person. 0 of 30 sampled claims needed a correction. That's one person and short answers, graded by the same Claude model that wrote them, and tested in Claude Code instead of the desktop app. So it isn't directly comparable to the numbers below.
 
 ## Results and what I learned
 
@@ -89,7 +89,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **288 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **289 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 

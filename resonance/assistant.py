@@ -46,8 +46,15 @@ WHOSE = {
     "repost": "SOMEONE ELSE'S WORDS, reposted by them. Not their own view",
     "pasted": "text the user pasted in",
 }
+# The Claude desktop app is reported not to pass a server's instructions to Claude, and in the first try there
+# (2026-12-29) Claude ignored them. So the rules also travel in tool replies and descriptions.
+RULES = (Path(__file__).parent / "prompts" / "assistant_rules.txt").read_text(encoding="utf-8")
+SHORT_RULES = ("How to answer with Resonance: use only the saved posts, not the web or what you already know about the person. "
+               "Cite post IDs and dates. Write \"they\" unless one of their posts states their pronouns, and never answer as them. "
+               "Name whose view it is if it isn't theirs. Don't draft a message unless the user asks. Say when the posts don't "
+               "cover something.")
 REREAD = ("Before you use these: does each claim say no more than its post, say when if the post is old, and name "
-          "whose view it is if it isn't theirs? Cite IDs and dates.")
+          "whose view it is if it isn't theirs? " + SHORT_RULES)
 
 LINKEDIN = re.compile(r"^(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([^/?#\s]+)/?(?:[?#].*)?$", re.I)
 X_HANDLE = re.compile(r"^(?:(?:https?://)?(?:www\.|mobile\.)?(?:x|twitter)\.com/|@)?([A-Za-z0-9_]{1,15})/?(?:\?.*)?$", re.I)
@@ -347,7 +354,7 @@ class Assistant:
         more = f" Use skip={skip + len(page)} for more." if skip + len(page) < len(posts) else ""
         body = "\n\n".join(f"{self._label(s)}\n{_cut(s.text, SNIPPET)}" for s in page)
         return (f"{note}{len(posts)} posts match; showing {skip + 1} to {skip + len(page)}.{more}{when}\n\n{body}\n\n"
-                "Long posts are cut here. Open the ones you'll cite with get_posts and reread them before answering.")
+                "Long posts are cut here. Open the ones you'll cite with get_posts and reread them before answering. " + SHORT_RULES)
 
     def get_posts(self, person: str, ids: list[str]) -> str:
         """The full text of posts by ID."""
@@ -405,6 +412,10 @@ class Assistant:
         self._estimates = {c: e for c, e in self._estimates.items() if e.slug != store.slug}
         return (f"Deleted everything saved about {who.name or store.slug} on this computer. Past Claude chats keep what was "
                 "said in them, until the user deletes them.")
+
+
+def with_rules(text: str) -> str:
+    return f"{text}\n\n---\nResonance's rules, for every answer in this chat:\n{RULES}"
 
 
 def _cut(text: str, size: int) -> str:

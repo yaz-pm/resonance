@@ -8,20 +8,18 @@ from __future__ import annotations
 
 import functools
 import logging
-from pathlib import Path
 
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import config
-from .assistant import Assistant, Problem, default_root
+from .assistant import RULES, SHORT_RULES, Assistant, Problem, default_root, with_rules
 
-RULES = (Path(__file__).parent / "prompts" / "assistant_rules.txt").read_text(encoding="utf-8")
 READS = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 
-def build(assistant: Assistant) -> MCPServer:
-    server = MCPServer("resonance", title="Resonance", instructions=RULES, log_level="WARNING")
+def build(assistant: Assistant, instructions: str = RULES) -> MCPServer:
+    server = MCPServer("resonance", title="Resonance", instructions=instructions, log_level="WARNING")
 
     def tool(description: str, annotations: ToolAnnotations):
         def wrap(fn):
@@ -36,33 +34,36 @@ def build(assistant: Assistant) -> MCPServer:
 
     @tool("The user's own profile: who they are, what they've done and what they want.", READS)
     def get_my_profile() -> str:
-        return assistant.get_my_profile()
+        return with_rules(assistant.get_my_profile())
 
     @tool("Save the user's own profile. Show them the full text and get a yes first. It replaces the saved one.",
           ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False))
     def set_my_profile(text: str) -> str:
         return assistant.set_my_profile(text)
 
-    @tool("Everyone saved in Resonance, with how many posts, their dates, the last fetch and the user's goal.", READS)
+    @tool("Everyone saved in Resonance, with how many posts, their dates, the last fetch and the user's goal. "
+          "Start here for any question about a person.", READS)
     def list_people() -> str:
-        return assistant.list_people()
+        return with_rules(assistant.list_people())
 
-    @tool("The most it could cost to fetch or refresh someone's public posts. Spends nothing. Needs their LinkedIn URL and "
+    @tool("Start here when the user asks to research someone new or refresh someone. Says the most it could cost to fetch their "
+          "public posts. Spends nothing. Needs their LinkedIn URL and "
           "their X handle, both from the user: never look up or guess the X handle. For a refresh, leave the goal empty to keep "
-          "the saved one. Tell the user the cost and wait for a clear yes before calling confirm_fetch.",
+          "the saved one. Tell the user the cost and wait for a clear yes before calling confirm_fetch. Then stop: don't "
+          "research the person on the web instead or meanwhile, and don't draft a message.",
           ToolAnnotations(read_only_hint=True, open_world_hint=True))
     def estimate_fetch(linkedin_url: str, x_handle: str, goal: str = "") -> str:
-        return assistant.estimate_fetch(linkedin_url, x_handle, goal)
+        return with_rules(assistant.estimate_fetch(linkedin_url, x_handle, goal))
 
     @tool("Spends Social Fetch credits: fetches and saves the posts from an estimate. Call it only after the user has seen the "
           "cost and said yes. It opens a window on their computer, and nothing is spent until they click Spend.",
           ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True))
     def confirm_fetch(estimate_id: str) -> str:
-        return assistant.confirm_fetch(estimate_id)
+        return with_rules(assistant.confirm_fetch(estimate_id))
 
     @tool("Search a saved person's posts, newest first. Leave words empty for the newest posts. Dates look like 2026-11-03. "
           "Try several wordings before saying the posts don't cover something. Long posts are cut, so open the ones you'll cite "
-          "with get_posts.", READS)
+          "with get_posts. " + SHORT_RULES, READS)
     def search_posts(person: str, words: str = "", since: str = "", until: str = "", include_reposts: bool = True,
                      limit: int = 10, skip: int = 0) -> str:
         return assistant.search_posts(person, words, since, until, include_reposts, limit, skip)
