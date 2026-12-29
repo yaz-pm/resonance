@@ -185,13 +185,13 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
                                 "source_ids": ch.source_ids} for ch in c.changes]),
     ]
     shown = [{"title": title, "points": points} for title, raw in groups if (points := keep(raw))]
-    return {"label": entry["critique_label"], "draft": saved["draft"], "groups": shown, "left_out": left_out,
+    return {"label": entry["critique_label"], "note": entry.get("critique_note", ""), "draft": saved["draft"], "groups": shown, "left_out": left_out,
             "cost_usd": _read(folder / "run.json")["total_cost_usd"]}
 
 
 def _message_report(m: dict) -> str:
     out = [f"## {m['label']}", "", "_A simulation by Claude to improve a message, not what the person thinks._", "",
-           "### The message", "", f"**Subject:** {m['draft']['subject'] or '_(none)_'}", "", m["draft"]["body"].strip(), ""]
+           *([m["note"], ""] if m["note"] else []), "### The message", "", f"**Subject:** {m['draft']['subject'] or '_(none)_'}", "", m["draft"]["body"].strip(), ""]
     for g in m["groups"]:
         out += [f"### {g['title']}", ""]
         for p in g["points"]:
@@ -217,7 +217,7 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
                 for key, title in TITLES.items()]
     bundle = {
         "id": entry["id"], "name": entry["name"], "about": entry["about"],
-        "note": entry["note"], "corrections": _corrections(entry), "goal": run["goal"],
+        "intro": entry.get("intro", ""), "note": entry["note"], "corrections": _corrections(entry), "goal": run["goal"],
         "created": run["created"][:10], "models": run["models"], "cost_usd": run["total_cost_usd"],
         "seconds": run["seconds"], "included_drafting": "drafts" in run,  # runs from before YAS-21
         "profile": sections, "points": match.model_dump(exclude={"gap"}),  # the writer's gap stays private (owner, 2026-12-28)

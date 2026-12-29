@@ -2,6 +2,7 @@
  "id": "lenny-rachitsky",
  "name": "Lenny Rachitsky",
  "about": "Lenny's Newsletter and Lenny's Podcast",
+ "intro": "Resonance read Lenny Rachitsky's recent public posts and told me what to lead with if I wrote to him. Tap any number to see the post behind it.",
  "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
  "corrections": [
   {
@@ -553,9 +554,10 @@
   }
  ],
  "word_limit": 100,
- "rules_note": "Inferred from his posts. None of the posts read here say how he wants to be written to.",
+ "rules_note": "Inferred from their posts. None of the posts read here say how they want to be written to.",
  "message": {
-  "label": "Predicted reaction, based on his public posts",
+  "label": "Predicted reaction, based on their public posts",
+  "note": "Why this disagrees with the brief: the brief says to lead with the Gemini story and tie it to a line about customers that they called some of the best PM advice they've heard. My message tells the story without that tie. The critic didn't see the brief, and it calls the story a weak bridge.",
   "draft": {
    "subject": "New grad trying to break into BizOps",
    "body": "Hi Lenny,\n\nI just graduated from Berkeley and I'm trying to land my first business operations role at an early stage startup.\n\nAt Gemini, the crypto exchange, I shadowed fraud analysts, pitched a rebuild of their investigation platform and shipped it in 16 weeks. It's projected to save about 3,100 analyst hours a year.\n\nI'm using your list of emerging startups to decide where to apply. One question. When a founder makes their first ops hire, what separates the hires who end up owning real work from the ones who don't?\n\nThanks,\nYaseen"

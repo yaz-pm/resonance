@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resonance: sample report</title>
-<meta name="description" content="What one person is saying right now and what to say to them, with every claim linked to its post. Real output from Resonance.">
+<meta name="description" content="What one person is saying right now and what to say to them, with every claim linked to its post. Real output from Resonance, with corrections listed.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Resonance: a sample report">
+<meta property="og:description" content="What one person is saying right now and what to say to them, with every claim linked to its post.">
+<meta property="og:url" content="https://yaz-pm.github.io/resonance/">
+<meta property="og:image" content="https://yaz-pm.github.io/resonance/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root {
   --bg: #f6f7f9; --card: #ffffff; --ink: #17212f; --soft: #586475; --line: #dde2e9;
@@ -40,6 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .picker span { display: block; font-size: .8rem; color: var(--soft); }
 .note { color: var(--soft); margin: 8px 0 4px; font-size: .84rem; line-height: 1.45; }
 .goal { margin-top: 6px; }
+.intro { font-size: 1.12rem; line-height: 1.45; margin: 2px 0 12px; }
 
 .check { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 18px 0 8px; }
 .check div { padding: 14px 16px; border-left: 1px solid var(--line); }
@@ -47,7 +56,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .check b { display: block; font-size: 1.45rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .check span { font-size: .85rem; color: var(--soft); }
 
-.tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 10px; }
+.tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 2px; }
 .tabs .wrap { display: flex; gap: 4px; }
 .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 13px 14px 10px; color: var(--soft); font-weight: 600; }
 .tabs button[aria-selected=true] { color: var(--ink); border-color: var(--accent); }
@@ -73,9 +82,13 @@ main > section > p:first-child { margin-top: 20px; max-width: 70ch; }
 .brief h3 { font-size: 1rem; margin: 16px 0 5px; }
 .brief ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
 .brief .meet { display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid var(--line); }
-.one { background: var(--accent-bg); border-radius: 10px; padding: 14px 18px; margin-top: 16px; }
+.one { background: var(--accent-bg); border-radius: 10px; padding: 12px 18px; margin-top: 12px; }
 .one p:last-child { font-size: 1.2rem; line-height: 1.4; font-weight: 600; }
 .one .cites { font-weight: 400; }
+.one .cite { background: var(--card); }
+details.section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+details.section > summary { padding: 13px 16px; font-weight: 600; cursor: pointer; }
+details.section > .points { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .when { color: var(--soft); font-size: .82rem; white-space: nowrap; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; align-items: start; }
 .mail { display: flex; flex-direction: column; gap: 10px; }
@@ -107,7 +120,11 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
   .pair, .brief { grid-template-columns: 1fr; }
   .tabs button { padding: 13px 9px 10px; flex: 1; }
   h2 { font-size: 1.45rem; }
-  .cite { padding: 6px 9px; }
+  .cites { gap: 6px; }
+  .cite { position: relative; min-width: 44px; min-height: 32px; padding: 5px 10px; margin: 2px 0; }
+  .cite::after { content: ""; position: absolute; inset: -6px -3px; }  /* a bigger tap area than the button looks */
+  .top a, footer a, .note .link, summary { display: inline-block; padding: 10px 0; }
+  details.section > summary, #corrections > summary { display: list-item; }
   dialog { width: 100vw; height: auto; max-height: 82dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -120,7 +137,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="wrap">
   <header class="top">
     <h1>Resonance <span class="soft">sample report</span></h1>
-    <p class="small"><a href="https://github.com/yaz-pm/resonance">Code and how it was built</a></p>
+    <p class="small"><a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
   </header>
   <nav class="picker" id="picker" aria-label="Choose a sample"></nav>
   <div id="head"><p class="soft">Loading the report…</p></div>
@@ -128,7 +145,8 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="tabs" id="tabbar" hidden><div class="wrap" role="tablist" aria-label="Report sections"></div></div>
 <main class="wrap" id="main"></main>
 <dialog id="source" aria-labelledby="source-title"><div class="in"></div></dialog>
-<footer><div class="wrap">Made by <a href="https://github.com/yaz-pm">Yaseen Elmehrek</a>. Any reactions shown are an AI simulation to improve a message, not what the person thinks.</div></footer>
+<footer><div class="wrap"><p>Made by <a href="https://linkedin.com/in/yaseenelmehrek">Yaseen Elmehrek</a> · <a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
+<p>Any reactions shown are an AI simulation to improve a message, not what the person thinks.</p></div></footer>
 
 <script>
 "use strict";
@@ -210,8 +228,9 @@ function checked(d) {
     el("div", { class: "check", role: "group", "aria-label": "Citation check" },
       stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
       stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
+    el("p", { class: "soft small", style: "margin-bottom:8px" }, d.note),
     el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes${d.included_drafting ? ", including a drafting step I’ve since removed" : ""}.`),
-    d.corrections.length ? el("details", { class: "small", style: "margin:14px 0 30px" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
+    d.corrections.length ? el("details", { id: "corrections", class: "small", style: "margin:14px 0 30px" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
       el("ul", {}, d.corrections.map(c => el("li", {}, c.what + " ", el("span", { class: "soft" }, c.why))))) : "");
 }
 const views = {
@@ -236,8 +255,8 @@ const views = {
           rules(true).length > 0 && [el("h3", {}, "Don’t"), el("ul", {}, rules(true).map(item))],
           el("p", { class: "soft small", style: "margin-top:8px" }, [d.rules_note, `Keep it under ${d.word_limit} words.`].filter(Boolean).join(" ")))),
       el("h2", { style: "margin-top:44px", id: "evidence" }, "The evidence"),
-      el("p", { class: "soft" }, "The full profile behind the brief. Select a source number to see the words behind a claim, and the post."),
-      d.profile.map(s => [el("h3", {}, s.title), points(s.points)]),
+      el("p", { class: "soft" }, "The full profile behind the brief. Open a section to read it."),
+      d.profile.map(s => el("details", { class: "section" }, el("summary", {}, `${s.title} (${s.points.length})`), points(s.points))),
       checked(d)];
   },
   critique: d => {
@@ -245,6 +264,7 @@ const views = {
     return [
       el("h3", { style: "margin-top:24px" }, m.label),
       el("p", { class: "soft" }, `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `; points with no source were left out (${m.left_out})` : ""}.`),
+      m.note && el("p", { style: "margin-top:10px;max-width:70ch" }, m.note),
       el("h3", {}, "The message"),
       el("article", { class: "card mail" }, el("header", {}, el("span", { class: "tag" }, `${words(m.draft.body)} words`)),
         m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim())),
@@ -263,9 +283,10 @@ function render() {
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
     onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name)) : []));
   $("head").replaceChildren(
+    d.intro ? el("p", { class: "intro" }, d.intro) : "",
     el("h2", {}, d.name, " ", el("span", { class: "soft", style: "font-size:1rem;font-weight:400;letter-spacing:0" }, d.about)),
-    el("p", { class: "goal" }, el("b", {}, "The writer’s goal: "), d.goal),
-    el("p", { class: "note" }, d.note, " ", el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => $("checked").scrollIntoView(), 80); } },
+    el("p", { class: "goal" }, el("b", {}, "My goal: "), d.goal),
+    el("p", { class: "note" }, `Not affiliated with, reviewed by or endorsed by ${d.name}. `, el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => { const c = $("corrections"); if (c) c.open = true; $("checked").scrollIntoView(); }, 80); } },
       `Checked against ${d.check.sources_read} posts, with ${d.corrections.length} corrections by hand`)));
   $("tabbar").hidden = false;
   $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,

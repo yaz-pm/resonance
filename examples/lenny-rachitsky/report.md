@@ -24,7 +24,7 @@ Open with your story from Gemini, the crypto exchange, in short numbered lines: 
 
 ### Their rules
 
-_Inferred from his posts. None of the posts read here say how he wants to be written to._
+_Inferred from their posts. None of the posts read here say how they want to be written to._
 
 **Do**
 
@@ -102,9 +102,11 @@ _The evidence behind the brief. Each number links to its post._
 - Their list posts lead with a count and an enthusiastic adjective, e.g. '20 awesome open PM roles right now'. ([P24](https://www.linkedin.com/feed/update/urn:li:activity:7506425071008296960), [P25](https://www.linkedin.com/feed/update/urn:li:activity:7506758269139304448), [P29](https://www.linkedin.com/feed/update/urn:li:activity:7508956438690541568), [P39](https://www.linkedin.com/feed/update/urn:li:activity:7510478026929823745); Sep 2026)
 - They ask their audience to share experiences, such as their most valuable AI workflows or how AI simulation tools worked out for them. ([P50](https://www.linkedin.com/feed/update/urn:li:activity:7513338457843314689), [P58](https://www.linkedin.com/feed/update/urn:li:activity:7516209386151915520); Oct 2026)
 
-## Predicted reaction, based on his public posts
+## Predicted reaction, based on their public posts
 
 _A simulation by Claude to improve a message, not what the person thinks._
+
+Why this disagrees with the brief: the brief says to lead with the Gemini story and tie it to a line about customers that they called some of the best PM advice they've heard. My message tells the story without that tie. The critic didn't see the brief, and it calls the story a weak bridge.
 
 ### The message
 

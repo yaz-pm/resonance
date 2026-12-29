@@ -4,6 +4,7 @@
     "person": "lennyrachitsky",
     "name": "Lenny Rachitsky",
     "about": "Lenny's Newsletter and Lenny's Podcast",
+    "intro": "Resonance read Lenny Rachitsky's recent public posts and told me what to lead with if I wrote to him. Tap any number to see the post behind it.",
     "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
     "full_text": false,
     "corrections": [
@@ -37,8 +38,9 @@
     ],
     "run": "20261229T035202Z",
     "rule_corrections": [],
-    "critique_label": "Predicted reaction, based on his public posts",
+    "critique_label": "Predicted reaction, based on their public posts",
     "critique_run": "20261229T035438Z",
+    "critique_note": "Why this disagrees with the brief: the brief says to lead with the Gemini story and tie it to a line about customers that they called some of the best PM advice they've heard. My message tells the story without that tie. The critic didn't see the brief, and it calls the story a weak bridge.",
     "critique_corrections": [
       {
         "from": "The first line is about the writer's job search, not about anything they care about, such as working AI workflows.",
@@ -66,6 +68,6 @@
         "why": "It was a follow-up to a suggestion that was also removed."
       }
     ],
-    "rules_note": "Inferred from his posts. None of the posts read here say how he wants to be written to."
+    "rules_note": "Inferred from their posts. None of the posts read here say how they want to be written to."
   }
 ]

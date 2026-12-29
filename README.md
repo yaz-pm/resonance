@@ -4,11 +4,11 @@
 
 **Resonance tells me what someone is saying right now, so I know what to say to them. It reads one person's recent public posts, and every claim links to the post it came from.**
 
-[![A sample report: one sentence to say first, then what to lead with, what they've posted about lately with dates, the bridge between the person and the writer, and rules for writing to them](docs/report.png)](https://yaz-pm.github.io/resonance/)
-
-<sub>A real report on Lenny Rachitsky, built from his public LinkedIn posts. Not affiliated with him. Each number opens the post behind the claim.</sub>
-
 **[See the sample report](https://yaz-pm.github.io/resonance/)**
+
+<a href="https://yaz-pm.github.io/resonance/"><picture><source media="(max-width: 640px)" srcset="docs/report-phone.png"><img src="docs/report.png" alt="Part of the sample report: what Lenny Rachitsky has posted about lately and the one thing to say to them, each with its date and source"></picture></a>
+
+<sub>From a real report on Lenny Rachitsky, built from their public LinkedIn posts. Not affiliated with them.</sub>
 
 - **It's current.** The report shows what they've posted about in the last 90 days and puts a date on every claim. The newest post in the sample was a week old when I built it.
 - **It shows its sources.** Code checks every quote against the original post and drops any that don't match. Then a last step checks that each claim says only what its posts say. Anything it infers is labeled.
@@ -20,21 +20,11 @@ I was emailing founders about roles that were a stretch for me, and pasting hund
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A["Their recent public posts"] -->|Sonnet 5.5 reads in chunks| B["Findings with quotes"]
-    B --> C["Quote check (code)"]
-    C -->|quote not in the post| D["Dropped"]
-    C -->|quote is real| E["Profile and rules<br/>for writing to them"]
-    F["My background<br/>and goal"] --> G["One-screen brief"]
-    E -->|Opus 5.5 writes| G
-    E --> K["Claim check: Sonnet 5.5 rereads<br/>each claim next to its posts"]
-    G --> K
-    K -->|softened or dropped<br/>if it goes too far| L["Report: brief first,<br/>evidence below"]
-    L --> H["I write the message"]
-    H -->|Opus 5.5 predicts how they'd read it| I["Critique"]
-    I --> J["I edit and send"]
-```
+1. **Read.** Sonnet 5.5 reads their recent public posts and pulls out findings, each with a word-for-word quote.
+2. **Check the quotes.** Code looks for every quote in its post and drops any that aren't there.
+3. **Write.** Opus 5.5 turns the findings into a profile and rules for writing to them. Then it adds my background and goal, and writes the one-screen brief.
+4. **Check the claims.** Sonnet 5.5 rereads each claim next to its posts, and softens or drops any that go too far.
+5. **I write the message.** Opus 5.5 predicts how they'd read it, and I edit and send.
 
 The sample run cost $0.74 in Claude usage, not counting the fetch, and took just under 3 minutes. The critique of my message cost $0.19.
 
@@ -53,23 +43,19 @@ The sample run cost $0.74 in Claude usage, not counting the fetch, and took just
 
 Later audits check a random sample of 30 claims per report:
 
-| What I tested | Claims that needed a correction |
-|---|---|
-| Someone new, whose posts I hadn't used to write the rules (kept private) | 1 of 30 |
-| The first two people without the claim check | 13 of 60, against 3 of 60 with it |
-| The claim check done by Sonnet, same two people | 5 of 60, against 4 of 60 with Opus |
-| The report on the sample page now | 3 of 30, and 0 of 13 in the brief |
+- **Someone new** (kept private), whose posts I hadn't used to write the rules: 1 of 30 needed a correction.
+- **No claim check,** on the first two people: 13 of 60, against 3 of 60 with it.
+- **Sonnet doing the claim check,** on the same two people: 5 of 60, against 4 of 60 with Opus.
+- **The report on the sample page now:** 3 of 30, and 0 of 13 in the brief.
 
 Sonnet was about as accurate as Opus here and costs about half as much, so it does the check. I corrected the sample page's errors by hand, and the page lists every correction.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
-| Blind test | What I compared with that message | What I preferred |
-|---|---|---|
-| 1 | A new first draft | About equal |
-| 2 | The draft an AI critic picked | The message I'd worked out |
-| 3 | The critic's pick, after making the critic stricter | The message I'd worked out |
-| 4 | Every version from a new run | The message I'd worked out |
+1. **A new first draft:** about equal.
+2. **The draft an AI critic picked:** I preferred the message I'd worked out.
+3. **The critic's pick, after making the critic stricter:** same result.
+4. **Every version from a new run:** same result.
 
 What I took from that:
 - **I had been measuring the wrong things.** Citations, word counts and the critic's verdict all looked good while the drafts were getting worse.
@@ -95,15 +81,13 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 
 ## Design decisions and tradeoffs
 
-| Decision | Why | What it costs |
-|---|---|---|
-| **Check every quote in code** | In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. | Longer output, so each run costs more. |
-| **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | A slower, more expensive run. With Opus it added $0.45 to $0.77. Sonnet costs about half that. |
-| **Two models** | Sonnet 5.5 does the bulk reading and the last check for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
-| **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
-| **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the brief. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
-| **Ask me, don't invent** | A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. | Some good suggestions wait for my answer. |
-| **I write the message** | Automated drafts never beat one I'd worked on. | Each message takes me longer. |
+- **Check every quote in code.** In an early run, 43 of 91 findings also cited posts whose quotes hadn't been checked. Now every citation needs its own quote. *The cost: longer output, so each run costs more.*
+- **Check every claim again at the end.** A real quote doesn't stop a claim from going too far. *The cost: a slower, more expensive run. With Opus it added $0.45 to $0.77. Sonnet costs about half that.*
+- **Two models.** Sonnet 5.5 does the bulk reading and the last check for half the price per token. Opus 5.5 does the judgment and writing. *The cost: details Sonnet misses never reach Opus.*
+- **Estimate and ask before spending.** An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. *The cost: one or two extra prompts per run.*
+- **Their rules come first.** If someone's posts say how they want to be written to, those rules go in the brief. The critique flags any message that breaks one or runs past 100 words. *The cost: good details get cut.*
+- **Ask me, don't invent.** A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. *The cost: some good suggestions wait for my answer.*
+- **I write the message.** Automated drafts never beat one I'd worked on. *The cost: each message takes me longer.*
 
 ## Privacy and responsible use
 - **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text I paste in.
