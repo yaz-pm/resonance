@@ -65,6 +65,7 @@ CRITIC_MODEL = SYNTH_MODEL
 CRITIC_EFFORT = SYNTH_EFFORT
 CRITIC_MAX_TOKENS = 32_000  # per call, includes thinking; the "at most" figure in the estimate
 CRITIC_TYPICAL_OUTPUT_TOKENS = 4_500  # per call, for the "about" figure (a guess until the first live run)
+OWN_CRITIQUE_TYPICAL_OUTPUT_TOKENS = 6_000  # a critique that also compares with the brief (live runs 2026-12-29: 5.7k and 6.3k)
 CRITIC_MAX_CHANGES = 5
 CRITIC_FLAG_KINDS = ("broke their rule", "wrong motivation", "weak bridge", "bad personalization", "CTA mismatch",
                      "tone clash", "credibility gap", "unclear wording", "length", "spam", "confessed weakness")

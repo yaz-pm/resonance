@@ -308,7 +308,7 @@ class SupportEstimate:
 
 def estimate_checks(source_tokens: int, parts: list[str]) -> SupportEstimate:
     """`source_tokens` is the size of every post that could be cited. Each part cites some share of them."""
-    share = {"profile": (0.7, 6_000), "world_model": (0.4, 3_000), "talking_points": (0.15, 1_500), "critique": (0.3, 3_000)}
+    share = {"profile": (0.7, 6_000), "world_model": (0.4, 3_000), "talking_points": (0.15, 1_500), "critique": (0.5, 4_600)}  # critique: from two live runs, 2026-12-29
     size = estimate_tokens(_system()) + 2_500  # plus the claims themselves
     return SupportEstimate(calls=len(parts), typical_input=round(sum(size + share[p][0] * source_tokens for p in parts)),
                            outputs=[share[p][1] for p in parts])

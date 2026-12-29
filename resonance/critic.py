@@ -314,10 +314,11 @@ class CriticEstimate:
     typical_input: int
     max_input: int
     model: str = config.CRITIC_MODEL
+    typical_output: int = config.CRITIC_TYPICAL_OUTPUT_TOKENS
 
     @property
     def typical_cost(self) -> float:
-        return pricing.model_cost(self.model, self.typical_input, self.calls * config.CRITIC_TYPICAL_OUTPUT_TOKENS)
+        return pricing.model_cost(self.model, self.typical_input, self.calls * self.typical_output)
 
     @property
     def max_cost(self) -> float:
@@ -334,4 +335,5 @@ def estimate_own_critique(profile_tokens: int, about_me: str, draft: Draft) -> C
     """One full read with a saved world model (YAS-14)."""
     text = critique_system() + load_prompt("critique_user.txt") + about_me + flag_kinds_text() + message_text(draft)
     return CriticEstimate(calls=1, typical_input=estimate_tokens(text) + 2_000 + profile_tokens,
-                          max_input=estimate_tokens(text) + 2_000 + profile_tokens)
+                          max_input=estimate_tokens(text) + 2_000 + profile_tokens,
+                          typical_output=config.OWN_CRITIQUE_TYPICAL_OUTPUT_TOKENS)

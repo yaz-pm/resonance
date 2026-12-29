@@ -33,7 +33,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-27 Phase 3: Compare Resonance with plain Claude | Dropped by the owner (2026-12-28). PR #9 is closed, not merged. The README says nothing about it and shouldn't claim Resonance beats plain Claude. |
 | YAS-28 Phase 4: README and sample refresh | Done (PR #10). The README leads with what someone is saying right now, every claim linked to its post (owner, 2026-12-28). |
 | YAS-29 UX pass, part 1: a founder on a phone | Done (PR #11). The owner's emails link to github.com/yaz-pm/resonance#readme, so the README's first phone screen has to work. The top line of the sample page is the owner's wording. |
-| YAS-30 UX pass, part 2: running the tool | In progress. The goal is asked for before anything is spent, and the last goal is offered, never used without asking. The critic now sees the brief's lead, top sentence and reference, and says how the message compares (owner, 2026-12-29). |
+| YAS-30 UX pass, part 2: running the tool | Done (PR #12). The goal is asked for before anything is spent, and the last goal is offered, never used without asking. The critic now sees the brief's lead, top sentence and reference, and says how the message compares (owner, 2026-12-29). |
 | YAS-23 Phase 4: Run the tests on every push | Done (PR #4 in this repo). No video. The owner will add real usage numbers after they have results from outreach starting 2027-01-04. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
