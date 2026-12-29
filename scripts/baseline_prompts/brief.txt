@@ -1,0 +1,44 @@
+Now turn your research into a report I can write from. This is who I am:
+
+<about_me>
+$about_me
+</about_me>
+
+Write two parts.
+
+Part 1, the brief. It should be specific enough that I could write a good message from it alone.
+## One thing
+If I say only one thing, what it should be: one sentence, at most 30 words, addressed to me as "you". Use my strongest true fact and why this person would care.
+## Lead with
+How to open and what detail to give, at most 45 words.
+## Bridge
+Three points. Each pairs something this person cares about with something true about me that meets it, as "THEM: ... | YOU: ...", at most 18 words a side.
+## Rules
+How to write to them, as instructions, each at most 15 words. Only rules their words or habits support.
+## Reference
+One specific story, number or project of theirs I could mention to show I read closely, at most 25 words.
+## Lately
+Up to three things they've posted about or done in the last 90 days, newest first, at most 12 words each.
+
+Part 2, the profile behind it. Aim for 4 to 10 points a section, most important first; fewer is fine when the evidence is thin. Each point is one specific statement that is true of this person and not of anyone.
+## Background
+Where they come from and what drives them.
+## Values
+What they care about and believe.
+## Look for
+What they look for in people they hire, work with or back.
+## Push back
+What they dislike, criticize or push back on.
+## Themes
+Stories, examples or themes they come back to.
+## Style
+How they write.
+
+Rules:
+- Write every point as its own bullet starting with "- ", and end it with its sources in this exact form: [source: URL, YYYY-MM-DD; URL, YYYY-MM-DD]. Use "undated" if the page has no date. A point about the person with no source doesn't go in.
+- Say only what the source says, at the strength it says it. One instance isn't a habit.
+- When a view belongs to someone else, say whose it is. Never present it as this person's own.
+- Use the present tense only for what a source from the last 12 months supports. Otherwise say when.
+- Refer to the person as "they". Never invent anything about them or about me.
+- If my description says others helped with something, don't say I did it alone.
+- Use the headings above exactly, and write nothing before the first heading or after the last point.

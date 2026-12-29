@@ -1,0 +1,15 @@
+I want to write a short first message to $name ($about). Before I write it, I need to understand this person well: what they care about, what they've been saying and doing lately, and how they like to communicate.
+
+My goal: $goal
+Today is $today.
+Their public profiles: $profiles
+
+Research them on the web. Search for their own words first: posts on LinkedIn and X, newsletter issues, podcast episodes, interviews and talks. Then look for facts about their work. Give the last 90 days the most attention, and go further back for background. Open the pages that look most useful instead of relying on search snippets. Try several different searches; if one source won't open, look for the same material somewhere else.
+
+As you go, keep track of:
+- exact facts: names, numbers, dates, project names, short quotes
+- the page each fact came from, and the date it was published
+- whose view it is. If they're passing on a guest's or someone else's idea, note whose it is
+- what they praise, criticize or push back on, what they look for in people, how they write, and anything they've said about how they want to be contacted
+
+Finish with thorough research notes: every useful fact, with its URL and date. Say plainly what you couldn't find. Don't write the message.
