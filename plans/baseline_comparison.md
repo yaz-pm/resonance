@@ -75,7 +75,7 @@ The same counts as a share of each tool's claims, since plain Claude wrote more 
 
 ### What this says
 - **They found different things.** Only one usable fact was in both reports. Resonance knew what he had been posting lately. Plain Claude knew his history and how he works, which his recent posts don't cover.
-- **Plain Claude leaned on one source.** 33 of its 60 claims cite one long interview from April 2026. Someone with no interview like that would be a harder test for it.
+- **Plain Claude leaned on one source.** 32 of its 60 claims cite one long interview from April 2026. Someone with no interview like that would be a harder test for it.
 - **The gap is small.** Usable facts came out 13 to 10, "usable" is the most subjective score, and each tool ran once. One different judgment call could change a number.
 - **The errors were all small.** All four were one-off things described as habits or stronger than the post. None was wrong or credited to the wrong person, so there was nothing to recheck under the rule above.
 - **The five that couldn't be checked** cite X posts that wouldn't open for the auditor. They aren't counted as errors.
