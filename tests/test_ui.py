@@ -23,7 +23,7 @@ def setup_about(tmp_path):
 
 def test_estimate_table_has_the_same_figures_and_still_asks(fake_api, tmp_path, monkeypatch):
     setup_about(tmp_path)
-    runner.invoke(app, ["run", "--linkedin", LI], input="y\nn\n")
+    runner.invoke(app, ["run", "--linkedin", LI], input=f"{GOAL}\ny\nn\n")
     args = ["run", "--linkedin", LI, "--goal", GOAL]
     plain = runner.invoke(app, args, input="n\n").output
     fancy(monkeypatch)
@@ -45,7 +45,7 @@ def test_fancy_run_finishes_and_writes_the_same_files(fake_api, tmp_path, monkey
     assert {"report.md", "run.json", "match.json", "world_model.json", "quotes.json"} <= {p.name for p in run.iterdir()}
     assert f"${json.loads((run / 'run.json').read_text())['total_cost_usd']:.2f}" in result.output
     matched = runner.invoke(app, ["match", "example-founder", "--goal", GOAL], input="n\n")
-    assert "Talking points" in matched.output and matched.output.count("Go ahead?") == 1
+    assert "Brief" in matched.output and matched.output.count("Go ahead?") == 1
 
 
 def test_a_failed_step_gets_a_cross_not_a_tick(fake_api, tmp_path, monkeypatch):

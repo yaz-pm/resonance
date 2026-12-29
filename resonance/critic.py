@@ -21,9 +21,9 @@ from string import Template
 from . import config, pricing
 from .checker import ReportCheck, _keep_ids, _strip_inline, normalize
 from .chunking import estimate_tokens
-from .deadlines import passed as deadline_passed
+from .deadlines import named_anywhere, passed as deadline_passed
 from .extract import LLM, load_prompt
-from .models import (Change, CloseItem, CloseRead, Critique, Draft, Flag, Profile, Source,
+from .models import (Change, CloseItem, CloseRead, Critique, Draft, Flag, MatchResult, Profile, Source,
                      WorldModel, WorldPoint)
 from .support import final_check
 from .synth import StepResult
@@ -81,12 +81,22 @@ def critique_system() -> str:
     return Template(load_prompt("critique_system.txt")).substitute(max_changes=config.CRITIC_MAX_CHANGES)
 
 
+def brief_text(brief: MatchResult | None) -> str:
+    """The advice the writer was given. The overlaps and the gap stay out: the critic judges the message alone."""
+    if brief is None:
+        return "None."
+    parts = (("Say this if only one thing", brief.one_thing and brief.one_thing.text, brief.one_thing),
+             ("Lead with", brief.lead_angle.angle, brief.lead_angle),
+             ("Reference this", brief.reference and brief.reference.text, brief.reference))
+    return "\n".join(f"- {label}: {text} (sources: {', '.join(p.source_ids)})" for label, text, p in parts if text)
+
+
 def build_critique_prompt(world: WorldModel, profile: Profile, draft: Draft, about_me: str,
-                          person_name: str | None, now: str = "") -> str:
+                          person_name: str | None, now: str = "", brief: MatchResult | None = None) -> str:
     return Template(load_prompt("critique_user.txt")).substitute(
         name_block=now + _name_block(person_name), world_model=world.model_dump_json(indent=1),
         profile=profile.model_dump_json(indent=1), about_me=about_me.strip(), flag_kinds=flag_kinds_text(),
-        message=message_text(draft))
+        brief=brief_text(brief), message=message_text(draft))
 
 
 # --- calls ----------------------------------------------------------------------------------
@@ -103,9 +113,9 @@ def write_world_model(llm: LLM, profile: Profile, person_name: str | None, now: 
 
 
 def write_critique(llm: LLM, world: WorldModel, profile: Profile, draft: Draft, about_me: str,
-                   person_name: str | None, now: str = "") -> StepResult:
+                   person_name: str | None, now: str = "", brief: MatchResult | None = None) -> StepResult:
     return _call(llm, "critique", critique_system(),
-                 build_critique_prompt(world, profile, draft, about_me, person_name, now), Critique)
+                 build_critique_prompt(world, profile, draft, about_me, person_name, now, brief), Critique)
 
 
 # --- checks ---------------------------------------------------------------------------------
@@ -197,8 +207,13 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
         else:
             changes.append(ch.model_copy(update={"why": _strip_inline(ch.why, check),
                                                  "rewrite": _strip_inline(ch.rewrite, check), "source_ids": ids,
-                                                 "deadline_passed": deadline_passed(ch.rewrite, ids, sources)}))
+                                                 "deadline_passed": deadline_passed(ch.rewrite, ids, sources)
+                                                                    or named_anywhere(ch.rewrite, sources)}))
+    b = c.brief_check and c.brief_check.model_copy(update={
+        "text": _strip_inline(c.brief_check.text, check),
+        "source_ids": _keep_ids(c.brief_check.source_ids, "critique brief check", verified, sources, check, c.brief_check.text)})
     return c.model_copy(update={
+        "brief_check": b,
         "subject_reaction": _strip_inline(c.subject_reaction, check),
         "opening_reaction": _strip_inline(c.opening_reaction, check),
         "verdict_reason": _strip_inline(c.verdict_reason, check),
@@ -242,7 +257,7 @@ def build_world(llm: LLM, profile: Profile, person_name: str | None, saved: Worl
     out = CriticResult()
     world = saved
     if world is None:
-        s = step("Building their world model", lambda: write_world_model(llm, profile, person_name, now))
+        s = step("Working out how they read messages", lambda: write_world_model(llm, profile, person_name, now))
         out.steps["world_model"] = s
         if s.error:
             out.error = f"world model: {s.error}"
@@ -272,12 +287,12 @@ def parse_own_draft(text: str) -> Draft:
 
 def critique_own(llm: LLM, out: CriticResult, *, profile: Profile, draft: Draft, about_me: str,
                  person_name: str | None, verified: set[str], sources: dict[str, Source], check: ReportCheck,
-                 step, now: str = "") -> CriticResult:
+                 step, now: str = "", brief: MatchResult | None = None) -> CriticResult:
     """One full read of the owner's own text against the saved world model (YAS-14). No rewrites."""
     if out.world is None:
         return out
     s = step("Full read of your draft", lambda: write_critique(llm, out.world, profile, draft, about_me,
-                                                                person_name, now))
+                                                                person_name, now, brief))
     out.steps["critique"] = s
     if s.error:
         out.error = f"critique: {s.error}"
@@ -285,6 +300,8 @@ def critique_own(llm: LLM, out: CriticResult, *, profile: Profile, draft: Draft,
     result, checked = final_check(llm, s.result, verified, sources, now, check, step, "critique")
     if checked:
         out.steps["check_critique"] = checked
+    if brief is None:
+        result = result.model_copy(update={"brief_check": None})
     out.critique = check_critique(result, draft, verified, sources, check, out.world)
     return out
 

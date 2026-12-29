@@ -82,7 +82,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     d = runs(tmp_path)[-1]
     assert d not in before and all(p.name != "profile.json" for p in d.iterdir())
     assert {p.name for p in d.iterdir()} == {"draft.md", "about_me.md", "world_model.json", "critique.json",
-                                             "critique.md", "run.json"}
+                                             "critique.md", "critique.html", "run.json"}
     assert (d / "draft.md").read_text() == MINE
     run = json.loads((d / "run.json").read_text())
     assert run["command"] == "critique" and run["check"]["failures"] == 0
@@ -94,7 +94,7 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
         assert part in md, part
     assert "Rewrite" not in md
     assert "One full read (claude-opus-5-5) and a check of its claims (claude-sonnet-5-5)" in result.output and "Actual cost: $" in result.output
-    assert f"Critique: {d / 'critique.md'}" in result.output
+    assert f"Critique: {d / 'critique.html'}" in result.output
     # earlier run folders are untouched, and the next `match` still uses the run's profile
     assert all((r / "profile.json").is_file() for r in before)
 
@@ -166,8 +166,8 @@ def test_no_world_model_yet_says_what_to_run_first(fake_api, tmp_path, about_me,
     n = len(runs(tmp_path))
     result = critique()
     assert result.exit_code == 1
-    assert "No world model for the latest profile" in result.output
-    assert "resonance match example-founder --goal" in result.output
+    assert "There's no brief for 'example-founder' yet" in result.output
+    assert "resonance match example-founder" in result.output
     assert fake_api.llm.calls == [] and len(runs(tmp_path)) == n
 
 
@@ -178,7 +178,7 @@ def test_an_old_world_model_without_rules_counts_as_none(fake_api, tmp_path, abo
     del old["their_rules"]
     saved.write_text(json.dumps(old))
     result = critique()
-    assert result.exit_code == 1 and "No world model" in result.output
+    assert result.exit_code == 1 and "There's no brief" in result.output
     assert fake_api.llm.calls == []
 
 

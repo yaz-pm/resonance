@@ -101,6 +101,7 @@ ins { background: var(--add); text-decoration: none; border-radius: 3px; }
 .change q { quotes: none; }
 .now { color: var(--soft); text-decoration: line-through; }
 .gut { display: grid; gap: 10px; }
+.private .public { display: none; }  /* a report saved on your own computer (resonance/page.py) */
 #checked { scroll-margin-top: 30px; }  /* so the sticky tabs don't cover its heading */
 
 dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); width: min(440px, 100vw); height: 100dvh; max-height: none; max-width: none; margin: 0 0 0 auto; box-shadow: 0 0 40px rgba(0,0,0,.28); }
@@ -138,7 +139,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="wrap">
   <header class="top">
     <h1>Resonance <span class="soft">sample report</span></h1>
-    <p class="small"><a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
+    <p class="small public"><a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
   </header>
   <nav class="picker" id="picker" aria-label="Choose a sample"></nav>
   <div id="head"><p class="soft">Loading the report…</p></div>
@@ -146,7 +147,7 @@ footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--s
 <div class="tabs" id="tabbar" hidden><div class="wrap" role="tablist" aria-label="Report sections"></div></div>
 <main class="wrap" id="main"></main>
 <dialog id="source" aria-labelledby="source-title"><div class="in"></div></dialog>
-<footer><div class="wrap"><p>Made by <a href="https://linkedin.com/in/yaseenelmehrek">Yaseen Elmehrek</a> · <a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
+<footer class="public"><div class="wrap"><p>Made by <a href="https://linkedin.com/in/yaseenelmehrek">Yaseen Elmehrek</a> · <a href="https://github.com/yaz-pm/resonance#readme">Code and how it was built</a></p>
 <p>Any reactions shown are an AI simulation to improve a message, not what the person thinks.</p></div></footer>
 
 <script>
@@ -227,52 +228,58 @@ function checked(d) {
   const stat = (n, t) => el("div", {}, el("b", {}, n.toLocaleString("en-US")), el("span", {}, t));
   return el("section", { id: "checked" }, el("h2", { style: "margin:44px 0 14px" }, "How it was checked"),
     el("div", { class: "check", role: "group", "aria-label": "Citation check" },
-      stat(k.sources_read, "posts read"), stat(k.quotes_matched, "quotes found word for word in their posts"),
-      stat(k.quotes_dropped, "quotes dropped because they didn’t match"), stat(k.citations_in_report, "citations in the final report")),
+      stat(k.sources_read, "posts read"),
+      k.quotes_matched != null && [stat(k.quotes_matched, "quotes found word for word in their posts"),
+        stat(k.quotes_dropped, "quotes dropped because they didn’t match")], stat(k.citations_in_report, "citations in the final report")),
     el("p", { class: "soft small", style: "margin-bottom:8px" }, d.note),
     el("p", { class: "soft small" }, `Matching a quote proves it’s real, not that the claim reads it fairly. Run on ${d.created} for $${d.cost_usd.toFixed(2)} in ${mins} minutes${d.included_drafting ? ", including a drafting step I’ve since removed" : ""}.`),
-    d.corrections.length ? el("details", { id: "corrections", class: "small", style: "margin:14px 0 30px" }, el("summary", {}, `${d.corrections.length} corrections made by hand after review`),
+    d.corrections.length ? el("details", { id: "corrections", class: "small", style: "margin:14px 0 30px" }, el("summary", {}, d.private ? `${d.corrections.length} claims reworded or left out by the checks` : `${d.corrections.length} corrections made by hand after review`),
       el("ul", {}, d.corrections.map(c => el("li", {}, c.what + " ", el("span", { class: "soft" }, c.why))))) : "");
 }
 const views = {
   brief: d => {
-    const p = d.points, rules = dont => d.rules.filter(r => !!r.dont === dont);
+    const p = d.points || { overlaps: [] }, rules = dont => d.rules.filter(r => !!r.dont === dont);
     const item = x => el("li", {}, x.text, late(x), proof(x.source_ids));
     const latest = ids => ids.reduce((a, b) => data.sources[a].date > data.sources[b].date ? a : b);
     return [
+      d.no_brief && el("p", {}, `There’s no brief: ${d.no_brief}.`),
       p.one_thing && el("div", { class: "one" }, el("p", { class: "label" }, "If you say only one thing, say this"),
         el("p", {}, p.one_thing.text, late(p.one_thing), proof(p.one_thing.source_ids))),
       el("div", { class: "brief" },
         el("div", {},
-          el("h3", {}, "Lead with"), el("p", {}, p.lead_angle.angle, late(p.lead_angle), proof(p.lead_angle.source_ids)),
+          p.lead_angle && [el("h3", {}, "Lead with"), el("p", {}, p.lead_angle.angle, late(p.lead_angle), proof(p.lead_angle.source_ids))],
           p.reference && [el("h3", {}, "Reference this"), el("p", {}, p.reference.text, late(p.reference), proof(p.reference.source_ids))],
           p.recent && p.recent.length > 0 && [el("h3", {}, "Posted about lately"), el("ul", {}, p.recent.map(x => el("li", {},
             el("b", {}, day(latest(x.source_ids), { month: "short", day: "numeric" }) + ": "), x.text, late(x), " ", cites(x.source_ids))))]),
         el("div", {},
-          el("h3", {}, "The bridge"), el("ul", {}, p.overlaps.map(o => el("li", { class: "meet" },
+          p.overlaps.length > 0 && el("h3", {}, "The bridge"), el("ul", {}, p.overlaps.map(o => el("li", { class: "meet" },
             el("p", {}, el("b", {}, "Them: "), o.their_side, proof(o.source_ids)), el("p", {}, el("b", {}, "You: "), o.your_side, late(o)))))),
         el("div", {},
           rules(false).length > 0 && [el("h3", {}, "Do"), el("ul", {}, rules(false).map(item))],
           rules(true).length > 0 && [el("h3", {}, "Don’t"), el("ul", {}, rules(true).map(item))],
           el("p", { class: "soft small", style: "margin-top:8px" }, [d.rules_note, `Keep it under ${d.word_limit} words.`].filter(Boolean).join(" ")))),
+      p.gap && [el("h3", {}, "Biggest gap (for you, not for the message)"), el("p", {}, p.gap.gap), el("p", {}, el("b", {}, "How to handle it: "), p.gap.how_to_handle)],
       el("h2", { style: "margin-top:44px", id: "evidence" }, "The evidence"),
       el("p", { class: "soft" }, "The full profile behind the brief. Open a section to read it."),
-      d.profile.map(s => el("details", { class: "section" }, el("summary", {}, `${s.title} (${s.points.length})`), points(s.points))),
+      [...d.profile, ...(d.world || [])].map(s => el("details", { class: "section" }, el("summary", {}, `${s.title} (${s.points.length})`), points(s.points))),
       checked(d)];
   },
   critique: d => {
     const m = d.message;
-    return [
-      el("h3", { style: "margin-top:24px" }, m.label),
-      el("p", { class: "soft" }, `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `; points with no source were left out (${m.left_out})` : ""}.`),
-      m.note && el("p", { style: "margin-top:10px;max-width:70ch" }, m.note),
+    const message = [
       el("h3", {}, "The message"),
       el("article", { class: "card mail" }, el("header", {}, el("span", { class: "tag" }, `${words(m.draft.body)} words`)),
-        m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim())),
+        m.draft.subject && el("p", { class: "subject" }, m.draft.subject), el("div", { class: "body" }, m.draft.body.trim()))];
+    const groups =
       m.groups.map(g => [el("h3", {}, g.title), el("ul", { class: "points" }, g.points.map(p => el("li", {},
         p.now && [el("p", { class: "small soft" }, `Now: “${p.now}”`),
           el("p", {}, el("b", {}, p.question ? "Question for the writer: " : "Try: "), p.question ? p.try : `“${p.try}”`)],
-        p.severity && [el("span", { class: "tag " + p.severity }, p.severity), " "], p.label && el("b", {}, p.label + ". "), p.text, " ", cites(p.source_ids))))])];
+        p.severity && [el("span", { class: "tag " + p.severity }, p.severity), " "], p.label && el("b", {}, p.label + ". "), p.text, " ", cites(p.source_ids))))]);
+    return [
+      el("h3", { style: "margin-top:24px" }, m.label),
+      el("p", { class: "soft" }, d.private ? `A simulation by Claude to sharpen your message. It isn’t what ${d.name} thinks.` : `A simulation by Claude to improve a message I wrote. It isn’t what ${d.name} thinks. Every point shows its sources${m.left_out ? `; points with no source were left out (${m.left_out})` : ""}.`),
+      m.note && el("p", { style: "margin-top:10px;max-width:70ch" }, m.note),
+      ...(d.private ? [groups, message] : [message, groups])];
   },
 };
 
@@ -280,15 +287,16 @@ function render() {
   const d = data;
   const tabs = TABS.filter(t => t[0] !== "critique" || d.message);
   if (!tabs.some(t => t[0] === tab)) tab = "brief";
-  document.title = `${d.name}: Resonance sample report`;
+  document.title = `${d.name}: Resonance ${d.private ? "" : "sample "}report`;
   $("picker").replaceChildren(...(index.length > 1 ? index.map(s => el("button", { type: "button", "aria-pressed": String(s.id === d.id),
     onclick: () => { location.hash = `${s.id}/${tab}`; } }, s.name)) : []));
   $("head").replaceChildren(
     d.intro ? el("p", { class: "intro" }, d.intro) : "",
     el("h2", {}, d.name, " ", el("span", { class: "soft", style: "font-size:1rem;font-weight:400;letter-spacing:0" }, d.about)),
-    el("p", { class: "goal" }, el("b", {}, "My goal: "), d.goal),
-    el("p", { class: "note" }, `Not affiliated with, reviewed by or endorsed by ${d.name}. `, el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => { const c = $("corrections"); if (c) c.open = true; $("checked").scrollIntoView(); }, 80); } },
-      `Checked against ${d.check.sources_read} posts, with ${d.corrections.length} corrections by hand`)));
+    d.goal ? el("p", { class: "goal" }, el("b", {}, "My goal: "), d.goal) : "",
+    ...(d.warnings || []).map(w => el("p", { class: "note" }, el("b", {}, "Warning: "), w)),
+    el("p", { class: "note" }, d.private ? `Made on ${d.created} for $${d.cost_usd.toFixed(2)}. ` : `Not affiliated with, reviewed by or endorsed by ${d.name}. `, el("button", { type: "button", class: "link", onclick: () => { if (tab !== "brief") location.hash = `${d.id}/brief`; setTimeout(() => { const c = $("corrections"); if (c) c.open = true; $("checked").scrollIntoView(); }, 80); } },
+      `Checked against ${d.check.sources_read} posts, with ${d.corrections.length} ${d.private ? "claims reworded or left out" : "corrections by hand"}`)));
   $("tabbar").hidden = false;
   $("tabbar").firstElementChild.replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", role: "tab", id: "tab-" + id,
     "aria-selected": String(id === tab), "aria-controls": "panel", tabindex: id === tab ? "0" : "-1",
@@ -309,13 +317,20 @@ async function get(path) {
 async function route() {
   const [id, t] = location.hash.slice(1).split("/");
   const sample = index.find(s => s.id === id) || index[0], changed = !data || data.id !== sample.id;
-  tab = TABS.some(x => x[0] === t) ? t : "brief";  // old links to /profile and /points land here too
+  tab = TABS.some(x => x[0] === t) ? t : (data && data.tab) || "brief";  // old links to /profile and /points land here too
   if (changed) data = await get(`samples/${sample.id}.json`);
   render();
   const top = $("tabbar").offsetTop;
   if (!changed && scrollY > top) scrollTo(0, top);
 }
-const start = async () => { index = await get("samples/index.json"); if (!index.length) throw new Error("no samples"); await route(); };
+const start = async () => {
+  if (window.RESONANCE) {  // a private report, with its data already in the page
+    data = window.RESONANCE; index = [data];
+    document.body.classList.add("private"); document.querySelector("h1 span").textContent = "report";
+    return route();
+  }
+  index = await get("samples/index.json"); if (!index.length) throw new Error("no samples"); await route();
+};
 const fail = e => { console.error(e); $("head").replaceChildren(el("p", {}, "The report couldn’t be loaded. "), el("a", { href: "https://github.com/yaz-pm/resonance/tree/main/examples" }, "Read the samples on GitHub instead.")); };
 addEventListener("hashchange", () => route().catch(fail));
 start().catch(fail);

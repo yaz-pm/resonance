@@ -196,7 +196,7 @@ def test_large_profile_every_chunk_processed_and_oldest_newest_cited(fake_api, t
     oldest = min(sources, key=lambda s: s["published_at"])["id"]
     newest = max(sources, key=lambda s: s["published_at"])["id"]
     assert oldest in cited and newest in cited
-    assert "Coverage: passed findings cite posts from" in result.output
+    assert "The findings cite posts from" in result.output
 
 
 def test_findings_saved_with_required_fields_and_bad_ones_flagged(fake_api, tmp_path):
@@ -213,7 +213,7 @@ def test_findings_saved_with_required_fields_and_bad_ones_flagged(fake_api, tmp_
     assert statuses[("P9999", "LinkedIn post number 1")] == "failed"
     assert statuses[("P1", "This sentence is not in any post")] == "failed"
     assert data["passed"] == 150 and data["failed"] == 2
-    assert "150 findings passed, 2 failed" in result.output
+    assert "150 findings kept, 2 set aside" in result.output
     assert "1 dropped: cited ID doesn't exist" in result.output
     assert "1 dropped: quote not in the cited source" in result.output
     runs = list((tmp_path / "data/people/example-founder/runs").glob("*/run.json"))
@@ -225,8 +225,8 @@ def test_failed_chunk_is_reported_and_others_kept(fake_api, tmp_path):
     fake_api.llm.fail_chunks = {2}
     result = runner.invoke(app, ["run", "--linkedin", LI, "--chunk-tokens", "500", "--yes"])
     assert result.exit_code == 1
-    assert "Chunk 2/" in result.output and "declined" in result.output
-    assert "chunks failed (2)" in result.output
+    assert "Batch 2 of" in result.output and "declined" in result.output
+    assert "batches failed (2)" in result.output
     chunk2 = json.loads((findings_dir(tmp_path) / "chunk_02.json").read_text())
     assert chunk2["error"] and chunk2["findings"] == []
     assert json.loads((findings_dir(tmp_path) / "chunk_01.json").read_text())["passed"] > 0
@@ -327,8 +327,8 @@ def test_fallback_chunk_is_reported_and_saved(fake_api, tmp_path):
     fake_api.llm.fallback_chunks = {2}
     result = runner.invoke(app, ["run", "--linkedin", LI, "--chunk-tokens", "500", "--yes"])
     assert result.exit_code == 0, result.output
-    assert "Chunk 2/" in result.output and "claude-sonnet-5 finished it" in result.output
-    assert "Fallback model used for chunk(s) 2." in result.output
+    assert "Batch 2 of" in result.output and "claude-sonnet-5 finished it" in result.output
+    assert "Fallback model used for batch 2." in result.output
     chunk2 = json.loads((findings_dir(tmp_path) / "chunk_02.json").read_text())
     assert chunk2["fell_back"] is True and chunk2["served_by"] == "claude-sonnet-5" and chunk2["passed"] > 0
 
@@ -337,8 +337,8 @@ def test_partly_cited_finding_survives_through_the_cli(fake_api, tmp_path):
     fake_api.llm.extra = [finding(("P1", "LinkedIn post number 1"), ("P2", "LinkedIn post number 1"))]
     result = runner.invoke(app, ["run", "--linkedin", LI, "--yes"])
     assert result.exit_code == 0, result.output
-    assert "151 findings passed, 0 failed" in result.output
-    assert "1 citations dropped; 1 passed findings kept only the citations that held up." in result.output
+    assert "151 findings kept." in result.output
+    assert "1 citations dropped; 1 findings kept only the ones that held up." in result.output
     data = json.loads((findings_dir(tmp_path) / "chunk_01.json").read_text())
     trimmed = [fd for fd in data["findings"] if fd["dropped_citations"]]
     assert len(trimmed) == 1 and trimmed[0]["source_ids"] == ["P1"]

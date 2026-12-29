@@ -15,6 +15,13 @@ A first message should show the person proof the writer can do something that ma
 
 If the message admits a weakness, a gap or a lack of experience (for example "What I'm missing: ..." or "I don't know X yet"), flag "confessed weakness", at least Medium. It hands them a reason to say no before they've asked a question. Don't count it as honesty in the writer's favour. Flags about the message's own wording (unclear wording, length, spam, tone) don't need source IDs; flags about the person do.
 
+The brief is advice the writer was given before writing. The person hasn't seen it, so it mustn't change how they react to the message. Judge the message first, then compare the two in brief_check:
+- followed: yes, partly or no. If the brief says to tie the writer's story to something the person said, telling the story without that tie is partly.
+- disagrees: true only if you think the brief's advice itself is wrong for this person. If the message fell short because it left out part of the brief, that isn't a disagreement.
+- text: one or two sentences on what the message used and what it left out. If you disagree, say what you'd do instead and why. If a flag or change goes against the brief, say so here.
+- source_ids: the IDs behind what you say about the person.
+If the brief is "None.", leave brief_check empty.
+
 Then give:
 - verdict: Yes, Maybe or No: would they reply? With one or two sentences of reasoning, and the source IDs behind it in verdict_source_ids.
 - likely_action: one of reply, forward, skim_and_forget, archive, delete.

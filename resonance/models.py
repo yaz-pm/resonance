@@ -233,6 +233,15 @@ class Change(BaseModel):
     source_ids: list[str]
 
 
+class BriefCheck(BaseModel):
+    """The message next to the brief it could have used (YAS-30), so the two never disagree without saying so."""
+
+    followed: Literal["yes", "partly", "no"]
+    disagrees: bool  # the critic thinks the brief's advice is wrong for this person
+    text: str
+    source_ids: list[str]
+
+
 class Critique(BaseModel):
     """How the person would likely read one message, in two passes, written about them in the third person."""
 
@@ -247,5 +256,6 @@ class Critique(BaseModel):
     verdict_reason: str
     verdict_source_ids: list[str] = Field(default_factory=list)
     likely_action: Literal["reply", "forward", "skim_and_forget", "archive", "delete"]
+    brief_check: BriefCheck | None = None  # None without a brief, and in critiques saved before YAS-30
     flags: list[Flag]
     changes: list[Change]

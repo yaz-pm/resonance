@@ -65,9 +65,9 @@ def test_report_has_all_five_parts_and_run_folder_is_complete(fake_api, tmp_path
         sum(run[s]["cost_usd"] for s in ("extraction", "profile", "world_model", "match", "final_check")), abs=1e-3)
     assert run["check"]["failures"] == 0
     # the CLI prints the report path, the citation summary and the actual cost
-    assert f"Report: {d / 'report.md'}" in result.output
+    assert f"Report: {d / 'report.html'}" in result.output
     assert "citations in the report, 0 failures" in result.output
-    assert re.search(r"Actual cost: \$\d+\.\d\d \(extraction \$.*profile \$.*world model \$.*match \$", result.output)
+    assert re.search(r"Actual cost: \$\d+\.\d\d \(read posts \$.*profile \$.*their rules \$.*brief \$", result.output)
 
 
 def test_every_profile_point_is_cited_and_every_citation_is_in_sources(fake_api, tmp_path, about_me):
@@ -159,7 +159,7 @@ def test_check_report_unit_rules():
 def test_without_about_me_the_match_is_skipped_but_the_profile_is_written(fake_api, tmp_path):
     result = full_run(fake_api)
     assert result.exit_code == 0, result.output
-    assert "Talking points will be skipped: about_me.md was not found" in result.output
+    assert "You'd get a profile with no brief: about_me.md was not found" in result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
     assert "_Skipped: about_me.md was not found" in section(report, "Brief")
     assert {c["output_type"] for c in fake_api.llm.calls} == {"ExtractionResult", "Profile", "SupportResult"}
@@ -200,8 +200,8 @@ def test_one_estimate_covers_extraction_and_synthesis_and_no_means_no(fake_api, 
     fake_api.llm.calls.clear()
     result = runner.invoke(app, ["run", "--linkedin", LI, "--goal", GOAL], input="n\n")
     assert result.exit_code == 0, result.output
-    assert "Extraction (claude-sonnet-5-5)" in result.output
-    assert "Synthesis (claude-opus-5-5): profile, their rules and talking points" in result.output
+    assert "posts (claude-sonnet-5-5): about $" in result.output
+    assert "Write the profile, their rules and the brief (claude-opus-5-5)" in result.output
     assert result.output.count("Go ahead?") == 1
     assert fake_api.llm.calls == [] and "No model calls made" in result.output
 

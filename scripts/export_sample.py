@@ -27,7 +27,8 @@ from resonance.checker import OTHERS_VIEW, ReportCheck, normalize
 from resonance.critic import word_limit
 from resonance.models import Critique, MatchResult, Profile, WorldModel
 from resonance.report import is_dont, ExtractionStats, render
-from resonance.report import ACTIONS, KIND_LABELS, PLATFORM_LABELS, SECTION_TITLES
+from resonance.page import critique_groups
+from resonance.report import KIND_LABELS, PLATFORM_LABELS, SECTION_TITLES
 from resonance.store import PersonStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -167,24 +168,8 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
         left_out += len(points) - len(kept)
         return kept
 
-    close = c.close_read if c.survived_gut else None
-    labels = (("motivation_fit", "What they want and what's offered"), ("bridge", "The connection"),
-              ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it"))
-    order = {"High": 0, "Medium": 1, "Low": 2}
-    groups = [
-        ("Would they reply?", [{"label": f"{c.verdict}, and most likely to {ACTIONS[c.likely_action]}",
-                                "text": c.verdict_reason, "source_ids": c.verdict_source_ids}]),
-        ("First two seconds", [{"text": f"{c.subject_reaction} {c.opening_reaction}",
-                                "source_ids": c.first_look_source_ids}]),
-        ("Closer read", [{"label": label, "text": getattr(close, key).text, "source_ids": getattr(close, key).source_ids}
-                         for key, label in labels] if close else []),
-        ("Problems", [{"severity": f.severity, "label": f.kind[0].upper() + f.kind[1:], "text": f.issue, "source_ids": f.source_ids}
-                      for f in sorted(c.flags, key=lambda f: order[f.severity])]),
-        ("Suggested changes", [{"now": ch.current, "try": ch.rewrite, "question": ch.needs_confirmation,
-                                "text": ch.why + (f" Check first: {ch.deadline_passed}" if ch.deadline_passed else ""),
-                                "source_ids": ch.source_ids} for ch in c.changes]),
-    ]
-    shown = [{"title": title, "points": points} for title, raw in groups if (points := keep(raw))]
+    shown = [{"title": title, "points": points} for title, raw in
+             ((g["title"], g["points"]) for g in critique_groups(c)) if (points := keep(raw))]
     return {"label": entry["critique_label"], "note": entry.get("critique_note", ""), "draft": saved["draft"], "groups": shown, "left_out": left_out,
             "cost_usd": _read(folder / "run.json")["total_cost_usd"]}
 

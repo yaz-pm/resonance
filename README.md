@@ -77,7 +77,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **221 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **240 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 
@@ -114,29 +114,34 @@ cp about_me.example.md about_me.md   # add your background
 
 ## Commands
 ```bash
-# Full run: fetch, profile and brief
-resonance run --linkedin <handle> --x <handle> --goal "I'd like 15 minutes to ask about your operations role"
+# New person: paste their LinkedIn link. It asks for your goal and shows the cost first
+resonance https://www.linkedin.com/in/<handle>
+
+# How they'd read your message: copy the message, then run
+resonance critique <handle>
 
 # New goal, same person: a new brief from the saved profile, with no fetching
-resonance match <handle> --goal "..."
+resonance match <handle>
 
-# Predict how they'd read a message you wrote
-resonance critique <handle> --draft my_message.md
+# Who's saved, and where their reports are
+resonance
 
 # Delete everything saved for a person
 resonance forget <handle>
 ```
 
-Every command that spends money shows an estimate and asks first.
+Every command that spends money shows an estimate and asks first. A saved person can be a link, a handle or a name. Run it from the project folder.
 
 | Useful `run` option | What it does |
 |---|---|
+| `--x <handle>` | Adds their X posts. |
+| `--goal "..."` | Gives the goal up front, so it doesn't ask. |
 | `--paste <file>` | Adds text that can't be fetched, such as a job post. Repeatable. |
 | `--refresh` | Fetches again for someone already saved. |
 | `--linkedin-max`, `--x-max` | Limits how many posts to fetch (default 200 and 300). |
 | `--yes` | Skips the cost prompts. |
 
-Each run is saved in `data/people/<handle>/runs/<timestamp>/`. Open `report.md` first. `run.json` has the models, tokens and actual cost.
+Each run is saved in `data/people/<handle>/runs/<timestamp>/`. The report opens in your browser when it's done; `report.md` is the same thing as text. `run.json` has the models, tokens and actual cost.
 
 ## Tests
 ```bash

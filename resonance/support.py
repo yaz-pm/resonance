@@ -86,6 +86,8 @@ def claims_in(result) -> list[Claim]:
         found.append(Claim(result, "verdict_reason", "verdict_source_ids", "prediction"))
         if result.close_read:
             found += [Claim(getattr(result.close_read, k), "text", kind="prediction") for k in type(result.close_read).model_fields]
+        if result.brief_check:
+            found.append(Claim(result.brief_check, "text", kind="prediction"))
         found += [Claim(f, "issue", kind="prediction") for f in result.flags]
         found += [Claim(c, "why", kind="prediction") for c in result.changes]
     else:
@@ -240,6 +242,9 @@ def _batches(claims: list[Claim]) -> list[list[Claim]]:
     return [claims[len(claims) * i // n:len(claims) * (i + 1) // n] for i in range(n)]
 
 
+LABELS = {"world_model": "how they read messages", "talking_points": "brief"}  # what the terminal calls each step
+
+
 def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source], now: str, check: ReportCheck, step, what: str):
     """The result with every claim checked against its posts, and the step's record (None if nothing to check).
     Batches run side by side. If one fails, its claims stay, the report says they weren't checked, and the rules in
@@ -247,7 +252,7 @@ def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source]
     result = result.model_copy(deep=True)
     claims, s = claims_in(result), None
     if claims:
-        batches, system, label = _batches(claims), _system(), what.replace("_", " ")
+        batches, system, label = _batches(claims), _system(), LABELS.get(what, what)
 
         def ask(batch: list[Claim]) -> StepResult:
             def once(part: list[Claim], notes: list[str] | None = None) -> StepResult:

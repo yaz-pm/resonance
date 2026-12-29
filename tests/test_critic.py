@@ -106,7 +106,7 @@ def test_an_old_world_model_without_rules_is_rebuilt(fake_api, tmp_path, about_m
     result = match()
     assert result.exit_code == 0, result.output
     assert "has no rules section yet; building a new one" in result.output
-    assert "Their rules, in a new world model (claude-opus-5-5): about $" in result.output  # it's in the estimate
+    assert "Their rules, worked out from the profile (claude-opus-5-5): about $" in result.output  # it's in the estimate
     assert [c["output_type"] for c in fake_api.llm.calls] == ["WorldModel", "SupportResult", "MatchResult", "SupportResult"]
     assert "their_rules" in json.loads(saved.read_text())
 
@@ -237,7 +237,8 @@ def test_the_critic_prompt(fake_api, tmp_path, about_me):
     call = next(c for c in fake_api.llm.calls if c["output_type"] == "Critique")
     assert ABOUT in call["user"] and "Hi Example, I built" in call["user"] and "- weak bridge" in call["user"]
     assert f"at most {config.CRITIC_MAX_CHANGES}" in call["system"]
-    assert "Something true from the about-me file." not in call["user"]  # it never sees the talking points
+    assert "Something true from the about-me file." not in call["user"]  # it sees the brief's advice, not the overlaps
+    assert "- Lead with: Lead with the shared belief. (sources: " in call["user"]
     system = load_prompt("critique_system.txt")
     assert 'flag "confessed weakness", at least Medium' in system
     assert "is met when the main point lands in the first paragraph" in system

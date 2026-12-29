@@ -216,7 +216,7 @@ def render_own_critique(*, title: str, created: str, draft_file: str, draft, cri
            f"**Made:** {created} with {model}  ", f"**Draft:** `{draft_file}` ({words} words; their limit is {limit})  ",
            f"**Profile and world model:** from run {profile_from}", "",
            f"_How {title} would likely read your message, predicted by {model} from their saved profile. "
-           "A simulation to sharpen the message, not a prediction. No rewrites are made._", "",
+           "It's a simulation, not what they think. No rewrites are made._", "",
            "## Your draft", "", f"**Subject:** {draft.subject or '_(none)_'}", "", draft.body.strip(), ""]
     if critic.world is not None:
         out += _rules_block(critic.world, sources, "## Their rules")
@@ -270,14 +270,21 @@ def _read_block(c: Critique) -> list[str]:
     out = [f"**Verdict: {c.verdict}** (likely: {ACTIONS[c.likely_action]}). {c.verdict_reason}{_cite(c.verdict_source_ids)}", "",
            f"**First two seconds** ({VIBES[c.vibe]}): {c.subject_reaction} {c.opening_reaction}"
            f"{_cite(c.first_look_source_ids)}"]
+    if c.brief_check:
+        from .page import FOLLOWED
+        b = c.brief_check
+        out[1:1] = ["", f"**Compared with the brief:** {FOLLOWED[b.followed]}{', and the critic disagrees with it' if b.disagrees else ''}. {b.text}{_cite(b.source_ids)}"]
     if c.red_flags:
         out.append(f"Red flags: {'; '.join(c.red_flags)}.")
     out.append("")
     if c.close_read is not None and c.survived_gut:
+        from .support import REMOVED
         out += ["**The closer read**", ""]
         for key, label in (("motivation_fit", "What they want vs what the writer offers"), ("bridge", "The bridge"),
                            ("credibility", "Credibility"), ("ask_worth_it", "Is the ask worth it")):
             item = getattr(c.close_read, key)
+            if item.text == REMOVED["prediction"]:
+                continue  # the final check took it out; the citation check lists it
             out.append(f"- **{label}:** {item.text}{_cite_or_mark(item.source_ids, item.uncited)}")
         out.append("")
     else:

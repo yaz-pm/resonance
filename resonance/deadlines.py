@@ -8,6 +8,7 @@ date in a post can be read wrongly. No model calls.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import date, timedelta
 
 from .models import Source
@@ -64,6 +65,16 @@ def _names(text: str) -> set[str]:
     quoted = re.findall(r"[\"\u201c]([^\"\u201d]{3,40})[\"\u201d]", text)
     inside = re.findall(r"(?<=[a-z,;:(] )([A-Z][\w()'&-]{3,})", " ".join(text.split()))
     return {w.strip("()'").lower() for w in inside} | {q.strip().lower() for q in quoted}
+
+
+def named_anywhere(text: str, sources: dict[str, Source], today: date | None = None) -> str:
+    """The same note for a suggestion that names something from a post it doesn't cite (YAS-30). Only whole words, and
+    only names that few posts use, so a common name doesn't set it off."""
+    today, names = today or date.today(), {sid: _names(s.text) for sid, s in sources.items()}
+    used = Counter(n for found in names.values() for n in found)
+    late = [(d, sid) for sid, s in sources.items() if (d := deadline(s)) and d < today
+            and any(used[n] <= 3 and re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I) for n in names[sid])]
+    return f"The deadline in {max(late)[1]} passed on {max(late)[0].isoformat()}." if late else ""
 
 
 def passed(text: str, ids: list[str], sources: dict[str, Source], today: date | None = None) -> str:

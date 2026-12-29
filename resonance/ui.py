@@ -66,7 +66,7 @@ def chunk_progress(total: int) -> Iterator[Callable[[], None]]:
         yield lambda: None
         return
     bar = Progress(SpinnerColumn(), TextColumn("Reading posts"), BarColumn(), MofNCompleteColumn(),
-                   TextColumn("chunks"), TimeElapsedColumn(), console=console())
+                   TextColumn("batches"), TimeElapsedColumn(), console=console())
     with bar:
         task = bar.add_task("", total=total)
         yield lambda: bar.advance(task)
