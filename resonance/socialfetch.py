@@ -58,6 +58,7 @@ class RawPost:
     text: str
     metrics: dict = field(default_factory=dict)
     author_name: str | None = None  # the post author's display name, when the API gives one
+    author_headline: str | None = None  # as it is on the day of the fetch
 
 
 class SocialFetchClient:
@@ -184,6 +185,7 @@ def _linkedin_post(a: dict, founder_entity_id: str) -> RawPost:
         text=a.get("text") or "",
         metrics={k: eng.get(k) for k in ("totalReactions", "commentsCount", "repostsCount") if k in eng},
         author_name=author_name,
+        author_headline=(a.get("author") or {}).get("headline") if kind != "repost" else None,
     )
 
 

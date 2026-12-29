@@ -75,8 +75,8 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     before = runs(tmp_path)
     result = critique()
     assert result.exit_code == 0, result.output
-    # one call: the full read. No world model build and no rewrite.
-    assert [c["output_type"] for c in fake_api.llm.calls] == ["Critique"]
+    # the full read and the check of its claims. No world model build and no rewrite.
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["Critique", "SupportResult"]
     prompt = fake_api.llm.calls[0]["user"]
     assert "Subject: Claims triage, 40% faster\n\nHi Example," in prompt
     d = runs(tmp_path)[-1]
@@ -86,14 +86,14 @@ def test_one_critique_of_your_draft_is_saved_with_no_rewrites(fake_api, tmp_path
     assert (d / "draft.md").read_text() == MINE
     run = json.loads((d / "run.json").read_text())
     assert run["command"] == "critique" and run["check"]["failures"] == 0
-    assert run["critic"]["world_model"] == "reused" and list(run["critic"]["calls"]) == ["critique"]
+    assert run["critic"]["world_model"] == "reused" and list(run["critic"]["calls"]) == ["critique", "check_critique"]
     assert run["total_cost_usd"] > 0
     md = (d / "critique.md").read_text()
     for part in ("## Your draft", "**Subject:** Claims triage, 40% faster", "## Their rules", "## Full read",
                  "**Verdict: Maybe**", "**Ranked changes**", "## Sources", "## Citation check", "**0 failures.**"):
         assert part in md, part
     assert "Rewrite" not in md
-    assert "One full read (claude-opus-5-5)" in result.output and "Actual cost: $" in result.output
+    assert "One full read and a check of its claims (claude-opus-5-5)" in result.output and "Actual cost: $" in result.output
     assert f"Critique: {d / 'critique.md'}" in result.output
     # earlier run folders are untouched, and the next `match` still uses the run's profile
     assert all((r / "profile.json").is_file() for r in before)

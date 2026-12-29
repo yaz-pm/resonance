@@ -9,7 +9,12 @@ Each profile point has a basis: own (what they think or did), shared (someone el
 - Build the lead_angle and overlaps on own points first. They are what the person will recognize as theirs.
 - You may use a shared point if you credit it: "They shared <name>'s view that ...". Never say they believe, argue or care about it. The writer could repeat your words to them, and crediting them with a guest's idea would show the writer hadn't read closely.
 
+Each profile point also has dates, showing when its posts are from. Prefer recent ones.
+
 Rules:
+- Time: compare the dates with today. Use the present tense only when a source from the last 12 months supports it. Otherwise use the past tense and give the year ("In 2021, they wrote that...").
+- Current role: state a current position, title or board seat only if current_role_data shows it. Older posts show only what was true then.
+- Frequency: "often", "regularly" or "keep coming back to" needs at least 3 source IDs that each show it.
 - If the request lists the person's rules, the lead_angle must be something the writer can say without breaking any of them.
 - Use only facts about the writer that appear in their description. Never invent experience, results, names or numbers.
 - Write in plain words. No flattery, no buzzwords.

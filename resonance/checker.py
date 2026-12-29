@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 
 from .deadlines import passed as deadline_passed
 from .models import (Basis, CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
@@ -173,7 +174,18 @@ class ReportCheck:
     removed: list[str] = field(default_factory=list)  # claims removed because no citation held up
     inline_ids_removed: int = 0  # bracketed IDs found inside text, where they don't belong
     warnings: list[str] = field(default_factory=list)
+    softened: list[dict] = field(default_factory=list)  # claims the final check reworded: before, after, why (YAS-24)
     evidence: Evidence | None = None  # whose view each ID carries; None skips that check
+
+
+def post_dates(ids: list[str], sources: dict[str, Source]) -> list[date]:
+    return sorted(date.fromisoformat(sources[i].published_at[:10]) for i in ids if i in sources and sources[i].published_at)
+
+
+def span(ids: list[str], sources: dict[str, Source]) -> str:
+    """When the cited posts are from: "2021-04-02", or "2021-04-02 to 2023-01-09"."""
+    d = post_dates(ids, sources)
+    return "" if not d else d[0].isoformat() if d[0] == d[-1] else f"{d[0].isoformat()} to {d[-1].isoformat()}"
 
 
 def _keep_ids(ids: list[str], where: str, verified: set[str], sources: dict[str, Source],
@@ -208,7 +220,7 @@ def check_profile(profile: Profile, verified: set[str], sources: dict[str, Sourc
             text = _strip_inline(p.text, check)
             ids = _keep_ids(p.source_ids, f"profile {name} #{i}", verified, sources, check, text, p.basis or "own")
             if ids:
-                points.append(p.model_copy(update={"text": text, "source_ids": ids}))
+                points.append(p.model_copy(update={"text": text, "source_ids": ids, "dates": span(ids, sources)}))
             else:
                 check.removed.append(f"profile {name}: {text}")
         sections[name] = points

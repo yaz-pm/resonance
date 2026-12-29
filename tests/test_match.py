@@ -59,7 +59,7 @@ def test_match_reuses_the_profile_with_one_match_call_and_no_fetch(fake_api, tmp
     assert fake_api.requests == []  # no Social Fetch calls
     assert (person_dir(tmp_path) / "fetch_log.jsonl").read_text() == fetch_log
     # no extraction and no profile, and the world model the first run built is reused
-    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult"]
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult", "SupportResult"]
     assert fake_api.llm.calls[0]["model"] == "claude-opus-5-5"
     assert f"Using the profile from run {source.name}" in result.output
 
@@ -70,7 +70,7 @@ def test_match_reuses_the_profile_with_one_match_call_and_no_fetch(fake_api, tmp
     assert run["command"] == "match" and run["profile_from"] == source.name and run["goal"] == NEW_GOAL
     assert "extraction" not in run and "profile" not in run
     assert run["match"]["cost_usd"] > 0 and run["world_model"]["world_model"] == "reused"
-    assert run["total_cost_usd"] == run["match"]["cost_usd"]
+    assert run["total_cost_usd"] == pytest.approx(run["match"]["cost_usd"] + run["final_check"]["cost_usd"], abs=1e-4)
     assert run["check"]["failures"] == 0
     assert (new / "match.json").exists() and (new / "about_me.md").read_text() == ABOUT
 

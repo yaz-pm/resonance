@@ -32,6 +32,8 @@ Rules for every finding:
 - In those same posts, the person's own framing is own: praise such as "this changed how I work", agreement, disagreement, or a story about themselves. Passing something on is not agreeing with it. Claim agreement only if they state it, and quote the words that state it.
 - An own claim needs an own quote; relayed and repost quotes are thrown out of it. If only relayed quotes support a view, write it as shared. Never drop the name to make it sound like the person's view.
 - Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.
+- Match the claim to the evidence. One source shows one instance: say what they wrote or did, not that they "often" or "always" do it. Praise for one person, team or product isn't a general standard they hold. Keep hedges such as "sometimes".
+- Sources are dated. For things that change (roles, projects, where they live, family details), say when, using the source's year: "In 2021, they were...". Never write that they hold a role now.
 - Only claim what the sources show. What the person writes about their own life is fair to report; don't guess beyond it, and no findings about anyone else.
 
 If the reader's goal is given, use it to judge which details matter most, but describe the person as they are. Don't write advice or messages.

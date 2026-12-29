@@ -61,7 +61,7 @@ def test_report_has_all_five_parts_and_run_folder_is_complete(fake_api, tmp_path
     for step in ("extraction", "profile", "match"):
         assert run[step]["input_tokens"] > 0 and run[step]["output_tokens"] > 0 and run[step]["cost_usd"] > 0
     assert run["total_cost_usd"] == pytest.approx(
-        sum(run[s]["cost_usd"] for s in ("extraction", "profile", "world_model", "match")), abs=1e-3)
+        sum(run[s]["cost_usd"] for s in ("extraction", "profile", "world_model", "match", "final_check")), abs=1e-3)
     assert run["check"]["failures"] == 0
     # the CLI prints the report path, the citation summary and the actual cost
     assert f"Report: {d / 'report.md'}" in result.output
@@ -95,7 +95,8 @@ def test_talking_points_lead_first_then_the_bridge_the_rules_and_the_gap(fake_ap
 
 def test_synthesis_uses_opus_with_the_checked_findings(fake_api, tmp_path, about_me):
     full_run(fake_api)
-    synth = [c for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"]
+    synth = [c for c in fake_api.llm.calls if c["output_type"] not in ("ExtractionResult", "SupportResult")]
+    assert sum(c["output_type"] == "SupportResult" for c in fake_api.llm.calls) == 3  # one check after each (YAS-24)
     # the world model comes first, so the talking points fit the person's rules (YAS-15)
     assert [c["output_type"] for c in synth] == ["Profile", "WorldModel", "MatchResult"]
     assert all(c["model"] == "claude-opus-5-5" for c in synth)
@@ -157,7 +158,7 @@ def test_without_about_me_the_match_is_skipped_but_the_profile_is_written(fake_a
     assert "Talking points will be skipped: about_me.md was not found" in result.output
     report = (run_dir(tmp_path) / "report.md").read_text()
     assert "_Skipped: about_me.md was not found" in section(report, "Talking points")
-    assert [c["output_type"] for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"] == ["Profile"]
+    assert [c["output_type"] for c in fake_api.llm.calls if c["output_type"] != "ExtractionResult"] == ["Profile", "SupportResult"]
     run = json.loads((run_dir(tmp_path) / "run.json").read_text())
     assert run["about_me_snapshot"] is None and "skipped" in run["match"]
 

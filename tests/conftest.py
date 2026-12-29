@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 
 import httpx
 import pytest
 
-from resonance import cli
+from resonance import cli, support
 from resonance.extract import ModelReply
 from resonance.models import (Change, Citation, CloseItem, CloseRead, Critique, ExtractedFinding, ExtractionResult, Flag, Gap,
-                              LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, WorldModel,
+                              LeadAngle, MatchResult, Overlap, Profile, ProfilePoint, SupportCheck, SupportResult, WorldModel,
                               WorldPoint)
 
 FOUNDER_ID = "ACoAAAFOUNDER0000000000000000000000000000"[:39]
@@ -23,7 +24,7 @@ def li_activity(n: int, *, repost: bool = False, reshare: bool = False) -> dict:
         "url": f"https://www.linkedin.com/feed/update/urn:li:activity:{n}",
         "text": f"LinkedIn post number {n}",
         "postedAt": {"timestamp": 1_700_000_000_000 + n * 86_400_000, "fullDate": "x", "relativeDay": "x"},
-        "author": {"entityId": "ACoAAOTHER", "name": "Someone Else"} if repost else {"entityId": FOUNDER_ID, "name": "Example Founder"},
+        "author": {"entityId": "ACoAAOTHER", "name": "Someone Else", "headline": "Someone else's role"} if repost else {"entityId": FOUNDER_ID, "name": "Example Founder", "headline": "Runs a claims startup"},
         "engagements": {"totalReactions": n, "commentsCount": 1, "repostsCount": 0, "reactions": []},
         "repostedBy": {"name": "Founder"} if repost else None,
         "resharedPostContent": {"text": "original"} if reshare else None,
@@ -101,6 +102,7 @@ class FakeLLM:
         self.fail_steps: set[str] = set()  # "profile" and/or "match" come back with an error
         self.profile_extra: list[tuple[str, ProfilePoint]] = []  # (section, point) added to the profile
         self.match_edit = None  # function(MatchResult) -> MatchResult, to inject problems
+        self.support_edit = None  # function(list of claims from the prompt, SupportResult) -> SupportResult
         self.critic_edit: dict = {}  # "world_model" / "critique" -> function(result) -> result
         self.critic_calls: dict[str, int] = {}  # step -> calls so far; fail_steps may name "critique_2" etc.
 
@@ -135,6 +137,7 @@ def fake_api(monkeypatch, tmp_path):
     monkeypatch.setenv("SOCIALFETCH_API_KEY", "sfk_test_not_real")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-real")
     monkeypatch.setenv("RESONANCE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(support, "today", lambda: date(2024, 1, 1))  # the fake LinkedIn posts are from late 2023
     monkeypatch.chdir(tmp_path)  # so no real .env is picked up
     return fake
 
@@ -187,7 +190,21 @@ def _critic_reply(self, *, model, user, output_type):
                       served_by=model)
 
 
+def _support_reply(self, *, model, user):
+    """The final check: every claim is supported, unless a test says otherwise."""
+    if "support" in self.fail_steps:
+        return ModelReply(None, 500, 0, "refusal", "the model declined (category: general_harms)")
+    claims = [json.loads(line) for line in _between(user, "claims").splitlines()]
+    result = SupportResult(checks=[SupportCheck(id=c["id"], verdict="supported", text="", source_ids=c["source_ids"],
+                                                stated=False, reason="") for c in claims])
+    if self.support_edit:
+        result = self.support_edit(claims, result)
+    return ModelReply(result, input_tokens=len(user) // 4, output_tokens=1000, stop_reason="end_turn", served_by=model)
+
+
 def _synthesize(self, *, model, user, output_type):
+    if output_type is SupportResult:
+        return _support_reply(self, model=model, user=user)
     if output_type in CRITIC_STEPS:
         return _critic_reply(self, model=model, user=user, output_type=output_type)
     step = "profile" if output_type is Profile else "match"

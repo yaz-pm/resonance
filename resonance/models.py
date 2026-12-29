@@ -30,6 +30,8 @@ class Person(BaseModel):
     linkedin_handle: str | None = None
     linkedin_entity_id: str | None = None
     x_handle: str | None = None
+    headline: str | None = None  # from LinkedIn; the only data that shows a current role (YAS-24)
+    headline_at: str | None = None  # when it was fetched
     fetched_at: dict[str, str] = Field(default_factory=dict)  # platform -> ISO time of last fetch
     next_post_number: int = 1
     next_pasted_number: int = 1
@@ -97,6 +99,7 @@ class ProfilePoint(BaseModel):
     source_ids: list[str]  # IDs from the checked findings that back it
     basis: Basis | None = None  # None only in profiles saved before YAS-22; checked as "own"
     whose: str = ""  # whose view it is, when basis is "shared"
+    dates: str = ""  # set by the checker: when the cited posts are from
 
 
 class Profile(BaseModel):
@@ -146,6 +149,21 @@ class MatchResult(BaseModel):
     lead_angle: LeadAngle
 
 
+# --- the final check (YAS-24) ----------------------------------------------------------------
+
+class SupportCheck(BaseModel):
+    id: str  # the claim's number, "c1"
+    verdict: Literal["supported", "soften", "drop"]
+    text: str  # the new wording, only when softened
+    source_ids: list[str]
+    stated: bool  # rules only
+    reason: str
+
+
+class SupportResult(BaseModel):
+    checks: list[SupportCheck]
+
+
 # --- persona critic (YAS-10) ----------------------------------------------------------------
 
 from . import config as _config  # noqa: E402  (the flag kinds live in config)
@@ -158,6 +176,7 @@ class WorldPoint(BaseModel):
     text: str
     source_ids: list[str]  # profile IDs that support it; empty only when inferred
     inferred: bool = False  # True: "unknown: inferred from role"
+    stated: bool = False  # a rule they stated themselves about how to write to them (set by the final check)
     basis: Basis | None = None
 
 

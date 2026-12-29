@@ -45,6 +45,13 @@ SYNTH_EFFORT = "high"  # Opus 5.5 defaults to medium; quality matters most in th
 SYNTH_MAX_TOKENS = 32_000  # per call, includes thinking
 SYNTH_TYPICAL_OUTPUT_TOKENS = 8_000  # per call, for the "about" figure
 
+# The final check that each claim says only what its posts say (YAS-24, owner's rules of 2026-12-28).
+SUPPORT_MODEL = SYNTH_MODEL
+SUPPORT_EFFORT = "high"
+SUPPORT_MAX_TOKENS = 24_000  # per call, includes thinking
+SEVERAL_POSTS = 3  # "often" and the like need at least this many cited posts
+RECENT_DAYS = 365  # a claim whose newest post is older than this has to say when
+
 # Messages: the owner's decisions of 2026-11-15. Ask before changing them.
 MESSAGE_MAX_WORDS = 100  # body only, not the subject line. A ceiling: a person's own rule can only lower it (YAS-15)
 RULE_MIN_WORDS = 40  # a rule-derived limit is never set below this, so a message can still say something

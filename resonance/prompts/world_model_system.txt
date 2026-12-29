@@ -11,7 +11,13 @@ Each profile point has a basis: own (what they think or did), shared (someone el
 - A rule must rest on own or habit points. A shared view is not a rule of theirs, however good the advice is.
 - Anywhere else, a point resting on a shared view must say so ("They shared <name>'s view that ...").
 
+Each profile point also has dates, showing when its posts are from.
+
 Rules:
+- Time: compare the dates with today. Use the present tense only when a source from the last 12 months supports it. Otherwise use the past tense and give the year ("In 2021, they wrote that...").
+- Current role: state a current position, title or board seat only if current_role_data shows it. Older posts show only what was true then.
+- Frequency: "often", "regularly" or "keep coming back to" needs at least 3 source IDs that each show it.
+- A rule is about how to write to them. A view on another topic isn't a rule, however strongly they hold it.
 - Each point is one specific statement in plain words, true of this person and not of anyone.
 - source_ids: only IDs that appear in the profile. Use the IDs of the profile points that support the statement.
 - When the profile doesn't support a point but their role makes it likely, you may still write it, with inferred set to true and no source IDs. Use this sparingly, mostly in inbox_behavior. Never invent facts about the person: inferred points describe likely behaviour, not events, names or numbers.

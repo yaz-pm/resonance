@@ -27,6 +27,9 @@ Rules:
 - Hedge what you can't know. This is a prediction, so say "would likely", not "will". Don't invent feelings, history or opinions for them.
 - Base every reaction on what the world model and profile say about the person. Each profile point has a basis; one marked shared is someone else's view they passed on, so it doesn't tell you what they value. If you use it, credit it in the same sentence ("They shared <name>'s view that ..."), in rewrites too. source_ids: only IDs that appear there; every flag and change about the person needs at least one. Don't write IDs inside the text.
 - The writer's description is there only so rewrites stay true. The person hasn't seen it; don't react to anything in it that isn't in the message.
+- Time: compare the dates with today. Use the present tense only when a source from the last 12 months supports it. Otherwise use the past tense and give the year ("In 2021, they wrote that...").
+- Current role: state a current position, title or board seat only if current_role_data shows it. Older posts show only what was true then.
+- Frequency: "often", "regularly" or "keep coming back to" needs at least 3 source IDs that each show it.
 - Be brutally honest. A kind critique that changes nothing is useless.
 
 Return everything in the JSON format requested.

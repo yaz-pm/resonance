@@ -24,6 +24,7 @@ from .chunking import estimate_tokens
 from .models import Person, Profile, Source, WorldModel
 from .report import ExtractionStats, first_quotes, render, render_own_critique
 from .store import now_iso
+from .support import estimate_checks, final_check, now_block
 from .synth import StepResult, estimate_match, estimate_synthesis, write_match, write_profile
 from .socialfetch import (BASE_URL, BudgetReached, FetchFailed, NotFound, OutOfCredits, SocialFetchClient,
                           SocialFetchError)
@@ -177,6 +178,9 @@ def run(
                     person.name = person.name or display
                 posts = client.linkedin_posts(person.linkedin_entity_id, linkedin_cap)
                 person.name = person.name or next((p.author_name for p in posts if p.author_name), None)
+                headline = next((p.author_headline for p in posts if p.author_headline), None)
+                if headline:  # what they do now, which old posts can't show (YAS-24)
+                    person.headline, person.headline_at = headline, now_iso()
                 return posts
             out_of_credits = _fetch_source("LinkedIn", li_handle, "linkedin", fetch_linkedin, store, person)
         if fetch_x and not out_of_credits:
@@ -226,9 +230,11 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     syn_est = estimate_synthesis(len(chunks), about_me, goal)
     # a new profile, so its world model is always built
     world_cost = 0 if skip else estimate_world(config.SYNTH_TYPICAL_OUTPUT_TOKENS // 2).typical_cost
-    syn_cost = syn_est.typical_cost + world_cost
+    parts = ["profile"] if skip else ["profile", "world_model", "talking_points"]
+    check_cost = estimate_checks(sum(c.tokens for c in chunks), parts).typical_cost
+    syn_cost = syn_est.typical_cost + world_cost + check_cost
     typical = ext_est.typical_cost + syn_cost
-    steps = "profile, their rules and talking points" if not skip else "profile"
+    steps = ("profile, their rules and talking points" if not skip else "profile") + ", each claim checked against its posts"
 
     n_sources = sum(len(c.sources) for c in chunks)
     if ui.fancy():
@@ -269,14 +275,14 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
         record["about_me_snapshot"] = "about_me.md"
 
     def finish(ok: bool) -> bool:
-        steps_done = [record.get(k) for k in ("extraction", "profile", "world_model", "match")]
+        steps_done = [record.get(k) for k in ("extraction", "profile", "world_model", "match", "final_check")]
         steps_done = [s for s in steps_done if isinstance(s, dict) and "cost_usd" in s]
         record["total_input_tokens"] = sum(s["input_tokens"] for s in steps_done)
         record["total_output_tokens"] = sum(s["output_tokens"] for s in steps_done)
         record["total_cost_usd"] = round(sum(s["cost_usd"] for s in steps_done), 4)
         record["seconds"] = round(time.monotonic() - started, 1)
         (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-        costs = [(k, f"${record[k]['cost_usd']:.2f}") for k in ("extraction", "profile", "world_model", "match")
+        costs = [(k, f"${record[k]['cost_usd']:.2f}") for k in ("extraction", "profile", "world_model", "match", "final_check")
                  if isinstance(record.get(k), dict) and "cost_usd" in record[k]]
         if ui.fancy():
             ui.table("Actual cost", ["Step", "Cost"], [[k.replace("_", " ").capitalize(), c] for k, c in costs],
@@ -320,14 +326,17 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     # 2. Profile
     by_id = {s.id: s for s in sources}
     verified = {i for f in passed for i in f.source_ids}
-    check = ReportCheck(evidence=Evidence.from_findings(passed))
+    check, now, checks = ReportCheck(evidence=Evidence.from_findings(passed)), now_block(person), []
     profile_step = _step(f"Writing the profile with {config.SYNTH_MODEL}...",
-                         lambda: write_profile(llm, passed, by_id, goal))
+                         lambda: write_profile(llm, passed, by_id, goal, now=now))
     record["profile"] = profile_step.record()
     if profile_step.error:
         typer.secho(f"Profile: failed: {profile_step.error}", fg="red", err=True)
         return finish(False)
-    profile = check_profile(profile_step.result, verified, by_id, check)
+    result, checked = final_check(llm, profile_step.result, verified, by_id, now, check, _critic_print, "profile")
+    checks.append(checked)
+    record["final_check"] = _checks_record(checks)
+    profile = check_profile(result, verified, by_id, check)
     check.evidence = Evidence.from_profile(profile)  # what the profile says each post backs, for the later steps
     (run_dir / "profile.json").write_text(profile.model_dump_json(indent=2))
     quotes = first_quotes(passed)
@@ -348,18 +357,22 @@ def _run_models(store: PersonStore, person: Person, sources: list[Source], goal:
     else:
         match_step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
                            lambda: write_match(llm, profile, about_me, goal, person.name,
-                                               rules_block=rules_block(world)))
+                                               rules_block=rules_block(world), now=now))
         record["match"] = match_step.record()
         if match_step.error:
             typer.secho(f"Talking points: failed: {match_step.error}", fg="red", err=True)
             skip, ok = f"the model call failed ({match_step.error})", False
         else:
-            match = check_match(match_step.result, profile_ids, by_id, check)
+            result, checked = final_check(llm, match_step.result, profile_ids, by_id, now, check, _critic_print,
+                                          "talking_points")
+            checks.append(checked)
+            record["final_check"] = _checks_record(checks)
+            match = check_match(result, profile_ids, by_id, check)
             (run_dir / "match.json").write_text(match.model_dump_json(indent=2))
 
     # 5. Report
     record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
-                       "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                       "removed": check.removed, "softened": check.softened, "inline_ids_removed": check.inline_ids_removed,
                        "warnings": check.warnings}
     ext = record["extraction"]
     report = render(
@@ -401,6 +414,14 @@ def _use_profile_views(profile: Profile, check: ReportCheck) -> None:
                               "credited to them. Run `resonance run` again to fix that.")
 
 
+def _checks_record(checks: list[StepResult | None]) -> dict:
+    """The final checks' records, added up, for run.json."""
+    done = [c for c in checks if c is not None]
+    return {"model": config.SUPPORT_MODEL, "errors": [f"{c.name}: {c.error}" for c in done if c.error],
+            "input_tokens": sum(c.input_tokens for c in done), "output_tokens": sum(c.output_tokens for c in done),
+            "cost_usd": round(sum(c.cost for c in done), 4)}
+
+
 def _limit_note(limit: float) -> str:
     return f"A run stops before any call that could take it past ${limit:.2f}."
 
@@ -437,7 +458,8 @@ def _world_step(store: PersonStore, llm: LLM, run_dir: Path, origin: str, profil
                 verified: set[str], by_id: dict[str, Source], check: ReportCheck) -> CriticResult:
     """Build or reuse the world model before the talking points, so they fit the person's rules, and save it."""
     world_path = store.world_model_path(origin)
-    critic = build_world(llm, profile, person.name, _load_world(world_path), verified, by_id, check, _critic_print)
+    critic = build_world(llm, profile, person.name, _load_world(world_path), verified, by_id, check, _critic_print,
+                         now_block(person))
     if critic.world is not None:
         if not critic.world_reused:
             world_path.parent.mkdir(parents=True, exist_ok=True)
@@ -595,12 +617,15 @@ def match(
     est = estimate_match(profile, about_me, goal)
     reused = _world_reusable(world_path)
     world_cost = 0 if reused else estimate_world(estimate_tokens(profile.model_dump_json(indent=1))).typical_cost
-    typical = est.typical_cost + world_cost
+    cited_tokens = sum(estimate_tokens(by_id[i].text) + 40 for i in verified)
+    check_cost = estimate_checks(cited_tokens, ["talking_points"] + ([] if reused else ["world_model"])).typical_cost
+    typical = est.typical_cost + world_cost + check_cost
     typer.echo(f"Using the profile from run {origin} ({len(verified)} cited posts). No fetching or extraction.")
     if ui.fancy():
         rows = [["Talking points", f"by {est.model}", f"${est.typical_cost:.2f}"]]
         if not reused:
             rows.insert(0, ["Their rules", f"a new world model, by {est.model}", f"${world_cost:.2f}"])
+        rows.append(["Final check", "each claim against its posts", f"${check_cost:.2f}"])
         ui.table("About to run the model", ["Step", "What", "About"], rows, ["Estimated cost", "", f"${typical:.2f}"])
         typer.echo(_limit_note(max_cost))
     else:
@@ -608,6 +633,7 @@ def match(
         if not reused:
             typer.echo(f"  Their rules, in a new world model ({est.model}): about ${world_cost:.2f}.")
         typer.echo(f"  Talking points ({est.model}): about ${est.typical_cost:.2f}.")
+        typer.echo(f"  Final check of each claim against its posts: about ${check_cost:.2f}.")
         typer.echo(f"  Estimated cost: about ${typical:.2f}, at most ${max_cost:.2f}.")
         typer.echo("  " + _limit_note(max_cost))
     if not config.anthropic_key_set():
@@ -640,13 +666,17 @@ def match(
     critic = _world_step(store, llm, run_dir, origin, profile, who, verified, by_id, check)
     record["world_model"] = critic.record()
     step = _step(f"Writing the talking points with {config.SYNTH_MODEL}...",
-                 lambda: write_match(llm, profile, about_me, goal, who.name, rules_block=rules_block(critic.world)))
+                 lambda: write_match(llm, profile, about_me, goal, who.name, rules_block=rules_block(critic.world),
+                                     now=now_block(who)))
     record["match"] = step.record()
     ok = not step.error and not critic.error
     if step.error:
         typer.secho(f"Talking points: failed: {step.error}. No report written.", fg="red", err=True)
     else:
-        result = check_match(step.result, verified, by_id, check)
+        result, checked = final_check(llm, step.result, verified, by_id, now_block(who), check, _critic_print,
+                                      "talking_points")
+        record["final_check"] = _checks_record([checked])
+        result = check_match(result, verified, by_id, check)
         (run_dir / "match.json").write_text(result.model_dump_json(indent=2))
         report = render(
             title=who.name or store.slug, goal=goal, created=record["created"][:10],
@@ -662,15 +692,16 @@ def match(
             typer.secho(f"  Warning: {w}", fg="yellow")
 
     record["check"] = {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
-                       "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                       "removed": check.removed, "softened": check.softened, "inline_ids_removed": check.inline_ids_removed,
                        "warnings": check.warnings}
     world_rec = record["world_model"]
-    record["total_input_tokens"] = step.input_tokens + world_rec["input_tokens"]
-    record["total_output_tokens"] = step.output_tokens + world_rec["output_tokens"]
-    record["total_cost_usd"] = round(step.cost + world_rec["cost_usd"], 4)
+    final = record.setdefault("final_check", _checks_record([]))
+    record["total_input_tokens"] = step.input_tokens + world_rec["input_tokens"] + final["input_tokens"]
+    record["total_output_tokens"] = step.output_tokens + world_rec["output_tokens"] + final["output_tokens"]
+    record["total_cost_usd"] = round(step.cost + world_rec["cost_usd"] + final["cost_usd"], 4)
     record["seconds"] = round(time.monotonic() - started, 1)
     (run_dir / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-    parts = f"world model ${world_rec['cost_usd']:.2f}, match ${step.cost:.2f}"
+    parts = f"world model ${world_rec['cost_usd']:.2f}, match ${step.cost:.2f}, final check ${final['cost_usd']:.2f}"
     typer.echo(f"Actual cost: ${record['total_cost_usd']:.2f} ({parts}). Took {record['seconds']:.0f}s.")
     typer.echo(f"Run saved in {run_dir}")
     if not ok:
@@ -723,12 +754,14 @@ def critique(
         raise typer.Exit(1)
     about_me = about.read_text(encoding="utf-8")
     est = estimate_own_critique(estimate_tokens(profile.model_dump_json(indent=1)), about_me, own)
+    cited_tokens = sum(estimate_tokens(by_id[i].text) + 40 for i in verified)
+    typical = est.typical_cost + estimate_checks(cited_tokens, ["critique"]).typical_cost
     limit = word_limit(world)
     typer.echo(f"Your draft: {len(own.body.split())} words in the body (their limit is {limit})"
                + ("" if own.subject else "; no subject line found") + ".")
     typer.echo(f"Using the profile and world model from run {origin}. No fetching, extraction or rewrites.")
     typer.echo("\nAbout to run the model:")
-    typer.echo(f"  One full read ({est.model}): about ${est.typical_cost:.2f}, at most ${config.MAX_RUN_COST:.2f}.")
+    typer.echo(f"  One full read and a check of its claims ({est.model}): about ${typical:.2f}, at most ${config.MAX_RUN_COST:.2f}.")
     typer.echo("  " + _limit_note(config.MAX_RUN_COST))
     if not config.anthropic_key_set():
         typer.secho("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).", fg="red", err=True)
@@ -750,7 +783,7 @@ def critique(
     critic = build_world(llm, profile, who.name, world, verified, by_id, check, _critic_print)  # reused, no call
     (run_dir / "world_model.json").write_text(critic.world.model_dump_json(indent=2))
     critic = critique_own(llm, critic, profile=profile, draft=own, about_me=about_me, person_name=who.name,
-                          verified=verified, sources=by_id, check=check, step=_critic_print)
+                          verified=verified, sources=by_id, check=check, step=_critic_print, now=now_block(who))
     created = now_iso()
     if critic.critique is not None:
         (run_dir / "critique.json").write_text(json.dumps(
@@ -774,10 +807,10 @@ def critique(
     rec = critic.record()
     record = {"command": "critique", "created": created, "profile_from": origin, "draft_file": str(draft_file),
               "draft_snapshot": "draft.md", "about_me_snapshot": "about_me.md",
-              "estimate_usd": {"about": round(est.typical_cost, 4), "at_most": config.MAX_RUN_COST},
+              "estimate_usd": {"about": round(typical, 4), "at_most": config.MAX_RUN_COST},
               "prices_checked": pricing.LAST_CHECKED, "critic": rec,
               "check": {"citations_kept": check.citations_kept, "failures": 0, "dropped": check.dropped,
-                        "removed": check.removed, "inline_ids_removed": check.inline_ids_removed,
+                        "removed": check.removed, "softened": check.softened, "inline_ids_removed": check.inline_ids_removed,
                         "warnings": check.warnings},
               "total_input_tokens": rec["input_tokens"], "total_output_tokens": rec["output_tokens"],
               "total_cost_usd": rec["cost_usd"], "seconds": round(time.monotonic() - started, 1)}

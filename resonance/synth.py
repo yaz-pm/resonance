@@ -65,34 +65,35 @@ def goal_block(goal: str | None) -> str:
     return f"<reader_goal>\n{goal.strip()}\n</reader_goal>\n" if goal and goal.strip() else ""
 
 
-def build_profile_prompt(findings: list[Finding], sources: dict[str, Source], goal: str | None) -> str:
+def build_profile_prompt(findings: list[Finding], sources: dict[str, Source], goal: str | None,
+                         now: str = "") -> str:
     return Template(load_prompt("profile_user.txt")).substitute(
-        goal_block=goal_block(goal), finding_count=len(findings), findings=findings_payload(findings, sources))
+        goal_block=now + goal_block(goal), finding_count=len(findings), findings=findings_payload(findings, sources))
 
 
 def build_match_prompt(profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                       rules_block: str = "") -> str:
+                       rules_block: str = "", now: str = "") -> str:
     """`rules_block` holds the person's own rules (YAS-15), which the lead must not break."""
     name_block = f"<person_name>\n{person_name.strip()}\n</person_name>\n\n" if person_name and person_name.strip() else ""
     return Template(load_prompt("match_user.txt")).substitute(
-        name_block=name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),
+        name_block=now + name_block, goal=goal.strip(), about_me=about_me.strip(), profile=profile.model_dump_json(indent=1),
         rules_block=rules_block)
 
 
 # --- calls ----------------------------------------------------------------------------------
 
 def write_profile(llm: LLM, findings: list[Finding], sources: dict[str, Source], goal: str | None,
-                  model: str = config.SYNTH_MODEL) -> StepResult:
+                  model: str = config.SYNTH_MODEL, now: str = "") -> StepResult:
     reply = llm.call(model=model, system=load_prompt("profile_system.txt"),
-                     user=build_profile_prompt(findings, sources, goal),
+                     user=build_profile_prompt(findings, sources, goal, now),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=Profile)
     return StepResult.from_reply("profile", reply, model)
 
 
 def write_match(llm: LLM, profile: Profile, about_me: str, goal: str, person_name: str | None = None,
-                model: str = config.SYNTH_MODEL, rules_block: str = "") -> StepResult:
+                model: str = config.SYNTH_MODEL, rules_block: str = "", now: str = "") -> StepResult:
     reply = llm.call(model=model, system=load_prompt("match_system.txt"),
-                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block),
+                     user=build_match_prompt(profile, about_me, goal, person_name, rules_block, now),
                      max_tokens=config.SYNTH_MAX_TOKENS, effort=config.SYNTH_EFFORT, output_type=MatchResult)
     return StepResult.from_reply("match", reply, model)
 

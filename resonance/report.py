@@ -125,6 +125,9 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
         out.append(f"- Dropped before writing ({len(check.dropped)}): " + "; ".join(check.dropped))
     if check.removed:
         out.append(f"- Removed because no citation held up ({len(check.removed)}): " + "; ".join(check.removed))
+    if check.softened:
+        out.append(f"- Reworded to say only what the posts say ({len(check.softened)}): "
+                   + "; ".join(f"\"{c['before']}\" became \"{c['after']}\" ({c['why']})" for c in check.softened))
     if check.inline_ids_removed:
         out.append(f"- {check.inline_ids_removed} IDs written inside text were removed (citations go in brackets "
                    "at the end of a point).")
@@ -216,7 +219,7 @@ def _rules_block(world: WorldModel, heading: str = "### Their rules") -> list[st
     from .critic import word_limit
     limit = word_limit(world)
     set_by = "set by their rules" if limit < config.MESSAGE_MAX_WORDS else "the default ceiling"
-    return ([heading, ""] + ([f"- {p.text}{_cite(p.source_ids)}" for p in world.their_rules] or ["_None found._"])
+    return ([heading, ""] + ([f"- {p.text}{_cite(p.source_ids)}{'' if p.stated else ' _(inferred from their posts)_'}" for p in world.their_rules] or ["_None found._"])
             + [f"- **Word limit:** {limit} words for the body ({set_by}).", ""])
 
 

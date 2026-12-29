@@ -1,0 +1,218 @@
+"""Does each claim say exactly what its posts say, and no more? (YAS-24)
+
+Two parts, run on the profile, the world model, the talking points and the critique:
+  1. a final check: Opus reads each claim next to the full text of the posts it cites, and keeps, softens or
+     drops it. A claim it skips is dropped;
+  2. rules in code, applied afterwards, so a softened claim has to pass them too:
+     - a word like "often" needs several posts;
+     - a claim whose newest post isn't recent has to say when.
+Dropping a claim means taking away its source IDs; the citation rules in checker.py then remove and list it.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+from . import config, pricing
+from .checker import ReportCheck, post_dates
+from .chunking import estimate_tokens, format_source
+from .extract import LLM, load_prompt
+from .models import Critique, MatchResult, Person, Profile, Source, SupportResult, WorldModel
+from .synth import StepResult
+
+
+def today() -> date:
+    """In one place, so tests can fix it."""
+    return date.today()
+
+
+def now_block(person: Person | None) -> str:
+    """Today's date and the only data that can back a current role, for the prompts."""
+    role = (f"LinkedIn headline on {person.headline_at[:10]}: {person.headline}" if person and person.headline
+            else "None saved. Nothing here shows their current role.")
+    return f"<today>{today().isoformat()}</today>\n<current_role_data>\n{role}\n</current_role_data>\n\n"
+
+
+# --- which texts make claims about the person ------------------------------------------------
+
+@dataclass
+class Claim:
+    """One claim inside a result, by reference, so changes land in the result itself."""
+
+    obj: object
+    text_key: str
+    ids_key: str = "source_ids"
+    kind: str = "claim"  # claim, rule, advice (mixes in the writer's facts) or prediction
+    recurring: bool = False  # sits under "Stories and themes they come back to"
+    own_ids: list[str] | None = None  # for two texts that share one list of IDs
+
+    @property
+    def text(self) -> str:
+        return getattr(self.obj, self.text_key)
+
+    @property
+    def ids(self) -> list[str]:
+        return getattr(self.obj, self.ids_key) if self.own_ids is None else self.own_ids
+
+    def set(self, text: str, ids: list[str]) -> None:
+        setattr(self.obj, self.text_key, text)
+        if self.own_ids is None:
+            setattr(self.obj, self.ids_key, ids)
+        else:
+            self.own_ids = ids
+
+
+def claims_in(result) -> list[Claim]:
+    if isinstance(result, Profile):
+        found = [Claim(p, "text", recurring=name == "recurring_stories")
+                 for name in Profile.model_fields for p in getattr(result, name)]
+    elif isinstance(result, WorldModel):
+        found = [Claim(p, "text", kind="rule") for p in result.their_rules]
+        found += [Claim(p, "text") for name in ("daily_reality", "psychology", "inbox_behavior") for p in getattr(result, name)]
+    elif isinstance(result, MatchResult):
+        found = [Claim(result.lead_angle, "angle", kind="advice")] + [Claim(o, "their_side") for o in result.overlaps]
+    elif isinstance(result, Critique):
+        found = [Claim(result, k, "first_look_source_ids", "prediction", own_ids=list(result.first_look_source_ids))
+                 for k in ("subject_reaction", "opening_reaction")]
+        found.append(Claim(result, "verdict_reason", "verdict_source_ids", "prediction"))
+        if result.close_read:
+            found += [Claim(getattr(result.close_read, k), "text", kind="prediction") for k in type(result.close_read).model_fields]
+        found += [Claim(f, "issue", kind="prediction") for f in result.flags]
+        found += [Claim(c, "why", kind="prediction") for c in result.changes]
+    else:
+        raise TypeError(type(result).__name__)
+    return [c for c in found if c.ids]  # guesses from their role and notes on wording cite nothing
+
+
+# --- the rules in code ------------------------------------------------------------------------
+
+_OFTEN = re.compile(
+    r"\b(often|always|regularly|frequently|constantly|consistently|repeatedly|usually|typically|routinely|habitually|"
+    r"generally|again and again|tends? to|recurring|(?:keep|keeps|kept) (?:\w+ing)|(?:come|comes|return|returns) back to|"
+    r"returns? to|most of their posts|many of their posts)\b", re.I)
+_QUOTED = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]")
+_YEAR = re.compile(r"\b(?:19|20)\d\d\b")
+
+
+def too_often(text: str, ids: list[str], recurring: bool = False) -> bool:
+    """True if the claim says something happens often but cites too few posts to show it."""
+    return len(set(ids)) < config.SEVERAL_POSTS and (recurring or bool(_OFTEN.search(_QUOTED.sub("", text))))
+
+
+def with_year(text: str, ids: list[str], sources: dict[str, Source]) -> str:
+    """The claim, with the year added if its newest post is old and it doesn't already say when."""
+    d = post_dates(ids, sources)
+    if not d or d[-1] >= today() - timedelta(days=config.RECENT_DAYS) or {str(x.year) for x in d} & set(_YEAR.findall(text)):
+        return text
+    years = f"in {d[-1].year}" if d[0].year == d[-1].year else f"from {d[0].year} to {d[-1].year}"
+    stem, end = (text[:-1], text[-1]) if text[-1:] in ".!?" else (text, "")
+    return f"{stem} (posted {years}){end}"
+
+
+def apply_rules(claims: list[Claim], verified: set[str], sources: dict[str, Source], check: ReportCheck) -> None:
+    for c in claims:
+        if not c.ids:
+            continue
+        good = [i for i in c.ids if i in verified]  # the rest are dropped by checker.py, so they can't count
+        if c.kind != "rule" and too_often(c.text, good, c.recurring):  # in a rule, "always" is an instruction
+            if c.kind != "claim":  # the lead and the critique are partly about the writer: kept and flagged
+                check.warnings.append(f"The {'lead' if c.kind == 'advice' else 'critique'} says something happens often but cites only {len(set(good))} post(s).")
+            else:
+                check.dropped.append(f"\"{c.text}\" (says it happens often, but cites only {len(set(good))} post(s))")
+                c.set(c.text, [])
+                continue
+        if c.kind == "advice":
+            d = post_dates(good, sources)
+            if d and with_year(c.text, good, sources) != c.text:
+                c.set(f"{c.text} (The posts behind this are from {d[-1].year} or earlier.)", c.ids)
+        elif c.kind != "prediction":
+            c.set(with_year(c.text, good, sources), c.ids)
+
+
+# --- the final check --------------------------------------------------------------------------
+
+def build_prompt(claims: list[Claim], sources: dict[str, Source], now: str) -> str:
+    lines = [json.dumps({"id": f"c{i}", "kind": c.kind, "claim": c.text, "source_ids": c.ids}, ensure_ascii=False)
+             for i, c in enumerate(claims, 1)]
+    cited = sorted({i for c in claims for i in c.ids if i in sources}, key=lambda s: (s[0], int(s[1:])))
+    posts = "\n\n".join(format_source(sources[i]) for i in cited)
+    return f"{now}<claims>\n" + "\n".join(lines) + f"\n</claims>\n\n<posts>\n{posts}\n</posts>\n"
+
+
+def _system() -> str:
+    return load_prompt("support_system.txt").replace("$several", str(config.SEVERAL_POSTS)).replace(
+        "$months", str(round(config.RECENT_DAYS / 30.4)))
+
+
+REMOVED = {"prediction": "The posts don't support this point, so it was removed.",
+           "advice": "No lead passed the final check. Run `resonance match` for a new one."}
+
+
+def _apply(claims: list[Claim], reply: SupportResult, check: ReportCheck) -> None:
+    by_id = {c.id: c for c in reply.checks}
+    for i, claim in enumerate(claims, 1):
+        found = by_id.get(f"c{i}")
+        before = claim.text
+        if found is None:
+            check.dropped.append(f"\"{before}\" (the final check skipped it)")
+            claim.set(before, [])
+            continue
+        kept = [s for s in claim.ids if s in found.source_ids]  # it can remove a source, never add one
+        text = found.text.strip() if found.verdict == "soften" else before
+        if found.verdict == "drop" or not kept or not text:
+            check.dropped.append(f"\"{before}\" ({found.reason or 'its posts do not support it'})")
+            claim.set(REMOVED.get(claim.kind, before), [])
+            continue
+        if text != before:
+            check.softened.append({"before": before, "after": text, "why": found.reason})
+        claim.set(text, kept)
+        if claim.kind == "rule":
+            claim.obj.stated = found.stated
+
+
+def final_check(llm: LLM, result, verified: set[str], sources: dict[str, Source], now: str, check: ReportCheck, step, what: str):
+    """The result with every claim checked against its posts, and the step's record (None if nothing to check).
+    If the call fails, the claims stay, the report says they weren't checked, and the rules in code still run."""
+    result = result.model_copy(deep=True)
+    claims, s = claims_in(result), None
+    if claims:
+        def call():
+            reply = llm.call(model=config.SUPPORT_MODEL, system=_system(), user=build_prompt(claims, sources, now),
+                             max_tokens=config.SUPPORT_MAX_TOKENS, effort=config.SUPPORT_EFFORT, output_type=SupportResult)
+            return StepResult.from_reply(f"check_{what}", reply, config.SUPPORT_MODEL)
+        s = step(f"Checking each claim against its posts: {what.replace('_', ' ')}", call)
+        if s.error:
+            check.warnings.append(f"The final check of the {what.replace('_', ' ')} failed ({s.error}), so its claims "
+                                  "weren't compared with their posts. Check them by hand.")
+        else:
+            _apply(claims, s.result, check)
+        apply_rules(claims, verified, sources, check)
+        if isinstance(result, Critique):
+            kept = {i for c in claims if c.own_ids is not None for i in c.own_ids}
+            result.first_look_source_ids = [i for i in result.first_look_source_ids if i in kept]
+    return result, s
+
+
+# --- estimate ---------------------------------------------------------------------------------
+
+@dataclass
+class SupportEstimate:
+    calls: int
+    typical_input: int
+    model: str = config.SUPPORT_MODEL
+    outputs: list[int] = field(default_factory=list)
+
+    @property
+    def typical_cost(self) -> float:
+        return pricing.model_cost(self.model, self.typical_input, sum(self.outputs))
+
+
+def estimate_checks(source_tokens: int, parts: list[str]) -> SupportEstimate:
+    """`source_tokens` is the size of every post that could be cited. Each part cites some share of them."""
+    share = {"profile": (0.7, 6_000), "world_model": (0.4, 3_000), "talking_points": (0.15, 1_500), "critique": (0.3, 3_000)}
+    size = estimate_tokens(_system()) + 2_500  # plus the claims themselves
+    return SupportEstimate(calls=len(parts), typical_input=round(sum(size + share[p][0] * source_tokens for p in parts)),
+                           outputs=[share[p][1] for p in parts])

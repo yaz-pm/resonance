@@ -92,7 +92,7 @@ def test_match_reuses_it_and_traces_back_to_the_run_that_wrote_the_profile(fake_
     for _ in range(2):  # the second match starts from the first match's copy of the profile
         fake_api.llm.calls.clear()
         assert match().exit_code == 0
-        assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult"]
+        assert [c["output_type"] for c in fake_api.llm.calls] == ["MatchResult", "SupportResult"]
         assert json.loads((last_run(tmp_path) / "run.json").read_text())["profile_from"] == first.name
 
 
@@ -107,7 +107,7 @@ def test_an_old_world_model_without_rules_is_rebuilt(fake_api, tmp_path, about_m
     assert result.exit_code == 0, result.output
     assert "has no rules section yet; building a new one" in result.output
     assert "Their rules, in a new world model (claude-opus-5-5): about $" in result.output  # it's in the estimate
-    assert [c["output_type"] for c in fake_api.llm.calls] == ["WorldModel", "MatchResult"]
+    assert [c["output_type"] for c in fake_api.llm.calls] == ["WorldModel", "SupportResult", "MatchResult", "SupportResult"]
     assert "their_rules" in json.loads(saved.read_text())
 
 

@@ -20,7 +20,11 @@ Rules:
 - Merge findings that say the same thing into one point, and keep every source ID that backs it.
 - source_ids: only IDs that appear in the findings' citations. Every point needs at least one. Don't write IDs inside the text itself.
 - Refer to the person as "they". Use "he" or "she" only if the text you're given states the person's own pronouns; a name, a role or a family detail doesn't tell you.
-- Only say what the findings support.
+- Time: compare the dates with today. Use the present tense only when a source from the last 12 months supports it. Otherwise use the past tense and give the year ("In 2021, they wrote that...").
+- Current role: state a current position, title or board seat only if current_role_data shows it. Older posts show only what was true then.
+- Frequency: "often", "regularly" or "keep coming back to" needs at least 3 source IDs that each show it.
+- Only say what the findings support, at the strength they support it. One instance isn't a habit, and praise for one person or team isn't a standard for judging everyone.
+- recurring_stories is only for things that show up in at least 3 sources. A story they told once goes in background or values.
 - Order each section from most to least important, judged by how often and how strongly it shows up. Aim for 4 to 10 points per section; fewer is fine when the evidence is thin.
 - If the reader's goal is given, use it to judge which details matter most, but describe the person as they are.
 

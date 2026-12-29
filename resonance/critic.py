@@ -25,6 +25,7 @@ from .deadlines import passed as deadline_passed
 from .extract import LLM, load_prompt
 from .models import (Change, CloseItem, CloseRead, Critique, Draft, Flag, Profile, Source,
                      WorldModel, WorldPoint)
+from .support import final_check
 from .synth import StepResult
 
 WORLD_SECTIONS = ["their_rules", "daily_reality", "psychology", "inbox_behavior"]
@@ -71,9 +72,9 @@ def flag_kinds_text() -> str:
                      for k in config.CRITIC_FLAG_KINDS)
 
 
-def build_world_model_prompt(profile: Profile, person_name: str | None) -> str:
+def build_world_model_prompt(profile: Profile, person_name: str | None, now: str = "") -> str:
     return Template(load_prompt("world_model_user.txt")).substitute(
-        name_block=_name_block(person_name), profile=profile.model_dump_json(indent=1))
+        name_block=now + _name_block(person_name), profile=profile.model_dump_json(indent=1))
 
 
 def critique_system() -> str:
@@ -81,9 +82,9 @@ def critique_system() -> str:
 
 
 def build_critique_prompt(world: WorldModel, profile: Profile, draft: Draft, about_me: str,
-                          person_name: str | None) -> str:
+                          person_name: str | None, now: str = "") -> str:
     return Template(load_prompt("critique_user.txt")).substitute(
-        name_block=_name_block(person_name), world_model=world.model_dump_json(indent=1),
+        name_block=now + _name_block(person_name), world_model=world.model_dump_json(indent=1),
         profile=profile.model_dump_json(indent=1), about_me=about_me.strip(), flag_kinds=flag_kinds_text(),
         message=message_text(draft))
 
@@ -96,15 +97,15 @@ def _call(llm: LLM, name: str, system: str, user: str, output_type) -> StepResul
     return StepResult.from_reply(name, reply, config.CRITIC_MODEL)
 
 
-def write_world_model(llm: LLM, profile: Profile, person_name: str | None) -> StepResult:
+def write_world_model(llm: LLM, profile: Profile, person_name: str | None, now: str = "") -> StepResult:
     return _call(llm, "world_model", load_prompt("world_model_system.txt"),
-                 build_world_model_prompt(profile, person_name), WorldModel)
+                 build_world_model_prompt(profile, person_name, now), WorldModel)
 
 
 def write_critique(llm: LLM, world: WorldModel, profile: Profile, draft: Draft, about_me: str,
-                   person_name: str | None) -> StepResult:
+                   person_name: str | None, now: str = "") -> StepResult:
     return _call(llm, "critique", critique_system(),
-                 build_critique_prompt(world, profile, draft, about_me, person_name), Critique)
+                 build_critique_prompt(world, profile, draft, about_me, person_name, now), Critique)
 
 
 # --- checks ---------------------------------------------------------------------------------
@@ -119,7 +120,7 @@ def check_world_model(world: WorldModel, verified: set[str], sources: dict[str, 
             ids = _keep_ids(p.source_ids, f"world model {name} #{i}", verified, sources, check, text, p.basis,
                             may_share=name != "their_rules")  # a rule can't rest on someone else's view (YAS-22)
             if ids:
-                points.append(WorldPoint(text=text, source_ids=ids, inferred=False, basis=p.basis))
+                points.append(p.model_copy(update={"text": text, "source_ids": ids, "inferred": False}))
             elif p.inferred and name != "their_rules":  # a rule must rest on their own words
                 points.append(WorldPoint(text=text, source_ids=[], inferred=True))
             else:
@@ -235,18 +236,20 @@ class CriticResult:
 
 
 def build_world(llm: LLM, profile: Profile, person_name: str | None, saved: WorldModel | None, verified: set[str],
-                sources: dict[str, Source], check: ReportCheck, step) -> CriticResult:
+                sources: dict[str, Source], check: ReportCheck, step, now: str = "") -> CriticResult:
     """The world model, before the talking points, so they fit the person's rules (YAS-15).
     `saved` is the profile's saved world model, reused when given. The result carries any error."""
     out = CriticResult()
     world = saved
     if world is None:
-        s = step("Building their world model", lambda: write_world_model(llm, profile, person_name))
+        s = step("Building their world model", lambda: write_world_model(llm, profile, person_name, now))
         out.steps["world_model"] = s
         if s.error:
             out.error = f"world model: {s.error}"
             return out
-        world = s.result
+        world, checked = final_check(llm, s.result, verified, sources, now, check, step, "world_model")
+        if checked:
+            out.steps["check_world_model"] = checked
     else:
         out.world_reused = True
     out.world = check_world_model(world, verified, sources, check)
@@ -269,17 +272,20 @@ def parse_own_draft(text: str) -> Draft:
 
 def critique_own(llm: LLM, out: CriticResult, *, profile: Profile, draft: Draft, about_me: str,
                  person_name: str | None, verified: set[str], sources: dict[str, Source], check: ReportCheck,
-                 step) -> CriticResult:
+                 step, now: str = "") -> CriticResult:
     """One full read of the owner's own text against the saved world model (YAS-14). No rewrites."""
     if out.world is None:
         return out
     s = step("Full read of your draft", lambda: write_critique(llm, out.world, profile, draft, about_me,
-                                                                person_name))
+                                                                person_name, now))
     out.steps["critique"] = s
     if s.error:
         out.error = f"critique: {s.error}"
         return out
-    out.critique = check_critique(s.result, draft, verified, sources, check, out.world)
+    result, checked = final_check(llm, s.result, verified, sources, now, check, step, "critique")
+    if checked:
+        out.steps["check_critique"] = checked
+    out.critique = check_critique(result, draft, verified, sources, check, out.world)
     return out
 
 
