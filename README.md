@@ -71,7 +71,7 @@ What I took from that:
 
 ### Known limits
 - **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
-- **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead point to different stories, and one bridge point was no help.
+- **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead told different stories, and one bridge point was no help. I corrected the top sentence on the sample page by hand, but the tool can still do this.
 - **It can suggest something that's over.** Critiques keep suggesting I pitch a project whose call for entries has closed. A deadline check catches some of these, not all, so I removed them from the sample by hand.
 - **It can miss whose idea it is.** When someone passes on another person's idea in their own words, it may be credited to them. This happened with 3 quotes on the second person. The third person's posts had no case like it, so it's still untested.
 - **The auditor is also Claude,** and samples of 30 are small.

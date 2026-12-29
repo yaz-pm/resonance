@@ -8,6 +8,18 @@
     "full_text": false,
     "corrections": [
       {
+        "from": "You ran a business with a voice AI workflow that brought in $60K from 10 clients at 95% margin. They say they want working, non-hyped AI workflows.",
+        "to": "Say you shadowed fraud analysts at Gemini, the crypto exchange, then shipped a rebuild projected to save 3,100 analyst hours a year. They called a line about feeling what customers feel some of the best PM advice they've heard.",
+        "drop": [
+          "P58",
+          "P66"
+        ],
+        "add": [
+          "P71"
+        ],
+        "why": "It told a different story from “Lead with”."
+      },
+      {
         "from": "Open with the Gemini story in short numbered lines:",
         "to": "Open with your story from Gemini, the crypto exchange, in short numbered lines:",
         "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."

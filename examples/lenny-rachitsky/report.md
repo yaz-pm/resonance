@@ -7,7 +7,7 @@
 
 ## Brief
 
-**If you say only one thing, say this:** You ran a business with a voice AI workflow that brought in $60K from 10 clients at 95% margin. They say they want working, non-hyped AI workflows. ([P58](https://www.linkedin.com/feed/update/urn:li:activity:7516209386151915520), [P66](https://www.linkedin.com/feed/update/urn:li:activity:7519491915050811392); Oct 2026)
+**If you say only one thing, say this:** Say you shadowed fraud analysts at Gemini, the crypto exchange, then shipped a rebuild projected to save 3,100 analyst hours a year. They called a line about feeling what customers feel some of the best PM advice they've heard. ([P71](https://www.linkedin.com/feed/update/urn:li:activity:7521628793925509120); Oct 2026)
 
 ### Lead with
 
@@ -246,11 +246,12 @@ _Points left out because they had no source: 3._
 
 ## Citation check
 
-- **Final report:** 110 citations, every one backed by a quote checked against its source. **0 failures.**
+- **Final report:** 109 citations, every one backed by a quote checked against its source. **0 failures.**
 - **Extraction:** 42 findings passed, 0 failed, 0 citations dropped.
 
 ## Corrected by hand
 
+- “You ran a business with a voice AI workflow that brought in $60K from 10 clients at 95% margin. They say they want working, non-hyped AI workflows.” became “Say you shadowed fraud analysts at Gemini, the crypto exchange, then shipped a rebuild projected to save 3,100 analyst hours a year. They called a line about feeling what customers feel some of the best PM advice they've heard.” It told a different story from “Lead with”.
 - “Open with the Gemini story in short numbered lines:” became “Open with your story from Gemini, the crypto exchange, in short numbered lines:”. Lenny often writes about Google's Gemini. This is the crypto exchange.
 - “They get several posts out of one podcast episode. From” became “They got several posts out of one podcast episode. From”. The posts cited are all about one episode.
 - “They object to non-specialists doing user research. In their experience, many people think” became “They doubt companies can do significant user research well without a great user researcher involved. In their experience, many people think”. The same post says teams can do good user research with a bit of guidance.

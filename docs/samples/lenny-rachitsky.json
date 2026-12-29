@@ -5,6 +5,10 @@
  "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
  "corrections": [
   {
+   "what": "“You ran a business with a voice AI workflow that brought in $60K from 10 clients at 95% margin. They say they want working, non-hyped AI workflows.” became “Say you shadowed fraud analysts at Gemini, the crypto exchange, then shipped a rebuild projected to save 3,100 analyst hours a year. They called a line about feeling what customers feel some of the best PM advice they've heard.”",
+   "why": "It told a different story from “Lead with”."
+  },
+  {
    "what": "“Open with the Gemini story in short numbered lines:” became “Open with your story from Gemini, the crypto exchange, in short numbered lines:”.",
    "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
   },
@@ -452,10 +456,9 @@
    "deadline_passed": ""
   },
   "one_thing": {
-   "text": "You ran a business with a voice AI workflow that brought in $60K from 10 clients at 95% margin. They say they want working, non-hyped AI workflows.",
+   "text": "Say you shadowed fraud analysts at Gemini, the crypto exchange, then shipped a rebuild projected to save 3,100 analyst hours a year. They called a line about feeling what customers feel some of the best PM advice they've heard.",
    "source_ids": [
-    "P58",
-    "P66"
+    "P71"
    ],
    "basis": "own",
    "deadline_passed": ""
@@ -1111,6 +1114,6 @@
   "quotes_matched": 76,
   "quotes_dropped": 0,
   "others_views_dropped": 0,
-  "citations_in_report": 110
+  "citations_in_report": 109
  }
 }
