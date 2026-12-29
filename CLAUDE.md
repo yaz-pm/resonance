@@ -26,8 +26,8 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-19 Phase 2: Make the README clear in 30 seconds | Done (PR #1 in this repo). |
 | YAS-20 Phase 3: Make it visibly work | Done (PR #2 in this repo). For YAS-17 on, don't merge without the owner's yes. The repo goes public before 2027-01-04. |
 | YAS-21 Cut automated drafting; turn the match into talking points | Done (PR #3 in this repo). A full live run passed on 2026-12-28 ($0.39, 207 citations, 0 failures). Lenny is the only public sample (owner, 2026-12-28). |
-| YAS-22 Other people's views get credited to the person being profiled | PR open, waiting for the owner. Blind audit of the Lenny sample on 2026-12-28: misattributions 11 to 0, corrections needed 24 to 13. Not yet tested on a second person. |
-| YAS-24 Claims go further than the posts they cite | Not started. 8 found in the YAS-22 audit of the Lenny sample. |
+| YAS-22 Other people's views get credited to the person being profiled | PR open, waiting for the owner. Blind audit of the Lenny sample on 2026-12-28: misattributions 11 to 0, corrections needed 24 to 13. On a second person, kept private: 1 minor misattribution in 73 claims, but few of their own posts passed on someone else's view, and the model mis-tagged all 3 such quotes it used. |
+| YAS-24 Claims go further than the posts they cite | Not started. 8 of 74 claims on the Lenny sample and 25 of 73 on a second person, including old facts stated as current. |
 | YAS-23 Phase 4: Run the tests on every push | Done (PR #4 in this repo). No video. The owner will add real usage numbers after they have results from outreach starting 2027-01-04. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
