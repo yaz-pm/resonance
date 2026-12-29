@@ -60,13 +60,11 @@ def _citations(node) -> int:
 def _load(entry: dict, run_dir: Path) -> tuple[Profile, MatchResult, WorldModel]:
     """The run's profile, talking points and world model, with the hand corrections in samples.json applied.
     The page lists every one. Validating drops anything the current report doesn't show, such as old drafts."""
-    texts = [cls.model_validate(_read(run_dir / f"{n}.json")).model_dump_json()
+    parts = [cls.model_validate(_read(run_dir / f"{n}.json")).model_dump()
              for n, cls in (("profile", Profile), ("match", MatchResult))]
-    quoted = lambda t: json.dumps(t, ensure_ascii=False)[1:-1]  # as it looks inside the JSON
     for fix in entry.get("corrections", []):
-        if sum(t.count(quoted(fix["from"])) for t in texts) != 1:
+        if _fix(parts, fix) != 1:
             raise ExportError(f"correction doesn't match exactly one place: {fix['from']!r}")
-        texts = [t.replace(quoted(fix["from"]), quoted(fix["to"])) for t in texts]
 
     world = WorldModel.model_validate(_read(run_dir / "world_model.json"))
     for fix in entry.get("rule_corrections", []):  # keep only these sources; none left means the rule goes
@@ -76,12 +74,39 @@ def _load(entry: dict, run_dir: Path) -> tuple[Profile, MatchResult, WorldModel]
         rule.source_ids = fix["keep"]
     world.their_rules = [x for x in world.their_rules if x.source_ids]
     world.daily_reality, world.psychology, world.inbox_behavior = [], [], []  # guesses about their day stay private
-    return Profile.model_validate_json(texts[0]), MatchResult.model_validate_json(texts[1]), world
+    return Profile.model_validate(parts[0]), MatchResult.model_validate(parts[1]), world
+
+
+def _fix(node, fix: dict) -> int:
+    """Apply one hand correction wherever its text appears, and to that point's sources: `drop` and `add` list IDs.
+    Returns how many places matched."""
+    if isinstance(node, list):
+        return sum(_fix(v, fix) for v in node)
+    if not isinstance(node, dict):
+        return 0
+    found = sum(_fix(v, fix) for v in node.values())
+    for key, text in node.items():
+        if isinstance(text, str) and fix["from"] in text:
+            found += text.count(fix["from"])
+            node[key] = text.replace(fix["from"], fix.get("to", fix["from"]))
+            if "source_ids" in node:
+                node["source_ids"] = [i for i in node["source_ids"] if i not in fix.get("drop", [])] + fix.get("add", [])
+    return found
+
+
+def _what(f: dict) -> str:
+    if f.get("private"):  # listed, but without repeating the detail it takes out
+        return "A detail about the writer was left out."
+    if f.get("remove"):
+        return f"The suggested wording \u201c{f['from']}\u201d was removed."
+    if "to" in f:
+        return f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d."
+    return f"The sources for \u201c{f['from']}\u201d were changed."
 
 
 def _corrections(entry: dict) -> list[dict]:
     """Every hand correction as {what, why}, for the page and the report."""
-    out = [{"what": f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d.", "why": f["why"]}
+    out = [{"what": _what(f), "why": f["why"]}
            for f in entry.get("corrections", []) + (entry.get("critique_corrections", []) if entry.get("critique_run") else [])]
     for f in entry.get("rule_corrections", []):
         what = (f"The rule \u201c{f['rule']}\u201d lost a source." if f["keep"]
@@ -122,7 +147,13 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
     saved = _read(folder / "critique.json")
     if saved.get("world_model_from") != run_dir.name or "draft" not in saved:
         raise ExportError(f"{folder.name} isn't a critique of your own message against run {run_dir.name}")
-    for fix in entry.get("critique_corrections", []):
+    for fix in [f for f in entry.get("critique_corrections", []) if f.get("remove")]:
+        changes = saved["critique"]["changes"]
+        kept = [c for c in changes if fix["from"] not in c["rewrite"]]
+        if len(kept) != len(changes) - 1:
+            raise ExportError(f"critique correction doesn't match exactly one suggestion: {fix['from']!r}")
+        saved["critique"]["changes"] = kept
+    for fix in [f for f in entry.get("critique_corrections", []) if not f.get("remove")]:
         if _fix_critique(saved["critique"], fix) != 1:
             raise ExportError(f"critique correction doesn't match exactly one place: {fix['from']!r}")
     c, left_out = Critique.model_validate(saved["critique"]), 0
@@ -253,6 +284,9 @@ def _find(sample_id: str, run_name: str | None, root: Path) -> tuple[list[dict],
     if entry is None:
         raise ExportError(f"'{sample_id}' isn't in examples/samples.json, so it can't be published")
     store = PersonStore(config.data_dir(), entry["person"])
+    private = store.dir / "private_corrections.json"  # in data/, because samples.json is public too
+    if private.is_file():
+        entry["corrections"] = entry.get("corrections", []) + [{**f, "private": True} for f in _read(private)]
     run_name = run_name or entry.get("run")
     run_dir = store.dir / "runs" / run_name if run_name else store.latest_profile_run()
     if run_dir is None or not all((run_dir / f"{n}.json").is_file() for n in ("profile", "match", "world_model")):

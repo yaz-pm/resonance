@@ -8,114 +8,76 @@
     "full_text": false,
     "corrections": [
       {
-        "from": "They call the job-displacement fear overblown, use data",
-        "to": "They shared a guest's view that the job-displacement fear is overblown, use data",
-        "why": "P37 lists a podcast guest's takeaways, not Lenny's own opinion."
+        "from": "They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.",
+        "to": "They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.",
+        "why": "The Linktree post gives no reason for building it."
       },
       {
-        "from": "They say they take no affiliate money from their gift guide and make no profit on side experiments, and they see",
-        "to": "They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see",
-        "why": "P78 is about one project, not side projects in general."
+        "from": "They feel a strong pull toward in-person community.",
+        "to": "They see a big need for in-person community.",
+        "why": "In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it."
       },
       {
-        "from": "Lead with their view that",
-        "to": "Lead with a view they've shared: that",
-        "why": "The view comes from a guest Lenny quoted."
+        "from": "view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.",
+        "to": "view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.",
+        "why": "“More than ever” is in a different post from the ones cited."
       },
       {
-        "from": "At Gemini Exchange they rebuilt",
-        "to": "At crypto exchange Gemini they rebuilt",
-        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
-      },
-      {
-        "from": "Point to Gemini as cross-functional",
-        "to": "Point to Gemini (the crypto exchange) as cross-functional",
-        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
-      },
-      {
-        "from": "they suggest looking for moats. If you can't see the potential for any compounding advantage, they call it a red flag.",
-        "to": "they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag.",
-        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
-      },
-      {
-        "from": "They object to loose use of the word 'moat'. They argue that distribution",
-        "to": "They shared a guest author's case against loose use of the word 'moat': that distribution",
-        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
-      },
-      {
-        "from": "post early-career role lists, and push back",
-        "to": "post lists of open roles, and push back",
-        "why": "The post it cites, P29, lists design jobs of every level. The early-career lists are other posts."
-      }
-    ],
-    "run": "20261228T224735Z",
-    "rule_corrections": [
-      {
-        "rule": "Don't treat enthusiasm as traction. Show real pull, such as customers asking how to move forward.",
-        "keep": [],
-        "why": "P68 and P69 are a podcast guest's view, not Lenny's."
-      },
-      {
-        "rule": "Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value.",
-        "keep": [
-          "P66",
-          "P58"
+        "from": "early-career, remote $300K+ and highest-paying roles.",
+        "drop": [
+          "P76"
         ],
-        "why": "P112 opens with a podcast guest's words. The other two sources are Lenny's own."
+        "why": "P76 announces pay benchmarks, not a list of roles."
       },
       {
-        "rule": "Don't call distribution, execution or brand a moat. Use the word only for a real compounding advantage.",
-        "keep": [],
-        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
+        "from": "They often post guests' views that taste is the skill rising in value.",
+        "drop": [
+          "P114"
+        ],
+        "add": [
+          "P89",
+          "P90"
+        ],
+        "why": "P114 is about an AI model's taste. P89 and P90 are about people's, and the checker had wrongly dropped them."
       },
       {
-        "rule": "Back every claim with concrete numbers or a specific example, not adjectives.",
-        "keep": [
-          "P28",
-          "P83",
+        "from": "such as remote-role percentages or data on PM demand.",
+        "to": "such as data on PM demand.",
+        "drop": [
           "P87"
         ],
-        "why": "P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's."
+        "why": "P87 reports a trend. It doesn't challenge a popular story."
+      },
+      {
+        "from": "Some posts open with a dramatic contrast: they put the doubters' words in quotes (e.g. Google was \"cooked\"), then follow with",
+        "to": "One post opens with a dramatic contrast: it puts the doubters' words in quotes (Google was \"cooked\"), then follows with",
+        "why": "Only one post was cited."
+      },
+      {
+        "from": "an investigation platform at Gemini the fraud team now uses",
+        "to": "an investigation platform at crypto exchange Gemini that the fraud team now uses",
+        "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
       }
     ],
+    "run": "20261229T011553Z",
+    "rule_corrections": [],
     "critique_label": "Predicted reaction, based on his public posts",
-    "critique_run": "20261228T235416Z",
+    "critique_run": "20261229T011759Z",
     "critique_corrections": [
       {
-        "from": "echoes ideas they amplify, like putting builders in the room with customers and judging what is actually broken",
-        "to": "echoes an idea they passed along from a guest, putting builders in the room with customers",
-        "drop": [
-          "P68"
-        ],
-        "why": "The other idea isn't in the posts it cited, so P68 was dropped too."
+        "from": "is about the writer's need, not anything Lenny tracks or cares about. To someone who runs a job board and gets many career messages, it",
+        "to": "is about the writer's need. To someone who runs a job board, it",
+        "why": "Lenny says they want to help people figure out where to work, and no post says how many messages they get."
       },
       {
-        "from": "which matches their view that business and GTM skills",
-        "to": "which fits a guest's view they shared, that business and GTM skills",
-        "why": "The view comes from a podcast guest, not Lenny."
+        "from": "Happy to write it up for Hype(less) if it's useful.",
+        "remove": true,
+        "why": "The project's call for entries closed on October 30, 2026 (P66)."
       },
       {
-        "from": "never tied to what they value, such as talking to real users or the business and GTM skills they say matter more now",
-        "to": "never tied to ideas they've shared from guests, such as putting builders in the room with customers or business and GTM skills mattering more now",
-        "why": "The view comes from a podcast guest, not Lenny."
-      },
-      {
-        "from": "They value business and GTM skills and hard numbers",
-        "to": "They've shared a guest's view that business and GTM skills matter more now, and they favour hard numbers",
-        "why": "The view comes from a podcast guest, not Lenny."
-      },
-      {
-        "from": "relevant to their recurring hiring takeaways, and it is the kind of thing they turn into content",
-        "to": "relevant to the hiring takeaways they share from guests",
-        "drop": [
-          "P58"
-        ],
-        "why": "P58 is about collecting AI workflows, not hiring advice."
-      },
-      {
-        "from": "skimmed and left unanswered in a heavy inbox",
-        "to": "skimmed and left unanswered",
-        "why": "No post says how full Lenny's inbox is."
+        "from": "(for Hype(less))",
+        "remove": true,
+        "why": "The project's call for entries closed on October 30, 2026 (P66)."
       }
     ]
   }

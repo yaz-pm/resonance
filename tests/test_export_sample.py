@@ -130,6 +130,32 @@ def test_a_critique_correction_is_applied_listed_and_drops_its_source(site, tmp_
         exporter.export("sample", root=site)
 
 
+def test_a_correction_can_change_sources_and_remove_a_suggestion(site, tmp_path, fake_api):
+    critique_site(site, tmp_path, fake_api, third_person)
+    path = site / "examples" / "samples.json"
+    entry = json.loads(path.read_text())[0]
+    before = json.loads(exporter.export("sample", root=site).read_text())
+    points = before["profile"][1]["points"]
+    last, new = points[3], points[0]["source_ids"][0]  # the fake talking points repeat only the first three
+    rewrite = next(g for g in before["message"]["groups"] if g["title"] == "Suggested changes")["points"][0]["try"]
+    entry["corrections"] = [{"from": last["text"], "drop": last["source_ids"], "add": [new], "why": "Better source."}]
+    entry["critique_corrections"] = [{"from": rewrite, "remove": True, "why": "Out of date."}]
+    path.write_text(json.dumps([entry]))
+    after = json.loads(exporter.export("sample", root=site).read_text())
+    assert after["profile"][1]["points"][3] == {**last, "source_ids": [new]}
+    assert all(g["title"] != "Suggested changes" for g in after["message"]["groups"])
+    assert [c["what"].split()[-2:] for c in after["corrections"]] == [["were", "changed."], ["was", "removed."]]
+
+
+def test_a_private_correction_is_listed_without_the_detail(site, tmp_path):
+    before = json.loads(exporter.export("sample", root=site).read_text())
+    secret = before["profile"][1]["points"][3]["text"]
+    fix = {"from": secret, "to": "Something shorter.", "why": "Personal."}
+    (tmp_path / "data/people/made-up/private_corrections.json").write_text(json.dumps([fix]))
+    text = exporter.export("sample", root=site).read_text() + (site / "examples/sample/report.md").read_text()
+    assert secret not in text and text.count("A detail about the writer was left out.") == 2
+
+
 def test_a_reaction_in_the_first_person_is_refused(site, tmp_path, fake_api):
     def edit(c):
         c = third_person(c)

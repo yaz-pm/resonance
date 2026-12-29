@@ -66,6 +66,7 @@ def test_a_repost_is_never_their_own_view_whatever_the_model_says():
 def test_credit_needs_both_the_sharing_and_whose_view_it_is():
     assert credits("They shared Ada Stone's view that roadmaps are theater.", ["Ada Stone"])
     assert credits("They passed along a guest's view.", [])
+    assert credits("They often post guests' views on pricing.", ["Ada Stone"])
     assert not credits("They shared the view that roadmaps are theater.", ["Ada Stone"])
     assert not credits("Ada Stone is right about roadmaps.", ["Ada Stone"])
 

@@ -107,7 +107,7 @@ def passed(findings: list[Finding]) -> list[Finding]:
 # "own", "shared" or "habit". A claim about what the person thinks keeps only the IDs that back their own view,
 # unless its text credits the view to the person who holds it.
 
-_PASSED_ON = re.compile(r"\b(shar(?:e|es|ed|ing)|pass(?:es|ed|ing)? (?:along|on)|relay\w*|quot(?:e|es|ed|ing)|"
+_PASSED_ON = re.compile(r"\b(shar(?:e|es|ed|ing)|post(?:s|ed|ing)?|pass(?:es|ed|ing)? (?:along|on)|relay\w*|quot(?:e|es|ed|ing)|"
                         r"repost\w*|amplif\w*|featur\w*|highlight\w*|prais\w*|recommend\w*|cit(?:e|es|ed|ing))\b", re.I)
 _SOMEONE = re.compile(r"\b(guests?|interviewees?|someone else|other people|others)\b", re.I)
 

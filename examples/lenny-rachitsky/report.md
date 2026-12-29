@@ -3,95 +3,93 @@
 # Resonance report: Lenny Rachitsky
 
 **Goal:** Ask for advice on breaking into business operations at an early-stage startup.  
-**Made:** 2026-12-28 with claude-sonnet-5-5 (extraction), claude-opus-5-5 (synthesis)
+**Made:** 2026-12-29 with claude-sonnet-5-5 (extraction), claude-opus-5-5 (synthesis)
 
 ## Profile
 
 ### Background and motivations
 
-- They run a media business: a newsletter, a podcast, a YouTube channel, the LennysJobs.com job board, and a paid Slack community called "Friends of Lenny's Newsletter" that has a monthly book club. They use these to host guests, curate talks and feature readers. [P33, P21, P66, P24]
-- Their podcast interviews senior people at AI and product companies. They often introduce guests through their career path, for example noting that Gemini's Head of Post-Training started at Google 11 years ago as an entry-level L3 engineer. [P114, P118]
-- They organized the in-person Lenny & Friends Summit with Stripe as a partner. They said they have rarely felt this kind of pull for anything they've done. [P21, P30, P40]
-- Twice a year they publish a data report on tech hiring and job-opening trends. The November 2026 edition was their fifth. [P83]
-- They build small tools for their own needs, such as a podcast rankings tracker they built because no one else was doing it well, and a vibe-coded Linktree. [P111, P110]
+- They run a data-driven analysis of the tech job market and publish a hiring and job-openings report twice a year; the November 2026 report was their fifth. They also run tech worker sentiment surveys and have done so for at least two years. [P83, P109]
+- Their job-market data shows hiring concentrating in the Bay Area. Only 14% of open tech roles offer a remote option, a record low, down from 21% in late 2022. They also found that every role now requires AI skills. [P87, P83]
+- They host a podcast that interviews senior product and AI leaders, such as Melvin Johnson, Head of Post-Training for Gemini at Google DeepMind, and Jack Brody, CPO of Suno. [P114, P118]
+- They ran a PM event for more than 1,000 people with the Stripe team. [P21]
+- They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree. [P111, P110]
 
 ### What they value
 
-- They care about helping people find good jobs and get paid fairly. They built free compensation benchmarks, post lists of the highest-paying roles, and keep a ranked list of early-stage startups to help people decide where to work. [P76, P81, P70, P103]
-- They believe the best time to join a rocketship is before everyone knows about it. They curate the '50 hottest emerging early-stage startups' to keep an eye on and try to join. [P81, P103]
-- They have shared the view that as building gets easier, go-to-market and business skills matter more. Examples they passed along: the hard part of a startup has moved from building to GTM, and engineers now say they need a marketing or business co-founder. [P99, P104]
-- They back opinions with concrete data and examples. They cite figures such as Ramp's receipt accuracy rising from 35% to 83%, the Bay Area holding a record 15% of open tech roles, and moat benchmarks for what 'good' and 'great' look like. [P28, P57, P83, P87]
-- They change their views in public when data contradicts them. They walked back their suggestion that UX research is going extinct after looking at the data and talking with UXR friends. [P108]
-- They have amplified the view that good product work is about thinking and decision-making. They shared Marty Cagan's and Robby Stein's quotes on this, and Jeff Patton's line that the best PMs act like doctors, not waiters. [P42, P41, P116]
-- They argue that every company should now operate like a labs team, experimenting at the frontier because what's possible changes every few months. They took from the Gemini story that its turnaround came from iterating quickly again, using a 2-week 'blitz' cadence. [P54, P115, P114]
-- They endorse the view that your manager is the biggest lever on your happiness at work. They attribute bad management to a lack of training, not bad intent, and pass along the idea that every knowledge worker is now a manager. [P37, P109]
-- They put a premium on real customer pull. They amplified Rob Snyder's views that design partners are a trap and that real pull shows when someone asks how to move forward, not just when they sound enthusiastic. [P68, P69]
-- They value transparency and in-person community. They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see a big need for IRL community. [P75, P78, P21]
+- They believe the best time to join a fast-growing startup is early, before everyone knows about it. They actively point people to emerging early-stage startups to join, including a list of the 50 hottest ones. [P81, P103]
+- They want to help people figure out where to work and get the pay they deserve. They have built free tools on LennysJobs.com for this, including public compensation benchmarks and a ranked list of startups. [P76, P81]
+- They believe managers are the biggest lever for employee happiness. In their view, bad management comes from no one teaching people how to manage, not from bad intent. [P109]
+- They have long argued that PMs will thrive in the AI era. They say the data so far shows AI benefiting product managers rather than replacing them. [P49, P85]
+- They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier. [P54]
+- They value experienced specialists such as user researchers. They think untrained people who do research tend to do it badly and learn the wrong lessons, and they publicly updated their view after talking with UXR folks. [P108]
+- They see a big need for in-person community. After the 1,000+ person PM event, they said they had rarely felt this kind of pull for anything they've done. [P21]
+- They are open about money when recommending things and point out when they have no affiliate links or make nothing from a recommendation. [P75, P78]
+- They admire high talent density, citing Stripe as an example. They note that more Stripe people have been on their podcast than people from any other company. [P21]
+- One of their favorite lessons from the Lenny & Friends Summit was Robby Stein's point that a PM's core craft is decision-making. [P41]
+- They shared Simon Willison's view that the hard part of a startup has moved from building to go-to-market, so engineers now say they need a marketing or business co-founder. [P99, P104]
 
 ### What they look for in people
 
-- When someone is weighing whether to join a startup, they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag. [P57]
-- They repeatedly amplify the view that taste and product sense are now the most important skills. They shared that one guest looks for product taste first in PMs, that product sense is the hardest FDE skill to find, and that taste is rising in value while typing fast is falling. [P47, P90, P89, P107]
-- They amplified the idea that a person's 'unlearning rate' is one of the most valuable skills right now. [P55]
-- They watch what employers actually ask for. They noted that nearly half of the 25 PM openings they shared wanted experience writing evals. [P28]
-- They push back on the claim that AI removes the need for junior hires. They highlight Atlassian's choice to keep hiring juniors as a notable counter-trend. [P105, P95]
-- They share guests' hiring criteria as takeaways, such as hiring PMs who have opinions about models and putting builders in the room with customers. [P80, P107]
-- They point to forward deployed engineering as a fast-growing role and possibly the best career move for PMs right now, while mobile and front-end roles shrink. [P106, P84]
+- They track which skills job postings ask for. They noted that nearly half of the 25 PM openings they shared in one week asked for experience writing evals. [P28]
+- They shared Dan Hockenmaier's view that a startup with no visible compounding advantage (switching costs, network effects, scale economies or data effects) is a red flag for anyone considering joining it. [P57]
+- They shared Josh Woodward's view that a person's "unlearning rate" is one of the most valuable skills right now. [P55]
+- They shared Sherif Mansour's view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite. [P95, P105]
+- They shared Mona Sarantakos's view that product taste is now the first thing she looks for in a PM and the most important PM skill. [P89, P90]
 
 ### What they push back on
 
-- They are tired of overhyped AI demos and workflows that look amazing but don't work. They started the 'Hype(less)' project to collect workflows that deliver real value. [P66, P58]
-- They push back on one-sided AI narratives. They shared a guest's view that the job-displacement fear is overblown, use data to counter the claim that AI is replacing PMs, and amplify guests who say AI lets teams 'do dumb things, faster' and that most vibe-coded software isn't good. [P85, P37, P112]
-- They criticize the identical growth playbook every startup runs: high-production launch videos, paid influencers, AEO, social, and poorly attended events. [P22]
-- They shared a guest author's case against loose use of the word 'moat': that distribution, execution and brand are not real moats for most startups. [P57]
+- They dislike AI hype and overhyped AI demos and workflows that look amazing but don't work, and they started the "Hype(less)" project to counter it. [P58, P66]
+- They push back on the narrative that AI will replace product managers ("who needs 'em!"), saying the data shows the exact opposite. [P85]
+- They push back on the belief that anyone can do specialist work like user research, saying people often do it badly and draw incorrect lessons. [P108]
 
 ### Stories and themes they come back to
 
-- They regularly post curated lists of open roles from LennysJobs.com, covering PM, design, early-career engineering, early-career PM and highest-paying jobs. [P24, P25, P29, P39, P70]
-- They turn each podcast episode into a package: an intro with a 'We discuss' bullet list, thanks to sponsors WorkOS and DX, a numbered 'My biggest takeaways' post, and short pull-quote posts. [P46, P47, P55, P68, P74, P89, P107, P115]
-- They keep arguing that PMs are thriving in the AI era, not being replaced. They draw on both guest conversations and job-market data. [P49, P79, P85, P83]
-- They retell Atlassian's 'everyone is an AI builder' experiment, in which everyone had gone back to their old jobs within a month. [P94, P96, P95]
-- They come back to how AI changes team structure, including the claim that AI means more PMs per engineer, not fewer, and that 'pick a narrow ICP' no longer holds. [P118]
-- They kept the Lenny & Friends Summit going for weeks, releasing its talks in batches and reflecting on the day afterward. [P30, P38, P40, P21]
-- They often crowdsource from their audience, asking people to share their best AI workflows or their experiences with new tools. [P58, P50, P66]
-- They revisited their Melvin Johnson Gemini interview across several posts, covering trading benchmark scores for 'feel' and training Gemini to be a better designer. [P114, P115, P117]
+- They regularly post curated lists of open roles from their job board, LennysJobs.com, often with salary ranges. The lists cover PM, design, engineering, early-career, remote $300K+ and highest-paying roles. [P24, P25, P29, P39, P70, P72]
+- They keep returning to the theme that AI is good for PMs, both from their own job data and in their arguments. [P49, P85]
+- They covered Melvin Johnson's account of Google's Gemini turnaround across several posts: faster iteration, deliberately trading benchmark scores for "feel", and giving top designers unlimited tokens. [P114, P115, P117]
+- They often post guests' views that taste is the skill rising in value. [P47, P89, P90]
 
 ### How they write
 
-- Their posts are compact and scannable: a short hook, then numbered or emoji-led bullets (often 🔸), then links and sponsor credits. [P114, P118, P37, P46]
-- They use playful labels and one-line framings such as 'Hot take:', 'Narrative violation:', 'Get hyped' and 'Tired: Two-pizza teams'. [P69, P85, P92, P53]
-- They use upbeat superlatives for guests and content, such as 'awesome', 'incredible', 'the great Molly Graham' and 'the greatest deal in the history of software'. [P33, P35, P57, P91, P24]
-- They open promos with a dramatic contrast or counter-narrative, then back it with numbers, for example '100 TRILLION tokens in just two weeks'. [P114]
-- Their tone is casual and warm, with parenthetical asides like '(gasp!)', 'P.S.' notes, and emoji pointers like '👇'. [P83, P81, P78, P40]
+- They recap podcast episodes as numbered lists headed "My biggest takeaways from <guest>", made of terse, declarative one-line points. [P37, P47, P55, P64, P68, P74, P80, P95, P107, P115]
+- Their podcast promo posts follow a fixed template. Each opens with a short hook, followed by a "We discuss:" list with 🔸 bullets, a listen link, and a block of sponsor thanks and platform links. [P35, P46, P54, P63, P67, P94, P98, P106, P114, P118]
+- They praise guests, speakers and sponsors warmly, with superlatives like "great", "incredible", "wonderful" and "unbelievable". [P35, P33, P57, P21, P118]
+- They often end a post by asking readers for their experiences or submissions, for example inviting them to share their best AI workflow to be featured. [P50, P66]
+- They lead with hard numbers to challenge a popular narrative, such as data on PM demand. [P85]
+- One post opens with a dramatic contrast: it puts the doubters' words in quotes (Google was "cooked"), then follows with a bulleted list of proof points. [P114]
+- They also post single standalone quotations or short excerpts from a guest, such as "The best PMs act like doctors, not waiters." — Jeff Patton. [P116, P117]
 
 ## Talking points
 
 ### Lead with
 
-Lead with a view they've shared: that as building gets easier, business and go-to-market skills become the scarce part. The writer's agency is a concrete case: they did the selling, billing, onboarding and delivery themselves and reached $60K revenue from 10 paying clients. Bizops is the role built around that skill set. [P99, P104]
+Lead with the AI agency as a working business with real numbers: $60K revenue from 10 clients at a 95% gross margin, saving each client 10 to 15 hours a week. You ran sales, billing, onboarding and delivery yourself and hired a freelance builder. This matters to them because they push back on AI demos that look good but don't work. Yours is AI that paid off in practice, and running it was business operations end to end. That makes the ask for bizops advice credible. Keep it to short, numbered points, and make it clear you're not selling anything. [P58, P66]
 
 ### The bridge
 
-1. **They care about:** They have passed along the view that as building gets easier, go-to-market and business skills matter more. Their examples: the hard part of a startup has moved from building to GTM, and engineers now say they need a business co-founder. [P99, P104]  
-   **You bring:** The writer ran their own AI automation agency and handled sales, billing, onboarding and delivery, and hired a freelance builder. It reached $60K revenue from 10 paying clients at a 95% gross margin.
-2. **They care about:** They are tired of AI workflows that look amazing but don't work. They started Hype(less) to collect ones that deliver real value, and they amplify guests who say most vibe-coded software isn't good. [P66, P58, P112]  
-   **You bring:** The writer's AI work is judged on results. At crypto exchange Gemini they rebuilt the fraud investigation platform in 16 weeks, projected to save about 3,100 analyst hours a year. At CityStream, after 500+ clerk conversations, they defined which AI drafts could be accepted automatically and which needed human review. With Resonance, the AI critic's picks lost two blind tests, so the writer changed the design.
-3. **They care about:** They help people find good jobs, especially at early-stage startups before everyone knows about them. They keep a ranked list of emerging startups, post lists of open roles, and push back on the idea that AI removes the need for junior hires. [P81, P103, P29, P105]  
-   **You bring:** The writer graduated from UC Berkeley in December 2026 and is looking for a Business Operations, Strategy & Ops or Founder's Associate role at an early-stage startup, which is exactly the kind of early-career move they write about.
+1. **They care about:** They believe the best time to join a fast-growing startup is early, before everyone knows about it, and they point people to early-stage startups to join, including a list of the 50 hottest. [P81, P103]  
+   **You bring:** You are targeting exactly that: a Business Operations, Strategy & Ops or Founder's Associate role at an early-stage startup, starting now that you've graduated from Berkeley. A concrete ask fits: how someone without an ops title gets hired into ops at a company on that kind of list.
+2. **They care about:** They dislike AI demos and workflows that look amazing but don't work, and started the Hype(less) project to counter them. [P58, P66]  
+   **You bring:** Your AI work has real-world results. The voice agent saved each client 10 to 15 hours a week. On Resonance, you ran blind tests, saw the AI critic's picks lose twice, and changed the design so a person picks the version to send, not the critic.
+3. **They care about:** Their job-market data shows hiring concentrating in the Bay Area, only 14% of open tech roles offering remote, and every role now requiring AI skills. [P87, P83]  
+   **You bring:** Your AI skills come from shipped work, not coursework alone: a paid AI product for 10 clients, rules at CityStream for which AI drafts could be accepted automatically and which went to a person, and an investigation platform at crypto exchange Gemini that the fraud team now uses.
 
 ### Their rules
 
-- Back every claim with concrete numbers or a specific example, not adjectives. [P28, P83, P87]
-- Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value. [P66, P58]
-- Keep it compact and scannable: a short hook, then a few tight bullets. [P114, P118, P37, P46]
-- Be upfront about money and incentives. Don't hide an affiliate or commercial angle. [P75, P78]
+- Back your main claim with a hard number or real data, not just an opinion. [P85, P87, P83]
+- Don't pitch a flashy AI demo or workflow unless it actually works in practice; show real results, not hype. [P58, P66]
+- Say plainly if you have a financial stake in what you're recommending, the way they disclose when they make nothing from a recommendation. [P75, P78]
+- Write in short, declarative points; a tight numbered list beats long paragraphs. [P37, P47, P55, P115]
+- Don't open with the line that AI will replace product managers; they think the data shows the opposite. [P85, P49]
+- Don't suggest that anyone can do specialist work like user research without training; respect expertise. [P108]
 - **Word limit:** 100 words for the body (the default ceiling).
 
 ### Biggest gap (for you, not for the message)
 
-The writer has never held a business operations or strategy title. Their roles were mostly product manager internships, and their only full business ownership was a 10-month agency. An early-stage founder, or someone advising on that path, may ask whether this is a PM trying to switch lanes.
+You have never held a business operations or strategy title. Your roles were PM internships plus your own agency, and you graduated in December 2026. Your Gemini savings figure is a projection, not a measured result. Someone who prizes hard data and respects specialist expertise may notice both.
 
-**How to handle it:** Present the agency as end-to-end operations: selling, billing, onboarding, delivery and hiring a freelancer, with $60K revenue and a 95% margin to show it worked. Point to Gemini (the crypto exchange) as cross-functional ops work, coordinating engineering, data science and fraud ops for a 25-person team. Describe the PM titles as the way they learned to find what's broken before fixing it, which is the core of bizops.
+**How to handle it:** If it comes up, say it plainly. You haven't had the title, but at the agency you did the ops work yourself: sales, billing, onboarding, delivery and hiring a freelance builder. Lead with measured numbers ($60K, 10 clients, 95% margin). Call the 3,100 hours a projection. Describe the 500+ clerk conversations and the Gemini shadowing as finding the problem, not as trained user research.
 
 ## Predicted reaction, based on his public posts
 
@@ -114,49 +112,40 @@ Yaseen
 
 ### Would they reply?
 
-- **Maybe, and most likely to skim and forget.** The message is short, numbers-backed and tied to their own startup list and their care for job seekers, so a quick reply is plausible. But it opens on the writer's beginner status, leaves out the strongest business proof, and asks an open question that takes effort, so it would more likely be skimmed and left unanswered. [P76, P81, P103, P28, P107]
+- **Maybe, and most likely to skim and forget.** The message is short, specific and aimed at early-stage startups, which they actively promote. That makes a quick reply possible. But it offers them nothing and asks an open-ended opinion question outside the data they track, so it would most likely be skimmed and left. [P81, P103, P76, P85]
 
 ### First two seconds
 
-- The subject 'New grad trying to break into BizOps' is about the writer's situation, not anything that concerns them. It would likely read as one of many career-help requests. It doesn't hint at their startup list or a question they could answer quickly, though it is honest and short. The opening line repeats the subject: Berkeley grad, wants a first BizOps role. It reads as human and plain, but it puts the writer's need first, and 'first' signals inexperience before any proof appears. What pulls them in is in paragraph 3, the mention of their emerging-startups list. [P81, P103, P76]
+- "New grad trying to break into BizOps" is about the writer's need. To someone who runs a job board, it would likely read as one of many job-seeker notes. It doesn't promise data, a working example or anything specific to them. The first line restates the subject: a Berkeley grad wants a first business operations role at an early-stage startup. It is human and plain, and early-stage startups are a topic they care about. Still, nothing in it would stand out from other job-seeker messages. [P81, P103, P76]
 
 ### Closer read
 
-- **What they want and what's offered.** The motivation fits reasonably well. They care about helping people find good jobs and about joining early-stage rocketships early, and the writer says they are using that very list to choose where to apply. The fit is with their values, not with anything they need, so replying is a favour. [P76, P81, P103]
-- **The connection.** The bridge is partial. Shadowing frontline users before rebuilding echoes an idea they passed along from a guest, putting builders in the room with customers. The message never draws that line. It also leaves out the writer's business-running proof, which fits a guest's view they shared, that business and GTM skills matter more as building gets easier. [P107, P99, P104]
-- **Credibility.** The concrete figures (16 weeks, about 3,100 analyst hours a year) suit their preference for numbers over adjectives. 'Projected' softens the result, and one example gives thin evidence of business-operations ability specifically. [P28, P83, P87]
-- **Is the ask worth it.** The question is relevant to the hiring takeaways they share from guests. But it is open-ended and needs a thoughtful answer for a stranger, with nothing offered back and no easy way to answer, like a pointer to an existing episode or post. [P107, P80]
+- **What they want and what's offered.** The writer wants advice on landing an early-stage ops role. That sits close to what they say they care about: pointing people to early-stage startups and helping them figure out where to work. The fit is real, but the message gives them nothing back. No data, no working example, nothing they could use. [P81, P103, P76]
+- **The connection.** The Gemini fraud-platform story is concrete. It is not tied to anything they care about, such as job-market data, early-stage hiring or AI workflows that actually work. The mention of their startup list is personalization, not a bridge from the writer's proof to their interests. [P81, P58, P66, P83]
+- **Credibility.** The "16 weeks" and "3,100 analyst hours" numbers fit their habit of trusting hard numbers. But "projected" is a forecast, not a result, and they lose trust quickly when things are overpromised. Saying the fraud team uses the platform now would land harder. [P85, P87, P58]
+- **Is the ask worth it.** The question is thoughtful but open-ended and asks for their opinion. They form views from data, and their job lists track PM, design and engineering roles, not first ops hires. A good answer would take real effort, so it would likely get deferred. [P85, P28, P24]
 
 ### Problems
 
-- **Medium · Weak bridge.** The Gemini result is stated but never tied to ideas they've shared from guests, such as putting builders in the room with customers or business and GTM skills mattering more now, and the writer's own-business proof is missing. [P99, P104, P107]
-- **Low · Credibility gap.** A single 'projected' impact figure is thin evidence for a BizOps candidate when they favour concrete, demonstrated results. [P28, P87]
-- **Low · CTA mismatch.** The open-ended question asks them to compose original advice for a stranger, with no lighter option such as pointing to an existing episode or guest takeaway. [P107, P46]
+- **High · Weak bridge.** The fraud-platform proof is never connected to what they care about (job-market data, early-stage hiring, AI workflows that actually work), so it reads as a résumé line. [P58, P66, P83, P81]
+- **Medium · Wrong motivation.** The subject frames the message around the writer's job search, so it looks like many other career requests they likely receive. [P24, P76]
+- **Medium · CTA mismatch.** The question asks for an open-ended opinion on first ops hires, an area their job data doesn't cover, so answering it well would take real effort. [P85, P28, P24]
+- **Low · Credibility gap.** "Projected to save" is a forecast, and they distrust results that look amazing but aren't proven in practice. [P58, P66]
 
 ### Suggested changes
 
-- **Now:** "New grad trying to break into BizOps"  
-  **Try:** "Using your emerging-startups list: one question on first ops hires"  
-  It centres the writer's need and inexperience. The thing they would care about, someone acting on their emerging-startups list, is invisible from the subject. [P81, P103]
+- **Now:** "When a founder makes their first ops hire, what separates the hires who end up owning real work from the ones who don't?"  
+  **Try:** "One quick question: from your job board, are early-stage startups on your list posting business operations roles, or is it mostly PM and engineering right now?"  
+  They form views from data, and an open-ended opinion question about ops hires is outside what they track. A narrow question about their own job data is easier for them to answer in one line. [P85, P24, P28, P83]
 - **Now:** "I just graduated from Berkeley and I'm trying to land my first business operations role at an early stage startup."  
-  **Try:** "I just graduated from Berkeley and I'm using your list of emerging early-stage startups to pick where to apply for a business operations role."  
-  It opens on the writer's beginner status. Leading with the use of their list connects straight away to something they built to help people choose where to work. [P81, P103, P76]
-- **Now:** "At Gemini, the crypto exchange, I shadowed fraud analysts, pitched a rebuild of their investigation platform and shipped it in 16 weeks. It's projected to save about 3,100 analyst hours a year."  
-  **Try:** "Two things I've done: 🔸 Gemini (the crypto exchange): shadowed fraud analysts, pitched a rebuild of their investigation platform and shipped it in 16 weeks. The fraud team uses it now, and it's projected to save about 3,100 analyst hours a year. 🔸 Ran my own AI automation agency: $60K revenue from 10 clients at a 95% gross margin. I handled sales, billing, onboarding and delivery, and the voice agent saved each client 10 to 15 hours a week."  
-  One projected result undersells a BizOps candidate. They've shared a guest's view that business and GTM skills matter more now, and they favour hard numbers, and the writer's own agency shows real revenue and margin. Two tight bullets also fit their scannable format. [P99, P104, P28, P87, P114, P46]
-- **Now:** "One question. When a founder makes their first ops hire, what separates the hires who end up owning real work from the ones who don't?"  
-  **Try:** "One question: when a founder makes their first ops hire, what separates the hires who end up owning real work from the ones who don't? Even a pointer to an episode or post where a guest covered this would help a lot."  
-  An open-ended question asks them for original advice. Offering an easy option, like pointing to a guest who covered it, makes a reply quick and matches how they already share guests' hiring criteria. [P107, P80, P46]
-
-_Points left out because they had no source: 1._
+  **Try:** "I'm using your list of the hottest early-stage startups to decide where to apply for my first business operations role, after graduating from Berkeley in December."  
+  Opening with their list of hot early-stage startups ties the message to something they built and care about. That works better than leading with the writer's situation. [P81, P103]
 
 
 ## Sources
 
 - **P21** · 2026-09-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7504244749457956864)  
   "There's so much need for IRL community. I've rarely felt this kind of pull for anything I've done."
-- **P22** · 2026-09-15 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7505653110162362368)  
-  "Everyone's running the same growth playbook: high-production launch videos, paid influencers, AEO, social, maybe some (poorly attended) events."
 - **P24** · 2026-09-17 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7506425071008296960)  
   "20 awesome open PM roles right now (via LennysJobs.com):"
 - **P25** · 2026-09-18 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7506758269139304448)  
@@ -165,50 +154,46 @@ _Points left out because they had no source: 1._
   "Nearly half of the 25 awesome PM job openings I shared last week ask for experience writing evals."
 - **P29** · 2026-09-24 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7508956438690541568)  
   "23 awesome open design roles right now (via LennysJobs.com)"
-- **P30** · 2026-09-25 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7509039446026051585)  
-  "The first two talks from the Lenny & Friends Summit just went live:"
 - **P33** · 2026-09-26 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7509736107735965696)  
   "the incredible Eric Ries is joining us this week for a Q&A."
 - **P35** · 2026-09-27 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7510013064394543104)  
-  "The great Molly Graham is back to share"
+  "We discuss:"
 - **P37** · 2026-09-28 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7510366774689918976)  
-  "At the same time, the fear narrative around AI job displacement is overblown, and it’s making it harder for people to lean in."
-- **P38** · 2026-09-28 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7510435694826184704)  
-  "Three more talks from the Lenny & Friends Summit now online:"
+  "My biggest takeaways from Molly Graham:"
 - **P39** · 2026-09-28 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7510478026929823745)  
   "25 awesome early-career PM roles hiring right now (via LennysJobs.com):"
-- **P40** · 2026-09-29 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7510728969189670912)  
-  "Now that the Lenny & Friends Summit is a few weeks behind us, I’ve had a chance to reflect on the day."
 - **P41** · 2026-09-30 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7511154994415349760)  
-  "the craft of PM is one simple thing: decision-making."
-- **P42** · 2026-09-30 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7511178220579438592)  
-  "Fundamentally good product work is about thinking. I did not appreciate the lengths that people would go to in order to avoid thinking."
+  "One of my favorite lessons from Robby Stein's talk at the Lenny & Friends Summit:"
 - **P46** · 2026-10-04 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7512539746909192192)  
-  "Thank you to our wonderful sponsors WorkOS and DX for supporting the podcast:"
+  "🔸 Why the model picker is likely going away"
 - **P47** · 2026-10-05 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7512903836664012800)  
-  "Skill trending down in value: typing fast. Skill trending up: taste."
+  "My biggest takeaways from Thibault Sottiaux (Head of ChatGPT and Codex):"
 - **P49** · 2026-10-06 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7513270088305733633)  
-  "Me: "I've been arguing for a long time that PMs are going to thrive in this AI era.""
+  "I've been arguing for a long time that PMs are going to thrive in this AI era."
 - **P50** · 2026-10-06 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7513338457843314689)  
   "If you've tried something like this, what did you try, and how'd it go?"
-- **P53** · 2026-10-09 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7514421649580969985)  
-  "Tired: Two-pizza teams"
 - **P54** · 2026-10-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7515079359230308352)  
   "Every company needs to think and operate like a labs team now."
 - **P55** · 2026-10-12 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7515419078971551744)  
-  "Someone’s “unlearning rate” is one of the most valuable skills right now."
+  "My biggest takeaways from Josh Woodward (Head of Google Labs, the Gemini app, and Google AI Studio):"
 - **P57** · 2026-10-13 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7515825104031870976)  
   "If you can’t see the potential for any in the startup you’re considering joining, that’s a red flag."
 - **P58** · 2026-10-14 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7516209386151915520)  
   "There’s way too much AI hype right now."
+- **P63** · 2026-10-18 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7517581017466171392)  
+  "We discuss:"
+- **P64** · 2026-10-19 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7517940312602918912)  
+  "My biggest takeaways from Anthropic interpretability researched Emmanuel Ameisen:"
 - **P66** · 2026-10-23 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7519491915050811392)  
-  "We're all sick of overhyped AI demos and workflows. Stuff that looks/sounds amazing but doesn't actually work."
+  "We're all sick of overhyped AI demos and workflows."
+- **P67** · 2026-10-25 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7520207763990331392)  
+  "We discuss:"
 - **P68** · 2026-10-26 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7520515973200805889)  
   "My biggest takeaways from Rob Snyder, the author of The Power of Pull:"
-- **P69** · 2026-10-26 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7520612459259453440)  
-  "Hot take: Design partners are a trap"
 - **P70** · 2026-10-27 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7520994799550742528)  
   "20 of the highest-paying open roles right now, via LennysJobs.com:"
+- **P72** · 2026-10-29 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7521662567866413056)  
+  "22 remote roles paying $300K+ (via LennysJobs.com):"
 - **P74** · 2026-11-02 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7523058141400559617)  
   "My biggest takeaways from Hector Serrano (Head of Content at Wispr Flow):"
 - **P75** · 2026-11-03 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7523426896412389378)  
@@ -216,37 +201,29 @@ _Points left out because they had no source: 1._
 - **P76** · 2026-11-03 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7523498054977732608)  
   "I’m excited to help more people get the comp they deserve."
 - **P78** · 2026-11-04 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7523827588541317120)  
-  "P.S. I'm not making any money from this. Just want to try this out"
-- **P79** · 2026-11-08 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7525269502465605632)  
-  "Why PMs are suddenly valuable again with Tulsee Doshi"
+  "P.S. I'm not making any money from this."
 - **P80** · 2026-11-09 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7525596804113989632)  
-  "3. Tulsee hires PMs who have opinions about models."
+  "My biggest takeaways from Head of Product for Gemini and Google's other frontier AI models, Tulsee Doshi."
 - **P81** · 2026-11-10 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7525723157760987136)  
   "My goal here is to help you figure out where to go work."
 - **P83** · 2026-11-10 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7525978952482553856)  
-  "1. PMs are winning in the AI era"
-- **P84** · 2026-11-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7526348047878868992)  
-  "Engineering is changing: FDE is ascendant while mobile and front-end roles are disappearing."
+  "Twice a year, I dig into trends in hiring and job openings. This is the fifth report I've done"
 - **P85** · 2026-11-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7526377011448107008)  
-  "Narrative violation: Product managers are benefiting most in the AI era."
+  "There’s been a lot of talk about AI replacing product managers (“who needs ’em!”). But so far, the data is showing the exact opposite."
 - **P87** · 2026-11-13 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7527066880335904768)  
-  "15% of all open tech roles are now in the Bay Area, about one in seven and a record high."
+  "Just 14% of open tech roles offer a remote option, the lowest on record and down from 21% in late 2022."
 - **P89** · 2026-11-16 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7528140913228009472)  
-  "My biggest takeaways from Mona Sarantakos, Head of Product for Meta's Muse, the most successful AI consumer product of the year:"
+  "Product taste is now the first thing Mona looks for in a PM."
 - **P90** · 2026-11-16 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7528221548499886080)  
-  ""The bar for PM has changed. Product taste now is the most important thing.""
-- **P91** · 2026-11-17 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7528534756104331265)  
-  "I'm pretty sure this is the greatest deal in the history of software."
-- **P92** · 2026-11-18 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7528910787759939585)  
-  "Get hyped"
+  "The bar for PM has changed. Product taste now is the most important thing."
 - **P94** · 2026-11-23 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7530648821555453952)  
-  "A month in, everyone had gone back to their old jobs."
+  "In my conversation with Sherif Mansour, Head of AI + Product Craft at Atlassian, we discuss:"
 - **P95** · 2026-11-24 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7530788798150967296)  
-  "Atlassian tried creating teams where everyone was an “AI builder.” Within a month, everyone had gone back to their old jobs."
-- **P96** · 2026-11-24 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7531117023846903809)  
-  "A month in: "Everyone’s gone back to doing their old jobs.""
+  "My biggest takeaways from Sherif Mansour:"
+- **P98** · 2026-11-29 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7532905465911967744)  
+  "In his second visit to the podcast, we discuss:"
 - **P99** · 2026-11-30 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7533241677390643200)  
-  "2. The hard part of a startup has moved from building to GTM"
+  "The hard part of a startup has moved from building to GTM"
 - **P103** · 2026-12-02 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7533681500945465344)  
   "the 50 hottest emerging early-stage startups to keep an eye on (and try to join)."
 - **P104** · 2026-12-02 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7533951548259729410)  
@@ -254,19 +231,17 @@ _Points left out because they had no source: 1._
 - **P105** · 2026-12-04 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7534734427650797569)  
   "Everyone says AI means you don’t need to hire juniors anymore. Atlassian is doing the opposite."
 - **P106** · 2026-12-06 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7535390516503326720)  
-  "Why FDE may be the best career move for PMs right now"
+  "We discuss:"
 - **P107** · 2026-12-07 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7535739127762296832)  
   "My biggest takeaways from Jack Gaul:"
 - **P108** · 2026-12-07 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7535804315010240512)  
-  "After reflecting on the data and the conversations I've had with UXR folks, I’ve updated my thinking:"
+  "Many people think they can do this jobs, but in my experience, people just do it badly and end up with incorrect lessons."
 - **P109** · 2026-12-08 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7536128777618194432)  
-  "managers are the biggest lever for employee happiness."
+  "The most actionable finding from my tech worker sentiment surveys over the last two years was that managers are the biggest lever for employee happiness."
 - **P110** · 2026-12-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7537214579991498752)  
   "Vibe coded my own Linktree"
 - **P111** · 2026-12-11 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7537248847941611520)  
   "I've always wanted some thing like this, and haven't found anyone else doing this well. So I built it."
-- **P112** · 2026-12-14 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7538296824537718784)  
-  ""AI is letting us do dumb things, faster.""
 - **P114** · 2026-12-15 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7538679658653859840)  
   "We discuss: 🔸 The 2-week "blitz" cadence (3.6, 3.7, 3.8) that unlocked Neon"
 - **P115** · 2026-12-15 · LinkedIn post · [link](https://www.linkedin.com/feed/update/urn:li:activity:7538741907594821633)  
@@ -280,26 +255,22 @@ _Points left out because they had no source: 1._
 
 ## Citation check
 
-- **Final report:** 169 citations, every one backed by a quote checked against its source. **0 failures.**
-- **Extraction:** 47 findings passed, 0 failed, 1 citations dropped.
+- **Final report:** 140 citations, every one backed by a quote checked against its source. **0 failures.**
+- **Extraction:** 46 findings passed, 0 failed, 0 citations dropped.
 
 ## Corrected by hand
 
-- “They call the job-displacement fear overblown, use data” became “They shared a guest's view that the job-displacement fear is overblown, use data”. P37 lists a podcast guest's takeaways, not Lenny's own opinion.
-- “They say they take no affiliate money from their gift guide and make no profit on side experiments, and they see” became “They say their gift guide has no affiliate links and that they made no money from the print edition of their newsletter, and they see”. P78 is about one project, not side projects in general.
-- “Lead with their view that” became “Lead with a view they've shared: that”. The view comes from a guest Lenny quoted.
-- “At Gemini Exchange they rebuilt” became “At crypto exchange Gemini they rebuilt”. Lenny often writes about Google's Gemini. This is the crypto exchange.
-- “Point to Gemini as cross-functional” became “Point to Gemini (the crypto exchange) as cross-functional”. Lenny often writes about Google's Gemini. This is the crypto exchange.
-- “they suggest looking for moats. If you can't see the potential for any compounding advantage, they call it a red flag.” became “they shared a guest author's advice to look for moats. If you can't see the potential for any compounding advantage, that's a red flag.”. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
-- “They object to loose use of the word 'moat'. They argue that distribution” became “They shared a guest author's case against loose use of the word 'moat': that distribution”. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
-- “post early-career role lists, and push back” became “post lists of open roles, and push back”. The post it cites, P29, lists design jobs of every level. The early-career lists are other posts.
-- “echoes ideas they amplify, like putting builders in the room with customers and judging what is actually broken” became “echoes an idea they passed along from a guest, putting builders in the room with customers”. The other idea isn't in the posts it cited, so P68 was dropped too.
-- “which matches their view that business and GTM skills” became “which fits a guest's view they shared, that business and GTM skills”. The view comes from a podcast guest, not Lenny.
-- “never tied to what they value, such as talking to real users or the business and GTM skills they say matter more now” became “never tied to ideas they've shared from guests, such as putting builders in the room with customers or business and GTM skills mattering more now”. The view comes from a podcast guest, not Lenny.
-- “They value business and GTM skills and hard numbers” became “They've shared a guest's view that business and GTM skills matter more now, and they favour hard numbers”. The view comes from a podcast guest, not Lenny.
-- “relevant to their recurring hiring takeaways, and it is the kind of thing they turn into content” became “relevant to the hiring takeaways they share from guests”. P58 is about collecting AI workflows, not hiring advice.
-- “skimmed and left unanswered in a heavy inbox” became “skimmed and left unanswered”. No post says how full Lenny's inbox is.
-- The rule “Don't treat enthusiasm as traction. Show real pull, such as customers asking how to move forward.” was removed. P68 and P69 are a podcast guest's view, not Lenny's.
-- The rule “Don't pitch an AI demo or workflow on hype. Show that it actually works and delivers real value.” lost a source. P112 opens with a podcast guest's words. The other two sources are Lenny's own.
-- The rule “Don't call distribution, execution or brand a moat. Use the word only for a real compounding advantage.” was removed. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
-- The rule “Back every claim with concrete numbers or a specific example, not adjectives.” lost a source. P57 introduces Dan Hockenmaier's guest post, so the view is his, not Lenny's.
+- “They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.” became “They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.”. The Linktree post gives no reason for building it.
+- “They feel a strong pull toward in-person community.” became “They see a big need for in-person community.”. In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it.
+- “view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.” became “view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.”. “More than ever” is in a different post from the ones cited.
+- The sources for “early-career, remote $300K+ and highest-paying roles.” were changed. P76 announces pay benchmarks, not a list of roles.
+- The sources for “They often post guests' views that taste is the skill rising in value.” were changed. P114 is about an AI model's taste. P89 and P90 are about people's, and the checker had wrongly dropped them.
+- “such as remote-role percentages or data on PM demand.” became “such as data on PM demand.”. P87 reports a trend. It doesn't challenge a popular story.
+- “Some posts open with a dramatic contrast: they put the doubters' words in quotes (e.g. Google was "cooked"), then follow with” became “One post opens with a dramatic contrast: it puts the doubters' words in quotes (Google was "cooked"), then follows with”. Only one post was cited.
+- “an investigation platform at Gemini the fraud team now uses” became “an investigation platform at crypto exchange Gemini that the fraud team now uses”. Lenny often writes about Google's Gemini. This is the crypto exchange.
+- A detail about the writer was left out. It isn't needed on a public page.
+- A detail about the writer was left out. It isn't needed on a public page.
+- A detail about the writer was left out. It isn't needed on a public page.
+- “is about the writer's need, not anything Lenny tracks or cares about. To someone who runs a job board and gets many career messages, it” became “is about the writer's need. To someone who runs a job board, it”. Lenny says they want to help people figure out where to work, and no post says how many messages they get.
+- The suggested wording “Happy to write it up for Hype(less) if it's useful.” was removed. The project's call for entries closed on October 30, 2026 (P66).
+- The suggested wording “(for Hype(less))” was removed. The project's call for entries closed on October 30, 2026 (P66).
