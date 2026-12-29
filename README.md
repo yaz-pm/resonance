@@ -6,7 +6,7 @@
 
 <sub>A real report on Lenny Rachitsky, built from his public LinkedIn posts. Not affiliated with him. Each number opens the post behind the claim.</sub>
 
-**[See the sample report](https://yaz-pm.github.io/resonance/)** · **[Placeholder: watch the 2-minute video]**
+**[See the sample report](https://yaz-pm.github.io/resonance/)**
 
 - **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
 - **It says what to lead with.** The talking points cover the opening, the bridge between us, and the person's own rules for messages.
