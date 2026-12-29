@@ -344,26 +344,51 @@ def test_forget_needs_the_click_and_deletes_only_that_person(tmp_path, api):
 
 # --- the window ------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("code,out,yes", [(0, "Spend\n", True), (0, "no\n", False), (1, "", False), (0, "Cancel\n", False)])
-def test_only_the_named_button_counts(monkeypatch, code, out, yes):
+def fake_osascript(monkeypatch, code=0, out="", err=""):
     seen = {}
 
     def run(args, **kw):
         seen["args"] = args
-        return subprocess.CompletedProcess(args, code, out, "")
+        return subprocess.CompletedProcess(args, code, out, err)
 
     monkeypatch.setattr(asst.subprocess, "run", run)
+    return seen
+
+
+@pytest.mark.parametrize("code,out,err,yes", [(0, "Spend\n", "", True), (0, "no answer\n", "", False), (0, "Cancel\n", "", False),
+                                              (1, "", "execution error: User canceled. (-128)", False)])
+def test_only_the_named_button_counts(monkeypatch, code, out, err, yes):
+    seen = fake_osascript(monkeypatch, code, out, err)
     tricky = 'x" & (do shell script "echo hi") & "'
     assert asst.ask_in_window(tricky, "Spend") is yes
     assert tricky not in seen["args"][2] and seen["args"][3] == tricky  # passed as text, never as script
 
 
-def test_no_window_means_no(monkeypatch):
-    def fail(*a, **k):
+def test_a_broken_window_is_an_error_not_a_no(monkeypatch, tmp_path, api):
+    fake_osascript(monkeypatch, 1, "", "execution error: The variable result is not defined. (-2753)")
+    a = make(tmp_path, api, asst.ask_in_window)
+    with pytest.raises(Problem, match="window failed.*-2753"):
+        a.confirm_fetch(estimate(a))
+    assert not paid(api)
+
+    def fail(*args, **kw):
         raise FileNotFoundError
 
     monkeypatch.setattr(asst.subprocess, "run", fail)
-    assert asst.ask_in_window("x", "Spend") is False
+    with pytest.raises(Problem, match="couldn't open"):
+        a.confirm_fetch(estimate(a))
+    assert not paid(api)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="needs macOS's osascript")
+@pytest.mark.parametrize("reply,yes", [('{button returned:"Spend", gave up:false}', True), ('{button returned:"", gave up:true}', False)])
+def test_the_real_script_handles_a_click(monkeypatch, reply, yes):
+    """Runs the script for real, with only the line that opens the window swapped for its reply (2026-12-29:
+    a click on Spend crashed the first version, which then counted as a no)."""
+    lines = asst.WINDOW_SCRIPT.splitlines()
+    assert lines[1].startswith("set answer to display dialog")
+    monkeypatch.setattr(asst, "WINDOW_SCRIPT", "\n".join([lines[0], f"set answer to {reply}", *lines[2:]]))
+    assert asst.ask_in_window("text", "Spend") is yes
 
 
 # --- the server ------------------------------------------------------------------------------------------------
