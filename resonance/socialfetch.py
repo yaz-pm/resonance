@@ -115,47 +115,58 @@ class SocialFetchClient:
             raise SocialFetchError("LinkedIn profile response had no entityId")
         return entity_id, profile.get("displayName") or profile.get("name")
 
-    def linkedin_posts(self, entity_id: str, cap: int) -> list[RawPost]:
+    def balance(self) -> int:
+        """Credits left on the account. This call is free."""
+        return int(self._get("/v1/balance").get("balance") or 0)
+
+    def linkedin_posts(self, entity_id: str, cap: int, max_pages: int | None = None,
+                       known: set[str] = frozenset()) -> list[RawPost]:
         def fetch_page(cursor: str | None, remaining: int) -> dict:
             return self._get(f"/v2/linkedin/people/{entity_id}/posts",
                              {"cursor": cursor} if cursor else None, pricing.SF_LINKEDIN_POSTS_PAGE)
-        return _paged(fetch_page, "activities", lambda a: _linkedin_post(a, entity_id), cap)
+        return _paged(fetch_page, "activities", lambda a: _linkedin_post(a, entity_id), cap, max_pages, known)
 
     # --- X --------------------------------------------------------------------------
 
-    def x_tweets(self, handle: str, cap: int) -> list[RawPost]:
+    def x_tweets(self, handle: str, cap: int, max_pages: int | None = None,
+                 known: set[str] = frozenset()) -> list[RawPost]:
         def fetch_page(cursor: str | None, remaining: int) -> dict:
             params: dict = {"limit": min(100, remaining)}
             if cursor:
                 params["cursor"] = cursor
             return self._get(f"/v1/twitter/profiles/{handle}/tweets", params, pricing.SF_X_TWEETS_PAGE)
-        return _paged(fetch_page, "tweets", _x_post, cap)
+        return _paged(fetch_page, "tweets", _x_post, cap, max_pages, known)
 
 
 def _paged(fetch_page: Callable[[str | None, int], dict], key: str,
-           to_post: Callable[[dict], RawPost], cap: int) -> list[RawPost]:
-    """Follow cursors until the cap, the last page, or a page with nothing new.
+           to_post: Callable[[dict], RawPost], cap: int, max_pages: int | None = None,
+           known: set[str] = frozenset()) -> list[RawPost]:
+    """Follow cursors until the cap, the last page, `max_pages`, or a page with nothing new.
+    `known` holds posts already saved: a page made up only of those ends a refresh.
     If a call fails part way, raise FetchFailed carrying the posts already paid for."""
     posts: list[RawPost] = []
     seen: set[str] = set()
     cursor: str | None = None
-    while len(posts) < cap:
+    pages = 0
+    while len(posts) < cap and (max_pages is None or pages < max_pages):
         try:
             data = fetch_page(cursor, cap - len(posts))
         except SocialFetchError as e:
             if posts:
                 raise FetchFailed(e, posts[:cap]) from e
             raise
-        new = 0
+        pages += 1
+        new = unsaved = 0
         for item in data.get(key) or []:
             post = to_post(item)
             if post.platform_id not in seen:
                 seen.add(post.platform_id)
                 posts.append(post)
                 new += 1
+                unsaved += post.platform_id not in known
         page = data.get("page") or {}
         cursor = page.get("nextCursor")
-        if not new or not page.get("hasMore") or not cursor:
+        if not new or not unsaved or not page.get("hasMore") or not cursor:
             break  # an empty or repeated page means paging isn't moving forward
     return posts[:cap]
 
