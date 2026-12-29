@@ -140,11 +140,13 @@ class PersonStore:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         path = self.dir / "runs" / stamp
         n = 1
-        while path.exists():  # two runs in the same second
-            n += 1
-            path = self.dir / "runs" / f"{stamp}-{n}"
-        path.mkdir(parents=True)
-        return path
+        while True:  # two runs in the same second, even started side by side
+            try:
+                path.mkdir(parents=True)
+                return path
+            except FileExistsError:
+                n += 1
+                path = self.dir / "runs" / f"{stamp}-{n}"
 
     def world_model_path(self, profile_run: str) -> Path:
         """The shared world model built from the profile written by run `profile_run` (YAS-10)."""

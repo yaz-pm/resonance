@@ -202,3 +202,11 @@ def test_a_suggestion_naming_something_over_is_flagged_even_if_it_cites_another_
     assert named_anywhere("For Hype(less)", sources, date(2026, 10, 15)) == ""
     common = sources | {f"P{n}": post(f"P{n}", "We love Hype(less) here.") for n in range(3, 7)}
     assert named_anywhere("For Hype(less)", common, today) == ""  # a name many posts use isn't enough
+
+
+def test_runs_started_together_get_their_own_folders(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from resonance.store import PersonStore
+    with ThreadPoolExecutor(8) as pool:
+        made = list(pool.map(lambda _: PersonStore(tmp_path, "x").new_run_dir(), range(16)))
+    assert len(set(made)) == 16
