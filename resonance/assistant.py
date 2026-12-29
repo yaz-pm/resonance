@@ -64,19 +64,25 @@ class Problem(Exception):
     """Something the user can fix. The message is shown to them as it is."""
 
 
+# The reply is kept in a variable: AppleScript's own `result` is lost after the first `if` that reads it.
+WINDOW_SCRIPT = f"""on run argv
+set answer to display dialog (item 1 of argv) with title "Resonance" buttons {{"Cancel", (item 2 of argv)}} default button "Cancel" cancel button "Cancel" with icon caution giving up after {WINDOW_SECONDS}
+if gave up of answer then return "no answer"
+return button returned of answer
+end run"""
+CANCELLED = "(-128)"  # AppleScript's error number for the Cancel button
+
+
 def ask_in_window(message: str, button: str) -> bool:
-    """Show a window on this Mac and wait for a click. Only `button` counts as a yes."""
-    script = ('on run argv\n'
-              'display dialog (item 1 of argv) with title "Resonance" buttons {"Cancel", (item 2 of argv)} '
-              f'default button "Cancel" cancel button "Cancel" with icon caution giving up after {WINDOW_SECONDS}\n'
-              'if gave up of result then return "no"\n'
-              'return button returned of result\n'
-              'end run')
+    """Show a window on this Mac and wait for a click. Only `button` counts as a yes. A window that breaks
+    is reported as a problem, so it can't pass for a no."""
     try:
-        done = subprocess.run(["/usr/bin/osascript", "-e", script, message, button], capture_output=True, text=True,
+        done = subprocess.run(["/usr/bin/osascript", "-e", WINDOW_SCRIPT, message, button], capture_output=True, text=True,
                               timeout=WINDOW_SECONDS + 10)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Problem(f"The confirmation window couldn't open ({type(e).__name__}), so nothing was done.") from e
+    if done.returncode != 0 and CANCELLED not in done.stderr:
+        raise Problem(f"The confirmation window failed, so nothing was done. The error: {done.stderr.strip()[-200:]}")
     return done.returncode == 0 and done.stdout.strip() == button
 
 
