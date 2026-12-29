@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resonance: sample report</title>
-<meta name="description" content="Real output from Resonance: a cited profile of one person, and what to lead with when writing to them.">
+<meta name="description" content="What one person is saying right now and what to say to them, with every claim linked to its post. Real output from Resonance.">
 <style>
 :root {
   --bg: #f6f7f9; --card: #ffffff; --ink: #17212f; --soft: #586475; --line: #dde2e9;
@@ -221,7 +221,7 @@ const views = {
     const latest = ids => ids.reduce((a, b) => data.sources[a].date > data.sources[b].date ? a : b);
     return [
       p.one_thing && el("div", { class: "one" }, el("p", { class: "label" }, "If you say only one thing, say this"),
-        el("p", {}, p.one_thing.text, late(p.one_thing), " ", cites(p.one_thing.source_ids))),
+        el("p", {}, p.one_thing.text, late(p.one_thing), proof(p.one_thing.source_ids))),
       el("div", { class: "brief" },
         el("div", {},
           el("h3", {}, "Lead with"), el("p", {}, p.lead_angle.angle, late(p.lead_angle), proof(p.lead_angle.source_ids)),

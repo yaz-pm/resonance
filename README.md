@@ -2,17 +2,18 @@
 
 [![Tests](https://github.com/yaz-pm/resonance/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yaz-pm/resonance/actions/workflows/tests.yml)
 
-**Resonance reads one person's public posts, works out what they care about, and tells me what to lead with when I write to them. Every claim about the person links back to a real post.**
+**Resonance tells me what someone is saying right now, so I know what to say to them. It reads one person's recent public posts, and every claim links to the post it came from.**
 
-[![A sample report: one sentence to say first, then what to lead with, the bridge between the person and the writer, and the person's rules](docs/report.png)](https://yaz-pm.github.io/resonance/)
+[![A sample report: one sentence to say first, then what to lead with, what they've posted about lately with dates, the bridge between the person and the writer, and rules for writing to them](docs/report.png)](https://yaz-pm.github.io/resonance/)
 
 <sub>A real report on Lenny Rachitsky, built from his public LinkedIn posts. Not affiliated with him. Each number opens the post behind the claim.</sub>
 
 **[See the sample report](https://yaz-pm.github.io/resonance/)**
 
-- **It shows its sources.** Code checks every quote against the original post and drops the ones that don't match.
-- **It says what to lead with.** The report opens with a one-screen brief: the one thing to say, how to open, the bridge between us, the person's rules for messages, and what they've posted lately. The full profile sits below it as evidence.
-- **I write the message.** Resonance can predict how they'd read my message and flag problems, but it doesn't write or send anything.
+- **It's current.** The report shows what they've posted about in the last 90 days and puts a date on every claim. The sample was built on December 28, 2026, and its newest post is from December 22.
+- **It shows its sources.** Code checks every quote against the original post and drops any that don't match. Then a last step checks that each claim says only what its posts say. Anything it infers is labeled.
+- **It fits on one screen.** The brief gives me the one thing to say, how to open, what we have in common and how to write to them. The full profile sits below it as evidence.
+- **I write the message.** Resonance can predict how they'd read it and flag problems, but it doesn't write or send anything.
 
 ## Why I built it
 I was emailing founders about roles that were a stretch for me, and pasting hundreds of someone's posts into an AI chat was too much for it to read properly. Even when I understood the person, I still didn't know what to say to them.
@@ -21,39 +22,45 @@ I was emailing founders about roles that were a stretch for me, and pasting hund
 
 ```mermaid
 flowchart TD
-    A["Public posts"] -->|Sonnet 5.5 reads in chunks| B["Findings with quotes"]
-    B --> C["Citation checker (code)"]
+    A["Their recent public posts"] -->|Sonnet 5.5 reads in chunks| B["Findings with quotes"]
+    B --> C["Quote check (code)"]
     C -->|quote not in the post| D["Dropped"]
-    C -->|quote is real| E["Cited profile and<br/>their rules for messages"]
-    F["My background<br/>and goal"] --> G["Talking points"]
-    E -->|Opus 5.5 writes, Sonnet 5.5 checks<br/>each claim against its posts| G
-    G --> H["I write the message"]
+    C -->|quote is real| E["Profile and rules<br/>for writing to them"]
+    F["My background<br/>and goal"] --> G["One-screen brief"]
+    E -->|Opus 5.5 writes| G
+    E --> K["Claim check: Sonnet 5.5 rereads<br/>each claim next to its posts"]
+    G --> K
+    K -->|softened or dropped<br/>if it goes too far| L["Report: brief first,<br/>evidence below"]
+    L --> H["I write the message"]
     H -->|Opus 5.5 predicts how they'd read it| I["Critique"]
     I --> J["I edit and send"]
 ```
 
-The result is one report with the brief, the profile, the sources and the citation check. The sample run cost $0.74 in Claude usage, not counting the fetch, and took just under 3 minutes. A critique of my message cost $0.19.
+The sample run cost $0.74 in Claude usage, not counting the fetch, and took just under 3 minutes. The critique of my message cost $0.19.
 
 ## Results and what I learned
 
-**The citations hold up.** Across every profile saved so far, 2,178 of 2,182 quotes matched their post, and the other 4 were dropped. This proves the quotes are real. It doesn't prove each claim reads the quote fairly, so I still check by hand. The page lists every correction.
+**The quotes are real.** Across the 19 profiles I've saved, 2,505 of 2,509 quotes matched their post, and the other 4 were dropped. A real quote can still be misread, which is what the next two checks are for.
 
-**It credits the right person.** People often post other people's ideas: a guest's takeaways, a quote, a repost. Every quote is tagged with whose view it is, and code won't let someone else's view back a claim about what the person believes. In a blind audit of the sample report, guests' views credited to the host fell from 11 to 0, and corrections needed fell from 24 to 13.
+**It credits the right person.** People often post other people's ideas: a guest's takeaways, a quote, a repost. Every quote is tagged with whose view it is, and code won't let someone else's view back a claim about what the person believes. In a blind audit of the sample person's report, guests' views credited to the host fell from 11 to 0.
 
-**It says only what the posts say.** Real quotes can still be stretched: one post becomes a habit, or an old job becomes a current one. So a last step rereads every claim next to its posts and softens or drops the ones that go too far. A separate Claude agent then checked old and new reports without being told which was which:
+**It says only what the posts say.** A real quote can still be stretched: one post becomes a habit, or an old job becomes a current one. So the claim check rereads every claim next to its posts. A separate Claude agent then audited old and new reports without being told which was which:
 
 | Claims that needed a correction | Before | After |
 |---|---|---|
 | Sample person | 19 of 74 | 5 of 73 |
 | Second person, kept private | 35 of 73 | 3 of 68 |
 
-Those two audits covered every claim. Later ones check a random sample of 30 claims per report:
+Later audits check a random sample of 30 claims per report:
 
-- **Someone new:** I wrote the rules after seeing mistakes in the first two people's reports, so I tried a third person, also kept private. 1 of 30 claims needed a correction.
-- **Without the last step:** I reran the first two people with the same rules but no last step. 13 of 60 claims needed a correction, against 3 of 60 with it, so I kept it.
-- **A cheaper checker:** Opus did the check in all the tests above. Sonnet was about as accurate on a sample of 60: 5 claims needed a correction, against 4 with Opus. It costs about half as much, so it does the check now.
+| What I tested | Claims that needed a correction |
+|---|---|
+| Someone new, whose posts I hadn't used to write the rules (kept private) | 1 of 30 |
+| The first two people without the claim check | 13 of 60, against 3 of 60 with it |
+| The claim check done by Sonnet, same two people | 5 of 60, against 4 of 60 with Opus |
+| The report on the sample page now | 3 of 30, and 0 of 13 in the brief |
 
-The report on the sample page is newer than these tests. In its audit, all 13 claims in the brief held up, and 3 of 30 sampled from the rest needed a small correction. I made those by hand, and the page lists them.
+Sonnet was about as accurate as Opus here and costs about half as much, so it does the check. I corrected the sample page's errors by hand, and the page lists every correction.
 
 **I cut automated drafting.** In four blind tests it never beat a message I'd worked out with Claude: it lost three and roughly tied one.
 
@@ -66,10 +73,11 @@ The report on the sample page is newer than these tests. In its audit, all 13 cl
 
 What I took from that:
 - **I had been measuring the wrong things.** Citations, word counts and the critic's verdict all looked good while the drafts were getting worse.
-- **The useful part was knowing what to say.** I kept the profile, the talking points and the critique of my own messages. The drafting code is in the git history.
+- **The useful part was knowing what to say.** I kept the profile, the points to make and the critique of my own messages. The drafting code is in the git history.
 - **These tests are small.** They cover one judge (me) and one recipient. The real test is whether people reply.
 
 ### Known limits
+- **It's only as current as the last fetch.** Saved posts don't update on their own. `--refresh` fetches them again.
 - **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
 - **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead told different stories, and one bridge point was no help. I corrected the top sentence on the sample page by hand, but the tool can still do this.
 - **It can suggest something that's over.** Critiques keep suggesting I pitch a project whose call for entries has closed. A deadline check catches some of these, not all, so I removed them from the sample by hand.
@@ -93,7 +101,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 | **Check every claim again at the end** | A real quote doesn't stop a claim from going too far. | A slower, more expensive run. With Opus it added $0.45 to $0.77. Sonnet costs about half that. |
 | **Two models** | Sonnet 5.5 does the bulk reading and the last check for half the price per token. Opus 5.5 does the judgment and writing. | Details Sonnet misses never reach Opus. |
 | **Estimate and ask before spending** | An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. | One or two extra prompts per run. |
-| **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the talking points. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
+| **Their rules come first** | If someone's posts say how they want to be written to, those rules go in the brief. The critique flags any message that breaks one or runs past 100 words. | Good details get cut. |
 | **Ask me, don't invent** | A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. | Some good suggestions wait for my answer. |
 | **I write the message** | Automated drafts never beat one I'd worked on. | Each message takes me longer. |
 
@@ -122,10 +130,10 @@ cp about_me.example.md about_me.md   # add your background
 
 ## Commands
 ```bash
-# Full run: fetch, profile and talking points
+# Full run: fetch, profile and brief
 resonance run --linkedin <handle> --x <handle> --goal "I'd like 15 minutes to ask about your operations role"
 
-# New goal, same person: new talking points from the saved profile, with no fetching
+# New goal, same person: a new brief from the saved profile, with no fetching
 resonance match <handle> --goal "..."
 
 # Predict how they'd read a message you wrote
