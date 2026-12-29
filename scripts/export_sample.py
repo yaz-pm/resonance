@@ -3,7 +3,7 @@
     python scripts/export_sample.py <id> [--run <timestamp>]
 
 Only people listed in examples/samples.json can be exported, so a private profile can't be published by a
-mistyped name. The page shows the person's rules but no guesses about their day. A critique of the owner's
+mistyped name. The writer's biggest gap is never exported. The page shows the person's rules but no guesses about their day. A critique of the owner's
 own message is shown as a prediction in the third person, and only its points with a source are published
 (owner, 2026-12-28). Drafts in runs saved before YAS-21 are never exported. No network or model calls.
 
@@ -180,7 +180,8 @@ def _message(entry: dict, store: PersonStore, run_dir: Path) -> dict | None:
                          for key, label in labels] if close else []),
         ("Problems", [{"severity": f.severity, "label": f.kind[0].upper() + f.kind[1:], "text": f.issue, "source_ids": f.source_ids}
                       for f in sorted(c.flags, key=lambda f: order[f.severity])]),
-        ("Suggested changes", [{"now": ch.current, "try": ch.rewrite, "question": ch.needs_confirmation, "text": ch.why,
+        ("Suggested changes", [{"now": ch.current, "try": ch.rewrite, "question": ch.needs_confirmation,
+                                "text": ch.why + (f" Check first: {ch.deadline_passed}" if ch.deadline_passed else ""),
                                 "source_ids": ch.source_ids} for ch in c.changes]),
     ]
     shown = [{"title": title, "points": points} for title, raw in groups if (points := keep(raw))]
@@ -219,7 +220,7 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         "note": entry["note"], "corrections": _corrections(entry), "goal": run["goal"],
         "created": run["created"][:10], "models": run["models"], "cost_usd": run["total_cost_usd"],
         "seconds": run["seconds"], "included_drafting": "drafts" in run,  # runs from before YAS-21
-        "profile": sections, "points": match.model_dump(),
+        "profile": sections, "points": match.model_dump(exclude={"gap"}),  # the writer's gap stays private (owner, 2026-12-28)
         "rules": [p.model_dump() for p in world.their_rules], "word_limit": word_limit(world),
     }
     bundle["message"] = _message(entry, store, run_dir)
@@ -268,6 +269,7 @@ def build_report(entry: dict, store: PersonStore, run_dir: Path, message: dict |
                   quotes=_read(run_dir / "quotes.json"), world=world, also_cited=_ids_in(message),
                   extraction=ExtractionStats(ext["passed"], ext["failed"], ext["dropped_citations"]),
                   check=ReportCheck(citations_kept=count))
+    text = re.sub(r"### Biggest gap .*?(?=\n## Sources\n)", "", text, count=1, flags=re.S)
     for key, title in TITLES.items():
         text = text.replace(f"### {SECTION_TITLES[key]}\n", f"### {title}\n")
     if message:

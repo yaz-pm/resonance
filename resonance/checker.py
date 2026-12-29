@@ -21,6 +21,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from .deadlines import passed as deadline_passed
 from .models import (Basis, CheckedCitation, Citation, ExtractedFinding, Finding, Gap, LeadAngle, MatchResult,
                      Overlap, Profile, ProfilePoint, Source)
 
@@ -219,7 +220,8 @@ def check_match(match: MatchResult, verified: set[str], sources: dict[str, Sourc
     for i, o in enumerate(match.overlaps, 1):
         ids = _keep_ids(o.source_ids, f"overlap #{i}", verified, sources, check, o.their_side, o.basis)
         o = Overlap(their_side=_strip_inline(o.their_side, check),
-                    your_side=_strip_inline(o.your_side, check), source_ids=ids, basis=o.basis)
+                    your_side=_strip_inline(o.your_side, check), source_ids=ids, basis=o.basis,
+                    deadline_passed=deadline_passed(o.your_side, ids, sources))
         if ids:
             overlaps.append(o)
         else:
@@ -234,7 +236,8 @@ def check_match(match: MatchResult, verified: set[str], sources: dict[str, Sourc
         angle = "No lead passed the check on whose view it is. Run `resonance match` for a new one."
     elif not lead_ids:
         check.warnings.append("The lead angle has no checked citation; treat it as a suggestion.")
-    lead = LeadAngle(angle=angle, source_ids=lead_ids, basis=lead.basis)
+    lead = LeadAngle(angle=angle, source_ids=lead_ids, basis=lead.basis,
+                     deadline_passed=deadline_passed(angle, lead_ids, sources))
     gap = Gap(gap=_strip_inline(match.gap.gap, check), how_to_handle=_strip_inline(match.gap.how_to_handle, check))
     if len(overlaps) != 3:
         check.warnings.append(f"{len(overlaps)} overlaps after the check, not 3.")

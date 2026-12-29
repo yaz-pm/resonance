@@ -21,6 +21,7 @@ from string import Template
 from . import config, pricing
 from .checker import ReportCheck, _keep_ids, _strip_inline, normalize
 from .chunking import estimate_tokens
+from .deadlines import passed as deadline_passed
 from .extract import LLM, load_prompt
 from .models import (Change, CloseItem, CloseRead, Critique, Draft, Flag, Profile, Source,
                      WorldModel, WorldPoint)
@@ -194,7 +195,8 @@ def _check_critique(c: Critique, draft: Draft, verified: set[str], sources: dict
             check.removed.append(f"change (its text isn't in the draft): {ch.current}")
         else:
             changes.append(ch.model_copy(update={"why": _strip_inline(ch.why, check),
-                                                 "rewrite": _strip_inline(ch.rewrite, check), "source_ids": ids}))
+                                                 "rewrite": _strip_inline(ch.rewrite, check), "source_ids": ids,
+                                                 "deadline_passed": deadline_passed(ch.rewrite, ids, sources)}))
     return c.model_copy(update={
         "subject_reaction": _strip_inline(c.subject_reaction, check),
         "opening_reaction": _strip_inline(c.opening_reaction, check),

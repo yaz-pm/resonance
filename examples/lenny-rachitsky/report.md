@@ -85,11 +85,6 @@ Lead with the AI agency as a working business with real numbers: $60K revenue fr
 - Don't suggest that anyone can do specialist work like user research without training; respect expertise. [P108]
 - **Word limit:** 100 words for the body (the default ceiling).
 
-### Biggest gap (for you, not for the message)
-
-You have never held a business operations or strategy title. Your roles were PM internships plus your own agency, and you graduated in December 2026. Your Gemini savings figure is a projection, not a measured result. Someone who prizes hard data and respects specialist expertise may notice both.
-
-**How to handle it:** If it comes up, say it plainly. You haven't had the title, but at the agency you did the ops work yourself: sales, billing, onboarding, delivery and hiring a freelance builder. Lead with measured numbers ($60K, 10 clients, 95% margin). Call the 3,100 hours a projection. Describe the 500+ clerk conversations and the Gemini shadowing as finding the problem, not as trained user research.
 
 ## Predicted reaction, based on his public posts
 

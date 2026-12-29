@@ -31,6 +31,10 @@ def _cite(ids: list[str]) -> str:
     return f" [{', '.join(ids)}]" if ids else ""
 
 
+def _late(suggestion) -> str:
+    return f" **Check first:** {suggestion.deadline_passed}" if suggestion.deadline_passed else ""
+
+
 def _id_key(sid: str) -> tuple[str, int]:
     return (sid[0], int(sid[1:]) if sid[1:].isdigit() else 0)
 
@@ -93,11 +97,11 @@ def render(*, title: str, goal: str | None, created: str, models: dict[str, str]
     if match is None:
         out += [f"_Skipped: {match_skipped}_", ""]
     else:
-        out += ["### Lead with", "", f"{match.lead_angle.angle}{_cite(match.lead_angle.source_ids)}", "",
+        out += ["### Lead with", "", f"{match.lead_angle.angle}{_cite(match.lead_angle.source_ids)}{_late(match.lead_angle)}", "",
                 "### The bridge", ""]
         for i, o in enumerate(match.overlaps, 1):
             out += [f"{i}. **They care about:** {o.their_side}{_cite(o.source_ids)}  ",
-                    f"   **You bring:** {o.your_side}"]
+                    f"   **You bring:** {o.your_side}{_late(o)}"]
         out.append("")
     if world is not None:
         out += _rules_block(world)
@@ -251,7 +255,7 @@ def _read_block(c: Critique) -> list[str]:
             out += [f"{i}. **Now:** \"{' '.join(ch.current.split())}\"  ",
                     f"   **Why it fails for them:** {ch.why}"
                     f"{' _(about the wording)_' if ch.about_wording and not ch.source_ids else _cite(ch.source_ids)}  ",
-                    f"   {fix}"]
+                    f"   {fix}{_late(ch)}"]
     else:
         out.append("_None._")
     out.append("")

@@ -437,7 +437,8 @@
      "P81",
      "P103"
     ],
-    "basis": "own"
+    "basis": "own",
+    "deadline_passed": ""
    },
    {
     "their_side": "They dislike AI demos and workflows that look amazing but don't work, and started the Hype(less) project to counter them.",
@@ -446,7 +447,8 @@
      "P58",
      "P66"
     ],
-    "basis": "own"
+    "basis": "own",
+    "deadline_passed": ""
    },
    {
     "their_side": "Their job-market data shows hiring concentrating in the Bay Area, only 14% of open tech roles offering remote, and every role now requiring AI skills.",
@@ -455,20 +457,18 @@
      "P87",
      "P83"
     ],
-    "basis": "own"
+    "basis": "own",
+    "deadline_passed": ""
    }
   ],
-  "gap": {
-   "gap": "You have never held a business operations or strategy title. Your roles were PM internships plus your own agency, and you graduated in December 2026. Your Gemini savings figure is a projection, not a measured result. Someone who prizes hard data and respects specialist expertise may notice both.",
-   "how_to_handle": "If it comes up, say it plainly. You haven't had the title, but at the agency you did the ops work yourself: sales, billing, onboarding, delivery and hiring a freelance builder. Lead with measured numbers ($60K, 10 clients, 95% margin). Call the 3,100 hours a projection. Describe the 500+ clerk conversations and the Gemini shadowing as finding the problem, not as trained user research."
-  },
   "lead_angle": {
    "angle": "Lead with the AI agency as a working business with real numbers: $60K revenue from 10 clients at a 95% gross margin, saving each client 10 to 15 hours a week. You ran sales, billing, onboarding and delivery yourself and hired a freelance builder. This matters to them because they push back on AI demos that look good but don't work. Yours is AI that paid off in practice, and running it was business operations end to end. That makes the ask for bizops advice credible. Keep it to short, numbered points, and make it clear you're not selling anything.",
    "source_ids": [
     "P58",
     "P66"
    ],
-   "basis": "own"
+   "basis": "own",
+   "deadline_passed": ""
   }
  },
  "rules": [

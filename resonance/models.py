@@ -115,6 +115,7 @@ class Overlap(BaseModel):
     your_side: str  # the true thing about the reader that meets it
     source_ids: list[str]  # backs their side
     basis: Basis | None = None  # what their_side claims
+    deadline_passed: str = ""  # set by the checker: what it points at is over (deadlines.py)
 
 
 class Gap(BaseModel):
@@ -126,6 +127,7 @@ class LeadAngle(BaseModel):
     angle: str
     source_ids: list[str]
     basis: Basis | None = None  # what the angle claims about the person
+    deadline_passed: str = ""  # set by the checker: what it points at is over (deadlines.py)
 
 
 class Draft(BaseModel):
@@ -197,6 +199,7 @@ class Change(BaseModel):
     rewrite: str
     needs_confirmation: bool = False  # needs a fact the writer hasn't given; `rewrite` is then a question to them
     about_wording: bool = False  # only fixes wording, so it needs no source ID (YAS-16)
+    deadline_passed: str = ""  # set by the checker: what it points at is over (deadlines.py)
     source_ids: list[str]
 
 

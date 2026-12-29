@@ -180,23 +180,20 @@ function highlight(text, quotes) {
   return out;
 }
 
+const late = s => s.deadline_passed ? ` Check first: ${s.deadline_passed}` : "";
 const views = {
   profile: d => [
     el("p", { class: "soft" }, "What the posts show about this person. Select any source number to see the words behind the claim."),
     d.profile.map(s => [el("h3", {}, s.title), points(s.points)])],
   points: d => [
     el("p", { class: "soft" }, "What to say to this person, and how. The writer writes the message."),
-    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.points.lead_angle.angle, " ", cites(d.points.lead_angle.source_ids)),
+    el("h3", {}, "Lead with"), el("div", { class: "card" }, d.points.lead_angle.angle, late(d.points.lead_angle), " ", cites(d.points.lead_angle.source_ids)),
     el("h3", {}, "The bridge"),
     d.points.overlaps.map(o => el("div", { class: "card pair" },
       el("div", {}, el("p", { class: "label" }, "They care about"), el("p", {}, o.their_side, " ", cites(o.source_ids))),
-      el("div", {}, el("p", { class: "label" }, "The writer brings"), el("p", {}, o.your_side)))),
+      el("div", {}, el("p", { class: "label" }, "The writer brings"), el("p", {}, o.your_side, late(o))))),
     el("h3", {}, "Their rules"), points(d.rules),
-    el("p", { class: "soft" }, `Word limit: ${d.word_limit}.`),
-    el("h3", {}, "Biggest gap"),
-    el("p", { class: "soft", style: "margin-bottom:12px" }, "For the writer to prepare for, not to put in the message."),
-    el("div", { class: "card pair" }, el("div", {}, el("p", { class: "label" }, "The gap"), el("p", {}, d.points.gap.gap)),
-      el("div", {}, el("p", { class: "label" }, "How to handle it"), el("p", {}, d.points.gap.how_to_handle)))],
+    el("p", { class: "soft" }, `Word limit: ${d.word_limit}.`)],
   critique: d => {
     const m = d.message;
     return [

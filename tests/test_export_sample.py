@@ -182,16 +182,25 @@ def test_hand_corrections_are_applied_and_listed(site):
     entry = {**ENTRY, "full_text": False}
     (site / "examples" / "samples.json").write_text(json.dumps([entry]))
     first = json.loads(exporter.export("sample", root=site).read_text())
-    old = first["points"]["gap"]["gap"]
-    fix = {"from": old, "to": "A clearer \"gap\".", "why": "Unclear."}
+    old = first["points"]["lead_angle"]["angle"]
+    fix = {"from": old, "to": "A clearer \"lead\".", "why": "Unclear."}
     (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [fix]}]))
     bundle = json.loads(exporter.export("sample", root=site).read_text())
-    assert bundle["points"]["gap"]["gap"] == fix["to"] and bundle["corrections"][0]["why"] == "Unclear."
+    assert bundle["points"]["lead_angle"]["angle"] == fix["to"] and bundle["corrections"][0]["why"] == "Unclear."
     report = (site / "examples/sample/report.md").read_text()
     assert "## Corrected by hand" in report and "### What they push back on" in report and "Pet peeves" not in report
     (site / "examples" / "samples.json").write_text(json.dumps([{**entry, "corrections": [{**fix, "from": "Not there"}]}]))
     with pytest.raises(exporter.ExportError, match="exactly one place"):
         exporter.export("sample", root=site)
+
+
+def test_the_writers_biggest_gap_is_never_exported(site, tmp_path):
+    run = next((tmp_path / "data/people/made-up/runs").iterdir())
+    gap = json.loads((run / "match.json").read_text())["gap"]
+    page = exporter.export("sample", root=site).read_text()
+    report = (site / "examples/sample/report.md").read_text()
+    assert "gap" not in json.loads(page)["points"] and "Biggest gap" in (run / "report.md").read_text()
+    assert "Biggest gap" not in report and gap["how_to_handle"] not in page + report and "## Sources" in report
 
 
 def test_a_quote_that_isnt_in_its_source_stops_the_export(site, tmp_path):
