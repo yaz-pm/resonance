@@ -10,7 +10,7 @@ Resonance is a personal Python CLI. It builds a cited profile of one person from
 The brainstorm is in `plans/brainstorm_resonance.md`.
 
 ## Where things stand (update this section when an issue moves)
-Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The **MVP** milestone is done (YAS-5 to YAS-9, PRs #1–#8). The **V2** work (YAS-10 to YAS-16) is merged. Now: making the repo ready to share publicly.
+Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The **MVP** milestone is done (YAS-5 to YAS-9, PRs #1–#8). The **V2** work (YAS-10 to YAS-16) is merged. The repo has been public since 2026-12-28, with the sample report on GitHub Pages.
 
 | Issue | Status |
 |---|---|
@@ -27,6 +27,7 @@ Work is tracked in Linear: team **Yaseen_personal**, project **Resonance**. The 
 | YAS-20 Phase 3: Make it visibly work | Done (PR #2 in this repo). For YAS-17 on, don't merge without the owner's yes. The repo goes public before 2027-01-04. |
 | YAS-21 Cut automated drafting; turn the match into talking points | Done (PR #3 in this repo). A full live run passed on 2026-12-28 ($0.39, 207 citations, 0 failures). Lenny is the only public sample (owner, 2026-12-28). |
 | YAS-22 Other people's views get credited to the person being profiled | Not started. Until it's fixed, check whose view each claim is by hand. |
+| YAS-23 Phase 4: Run the tests on every push | Done (PR #4 in this repo). No video. The owner will add real usage numbers after they have results from outreach starting 2027-01-04. |
 
 The live test person is a real founder, called `example-founder` in every tracked file. Never write their real name, handle or company in code, docs, commits, PRs or issues. The owner's hand-made profile and message for them are the benchmarks, kept locally in `benchmarks/`, which is gitignored.
 
@@ -57,6 +58,7 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - `resonance/prompts/`: prompt text files. Keep them domain-neutral. The word limit lives in `config.py`.
 - `resonance/config.py`: defaults, including the extraction model, effort, output limit and chunk size.
 - `resonance/pricing.py`: every credit cost and model price, plus a `LAST_CHECKED` date. Update this file, never hard-code prices elsewhere.
+- `.github/workflows/tests.yml`: runs `pytest` on every push and pull request, on Python 3.11 and 3.12. It uses no keys.
 - `tests/`: `conftest.py` has the fake Social Fetch and the fake Claude (`FakeLLM`). Add new API shapes there.
 
 ## Rules
