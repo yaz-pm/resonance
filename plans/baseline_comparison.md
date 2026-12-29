@@ -51,4 +51,36 @@ Anything closer is a tie.
 $3 in total. The script starts no new request past $2.50.
 
 ## Results
-Not run yet.
+Run on 2026-12-28, after the method above was in the pull request. **By the rule above, plain Claude won overall:** it won on usable facts and tied on claims that need a correction.
+
+| Measure | Resonance | Plain Claude | Winner |
+|---|---|---|---|
+| Claims checked | 45 | 60 | |
+| Specific facts | 29 | 41 | Plain Claude |
+| Recent facts (last 90 days) | 30 | 17 | Resonance |
+| Usable facts | 10 | 13 | Plain Claude |
+| Claims that need a correction | 1 of 45 (2%) | 3 of 55 (5%) | Tie |
+| Wrong, or credited to the wrong person | 0 | 0 | Tie |
+| Couldn't be checked | 0 | 5 | |
+| Cost | $0.93 ($0.74 for Claude, $0.20 for the fetch) | $1.50 | Resonance |
+| Time | about 3 minutes (155 seconds, plus about 15 to fetch) | about 6 minutes (357 seconds) | Resonance |
+
+The same counts as a share of each tool's claims, since plain Claude wrote more of them:
+
+| Share of claims that are right and | Resonance | Plain Claude |
+|---|---|---|
+| Specific | 89% | 78% |
+| Recent | 89% | 30% |
+| Usable | 38% | 27% |
+
+### What this says
+- **They found different things.** Only one usable fact was in both reports. Resonance knew what he had been posting lately. Plain Claude knew his history and how he works, which his recent posts don't cover.
+- **Plain Claude leaned on one source.** 33 of its 60 claims cite one long interview from April 2026. Someone with no interview like that would be a harder test for it.
+- **The gap is small.** Usable facts came out 13 to 10, "usable" is the most subjective score, and each tool ran once. One different judgment call could change a number.
+- **The errors were all small.** All four were one-off things described as habits or stronger than the post. None was wrong or credited to the wrong person, so there was nothing to recheck under the rule above.
+- **The five that couldn't be checked** cite X posts that wouldn't open for the auditor. They aren't counted as errors.
+
+### Changes from the plan
+None. Plain Claude's first run finished, so there was no second one. It used all 15 searches and all 12 page opens, so a higher limit might have found more. The baseline cost $1.50 of the $3 budget.
+
+Neither tool's claims are published here, because plain Claude's report includes personal details that aren't in the sample.
