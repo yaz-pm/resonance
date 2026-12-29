@@ -19,9 +19,9 @@
 
 - They believe the best time to join a fast-growing startup is early, before everyone knows about it. They actively point people to emerging early-stage startups to join, including a list of the 50 hottest ones. [P81, P103]
 - They want to help people figure out where to work and get the pay they deserve. They have built free tools on LennysJobs.com for this, including public compensation benchmarks and a ranked list of startups. [P76, P81]
-- They believe managers are the biggest lever for employee happiness. In their view, bad management comes from no one teaching people how to manage, not from bad intent. [P109]
+- Their tech worker surveys found that managers are the biggest lever for employee happiness. In their view, bad management comes from no one teaching people how to manage, not from bad intent. [P109]
 - They have long argued that PMs will thrive in the AI era. They say the data so far shows AI benefiting product managers rather than replacing them. [P49, P85]
-- They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier. [P54]
+- Introducing an episode with the head of Google Labs, they wrote that every company needs to think and operate like a labs team now, because what's possible changes every few months. [P54]
 - They value experienced specialists such as user researchers. They think untrained people who do research tend to do it badly and learn the wrong lessons, and they publicly updated their view after talking with UXR folks. [P108]
 - They see a big need for in-person community. After the 1,000+ person PM event, they said they had rarely felt this kind of pull for anything they've done. [P21]
 - They are open about money when recommending things and point out when they have no affiliate links or make nothing from a recommendation. [P75, P78]
@@ -77,12 +77,13 @@ Lead with the AI agency as a working business with real numbers: $60K revenue fr
 
 ### Their rules
 
+_Inferred from his posts. None of the posts read here say how he wants to be written to._
+
 - Back your main claim with a hard number or real data, not just an opinion. [P85, P87, P83]
 - Don't pitch a flashy AI demo or workflow unless it actually works in practice; show real results, not hype. [P58, P66]
 - Say plainly if you have a financial stake in what you're recommending, the way they disclose when they make nothing from a recommendation. [P75, P78]
 - Write in short, declarative points; a tight numbered list beats long paragraphs. [P37, P47, P55, P115]
 - Don't open with the line that AI will replace product managers; they think the data shows the opposite. [P85, P49]
-- Don't suggest that anyone can do specialist work like user research without training; respect expertise. [P108]
 - **Word limit:** 100 words for the body (the default ceiling).
 
 
@@ -250,22 +251,25 @@ Yaseen
 
 ## Citation check
 
-- **Final report:** 140 citations, every one backed by a quote checked against its source. **0 failures.**
+- **Final report:** 139 citations, every one backed by a quote checked against its source. **0 failures.**
 - **Extraction:** 46 findings passed, 0 failed, 0 citations dropped.
 
 ## Corrected by hand
 
-- “They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.” became “They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.”. The Linktree post gives no reason for building it.
-- “They feel a strong pull toward in-person community.” became “They see a big need for in-person community.”. In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it.
-- “view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.” became “view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.”. “More than ever” is in a different post from the ones cited.
+- “They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.” became “They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.” The Linktree post gives no reason for building it.
+- “They feel a strong pull toward in-person community.” became “They see a big need for in-person community.” In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it.
+- “view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.” became “view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.” “More than ever” is in a different post from the ones cited.
 - The sources for “early-career, remote $300K+ and highest-paying roles.” were changed. P76 announces pay benchmarks, not a list of roles.
 - The sources for “They often post guests' views that taste is the skill rising in value.” were changed. P114 is about an AI model's taste. P89 and P90 are about people's, and the checker had wrongly dropped them.
-- “such as remote-role percentages or data on PM demand.” became “such as data on PM demand.”. P87 reports a trend. It doesn't challenge a popular story.
+- “such as remote-role percentages or data on PM demand.” became “such as data on PM demand.” P87 reports a trend. It doesn't challenge a popular story.
 - “Some posts open with a dramatic contrast: they put the doubters' words in quotes (e.g. Google was "cooked"), then follow with” became “One post opens with a dramatic contrast: it puts the doubters' words in quotes (Google was "cooked"), then follows with”. Only one post was cited.
 - “an investigation platform at Gemini the fraud team now uses” became “an investigation platform at crypto exchange Gemini that the fraud team now uses”. Lenny often writes about Google's Gemini. This is the crypto exchange.
+- “They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier.” became “Introducing an episode with the head of Google Labs, they wrote that every company needs to think and operate like a labs team now, because what's possible changes every few months.” These are Lenny's words, but they open a promo for a guest's episode, so “believe” was too strong.
+- “They believe managers are the biggest lever for employee happiness. In their view, bad management comes” became “Their tech worker surveys found that managers are the biggest lever for employee happiness. In their view, bad management comes”. P109 reports this as a survey finding.
 - A detail about the writer was left out. It isn't needed on a public page.
 - A detail about the writer was left out. It isn't needed on a public page.
 - A detail about the writer was left out. It isn't needed on a public page.
 - “is about the writer's need, not anything Lenny tracks or cares about. To someone who runs a job board and gets many career messages, it” became “is about the writer's need. To someone who runs a job board, it”. Lenny says they want to help people figure out where to work, and no post says how many messages they get.
 - The suggested wording “Happy to write it up for Hype(less) if it's useful.” was removed. The project's call for entries closed on October 30, 2026 (P66).
 - The suggested wording “(for Hype(less))” was removed. The project's call for entries closed on October 30, 2026 (P66).
+- The rule “Don't suggest that anyone can do specialist work like user research without training; respect expertise.” was removed. P108 is about the user research job market, not about how to write to him.

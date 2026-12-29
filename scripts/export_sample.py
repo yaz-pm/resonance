@@ -100,7 +100,7 @@ def _what(f: dict) -> str:
     if f.get("remove"):
         return f"The suggested wording \u201c{f['from']}\u201d was removed."
     if "to" in f:
-        return f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d."
+        return f"\u201c{f['from']}\u201d became \u201c{f['to']}\u201d" + ("" if f['to'].endswith(".") else ".")
     return f"The sources for \u201c{f['from']}\u201d were changed."
 
 
@@ -222,6 +222,7 @@ def build_bundle(entry: dict, store: PersonStore, run_dir: Path) -> dict:
         "seconds": run["seconds"], "included_drafting": "drafts" in run,  # runs from before YAS-21
         "profile": sections, "points": match.model_dump(exclude={"gap"}),  # the writer's gap stays private (owner, 2026-12-28)
         "rules": [p.model_dump() for p in world.their_rules], "word_limit": word_limit(world),
+        "rules_note": entry.get("rules_note", ""),
     }
     bundle["message"] = _message(entry, store, run_dir)
 
@@ -272,6 +273,8 @@ def build_report(entry: dict, store: PersonStore, run_dir: Path, message: dict |
     text = re.sub(r"### Biggest gap .*?(?=\n## Sources\n)", "", text, count=1, flags=re.S)
     for key, title in TITLES.items():
         text = text.replace(f"### {SECTION_TITLES[key]}\n", f"### {title}\n")
+    if entry.get("rules_note"):
+        text = text.replace("### Their rules\n", f"### Their rules\n\n_{entry['rules_note']}_\n", 1)
     if message:
         text = text.replace("\n## Sources\n", f"\n{_message_report(message)}\n## Sources\n", 1)
     fixes = _corrections(entry)

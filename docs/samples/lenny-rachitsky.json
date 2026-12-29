@@ -5,15 +5,15 @@
  "note": "Built from 93 of Lenny Rachitsky's public LinkedIn posts, September to December 2026. Not affiliated with, reviewed by or endorsed by Lenny Rachitsky. 19 X posts and 5 other LinkedIn posts were also fetched, then left out by hand: mostly jokes, reposts and personal or off-topic posts.",
  "corrections": [
   {
-   "what": "“They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.” became “They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.”.",
+   "what": "“They build their own small tools when they can't find a good one, such as a podcast rankings tracker and a vibe-coded replacement for Linktree.” became “They build their own small tools, such as a podcast rankings tracker, made because they couldn't find a good one, and a vibe-coded version of Linktree.”",
    "why": "The Linktree post gives no reason for building it."
   },
   {
-   "what": "“They feel a strong pull toward in-person community.” became “They see a big need for in-person community.”.",
+   "what": "“They feel a strong pull toward in-person community.” became “They see a big need for in-person community.”",
    "why": "In P21, “pull” most likely means demand for the event, not Lenny's own attraction to it."
   },
   {
-   "what": "“view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.” became “view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.”.",
+   "what": "“view that Atlassian is hiring more juniors than ever, while most companies have stopped because of AI.” became “view that most companies have stopped hiring juniors because of AI, and that Atlassian is doing the opposite.”",
    "why": "“More than ever” is in a different post from the ones cited."
   },
   {
@@ -25,7 +25,7 @@
    "why": "P114 is about an AI model's taste. P89 and P90 are about people's, and the checker had wrongly dropped them."
   },
   {
-   "what": "“such as remote-role percentages or data on PM demand.” became “such as data on PM demand.”.",
+   "what": "“such as remote-role percentages or data on PM demand.” became “such as data on PM demand.”",
    "why": "P87 reports a trend. It doesn't challenge a popular story."
   },
   {
@@ -35,6 +35,14 @@
   {
    "what": "“an investigation platform at Gemini the fraud team now uses” became “an investigation platform at crypto exchange Gemini that the fraud team now uses”.",
    "why": "Lenny often writes about Google's Gemini. This is the crypto exchange."
+  },
+  {
+   "what": "“They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier.” became “Introducing an episode with the head of Google Labs, they wrote that every company needs to think and operate like a labs team now, because what's possible changes every few months.”",
+   "why": "These are Lenny's words, but they open a promo for a guest's episode, so “believe” was too strong."
+  },
+  {
+   "what": "“They believe managers are the biggest lever for employee happiness. In their view, bad management comes” became “Their tech worker surveys found that managers are the biggest lever for employee happiness. In their view, bad management comes”.",
+   "why": "P109 reports this as a survey finding."
   },
   {
    "what": "A detail about the writer was left out.",
@@ -59,6 +67,10 @@
   {
    "what": "The suggested wording “(for Hype(less))” was removed.",
    "why": "The project's call for entries closed on October 30, 2026 (P66)."
+  },
+  {
+   "what": "The rule “Don't suggest that anyone can do specialist work like user research without training; respect expertise.” was removed.",
+   "why": "P108 is about the user research job market, not about how to write to him."
   }
  ],
  "goal": "Ask for advice on breaking into business operations at an early-stage startup.",
@@ -142,7 +154,7 @@
      "whose": ""
     },
     {
-     "text": "They believe managers are the biggest lever for employee happiness. In their view, bad management comes from no one teaching people how to manage, not from bad intent.",
+     "text": "Their tech worker surveys found that managers are the biggest lever for employee happiness. In their view, bad management comes from no one teaching people how to manage, not from bad intent.",
      "source_ids": [
       "P109"
      ],
@@ -159,7 +171,7 @@
      "whose": ""
     },
     {
-     "text": "They believe every company now needs to think and operate like a labs team. Their reason is that what's possible changes every few months, and staying ahead means experimenting at the frontier.",
+     "text": "Introducing an episode with the head of Google Labs, they wrote that every company needs to think and operate like a labs team now, because what's possible changes every few months.",
      "source_ids": [
       "P54"
      ],
@@ -519,17 +531,10 @@
    ],
    "inferred": false,
    "basis": "own"
-  },
-  {
-   "text": "Don't suggest that anyone can do specialist work like user research without training; respect expertise.",
-   "source_ids": [
-    "P108"
-   ],
-   "inferred": false,
-   "basis": "own"
   }
  ],
  "word_limit": 100,
+ "rules_note": "Inferred from his posts. None of the posts read here say how he wants to be written to.",
  "message": {
   "label": "Predicted reaction, based on his public posts",
   "draft": {
@@ -1208,6 +1213,6 @@
   "quotes_matched": 91,
   "quotes_dropped": 0,
   "others_views_dropped": 0,
-  "citations_in_report": 140
+  "citations_in_report": 139
  }
 }

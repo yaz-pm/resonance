@@ -194,6 +194,13 @@ def test_hand_corrections_are_applied_and_listed(site):
         exporter.export("sample", root=site)
 
 
+def test_rules_the_person_never_stated_are_labelled(site):
+    (site / "examples" / "samples.json").write_text(json.dumps([{**ENTRY, "rules_note": "Inferred from their posts."}]))
+    bundle = json.loads(exporter.export("sample", root=site).read_text())
+    assert bundle["rules_note"] == "Inferred from their posts."
+    assert "### Their rules\n\n_Inferred from their posts._" in (site / "examples/sample/report.md").read_text()
+
+
 def test_the_writers_biggest_gap_is_never_exported(site, tmp_path):
     run = next((tmp_path / "data/people/made-up/runs").iterdir())
     gap = json.loads((run / "match.json").read_text())["gap"]
