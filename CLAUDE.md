@@ -97,5 +97,18 @@ resonance forget <handle>          # deletes data/people/<handle>/
 - **Linear:** set the issue to **In Progress** when you start. When the PR opens, comment with what was verified and what wasn't. Set it to **Done** only when every acceptance criterion is met, including live checks.
 - **Commits:** start the subject with the issue key, for example `YAS-7: Add citation checker`. Add a short body that says why.
 - **PRs:** one per issue, titled `YAS-N: <issue title>`. The description says what changed, what was verified (tests, end-to-end run) and what still needs the owner. The PR's "What still needs the owner" section lists only open decisions; if there are none, it says "Nothing".
-- **Merging (the owner chose this on 2026-11-15):** Claude merges its own PRs when `pytest` passes and the "What still needs the owner" section says "Nothing". Use `gh pr merge <n> --squash --delete-branch` with a squash message in the usual format (subject `YAS-N: <title> (#n)`, why, what changed, what was verified, the Co-Authored-By line). Then sync `main` locally. A PR with an open owner decision stays open for the owner. Things unverified only because of cost or access don't hold a PR; say so in it and on the Linear issue.
+- **Merging (the owner chose this on 2026-12-30, replacing the rule of 2026-11-15):** the owner merges. Claude never merges a PR. When a PR is ready, give the owner a squash message in the usual format (subject `YAS-N: <title> (#n)`, why, what changed, what was verified, the Co-Authored-By line). After the owner merges, sync `main` locally. If something can't be checked without spending money, stop and ask the owner. Things unverified only because of access don't hold a PR; say so in it and on the Linear issue.
 - **Verification:** go by each issue's "Acceptance Criteria and Verification" section, and exercise the real `resonance` command, not only unit tests. Say plainly what couldn't be verified and why.
+
+## For every Linear issue
+
+1. Read it. If "done" isn't testable, ask me before coding.
+2. Work on a new branch. Write a failing test, then make it pass.
+   If a test doesn't fit, say what proof you'll use instead.
+3. Commit to the branch, then send the full issue text to the
+   reviewer subagent and have it review the branch against main.
+4. Fix blockers, commit and review again, 3 rounds at most. If still
+   blocked, comment on the issue and stop. If the only blocker is
+   something that costs money to check, stop and ask me.
+5. On PASS, open a PR with the test proof and the reviewer's verdict.
+6. Link the PR in Linear. Never merge.
