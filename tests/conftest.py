@@ -51,6 +51,7 @@ class FakeSocialFetch:
         self.li_fail_on_page: int | None = None  # 1-based LinkedIn posts page that returns 404
         self.li_repeat_first_page = False  # every cursor returns page 1 again
         self._li_pages = 0
+        self.balance = 100
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -58,6 +59,8 @@ class FakeSocialFetch:
         for prefix, status in self.fail.items():
             if path.startswith(prefix):
                 return httpx.Response(status, json={"error": "fail"})
+        if path == "/v1/balance":
+            return self._ok({"balance": self.balance}, 0)
         if path == "/v2/linkedin/profiles":
             return self._ok({"lookupStatus": "found",
                              "profile": {"entityId": FOUNDER_ID}}, 3)

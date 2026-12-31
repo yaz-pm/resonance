@@ -743,12 +743,7 @@ def _summarize(store: PersonStore, results: list[ChunkResult], sources: list[Sou
 
 
 def _save_fetched(store: PersonStore, person: Person, platform: str, raw: list) -> tuple[int, int]:
-    """Save the posts, plus the name and headline they carry, whether or not the fetch finished."""
-    person.name = person.name or next((p.author_name for p in raw if p.author_name), None)
-    headline = next((p.author_headline for p in raw if p.author_headline), None)
-    if headline:  # what they do now, which old posts can't show (YAS-24)
-        person.headline, person.headline_at = headline, now_iso()
-    return store.merge_fetched(person, platform, raw)
+    return store.save_fetched(person, platform, raw)
 
 
 def _fetch_source(label: str, handle: str, platform: str, fetch, store: PersonStore, person) -> bool:
