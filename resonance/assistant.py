@@ -24,11 +24,11 @@ import httpx
 from . import pricing
 from .checker import _clean_quote, normalize
 from .models import Person, Source
-from .socialfetch import BASE_URL, FetchFailed, OutOfCredits, SocialFetchClient, SocialFetchError
+from .socialfetch import BASE_URL, CallRecord, FetchFailed, OutOfCredits, SocialFetchClient, SocialFetchError
 from .store import PersonStore, slugify
 
 # The most pages one fetch may read: (LinkedIn, X). With the profile lookup, a new person costs at most
-# 19 credits and a refresh at most 11.
+# 19 credits and a refresh at most 11, at the listed prices.
 NEW_PAGES = (3, 5)
 REFRESH_PAGES = (2, 5)
 ESTIMATE_SECONDS = 600
@@ -51,8 +51,8 @@ WHOSE = {
 RULES = (Path(__file__).parent / "prompts" / "assistant_rules.txt").read_text(encoding="utf-8")
 SHORT_RULES = ("How to answer with Resonance: use only the saved posts, not the web or what you already know about the person. "
                "Cite post IDs and dates. Write \"they\" unless one of their posts states their pronouns, and never answer as them. "
-               "Name whose view it is if it isn't theirs. Don't draft a message unless the user asks. Say when the posts don't "
-               "cover something.")
+               "Name whose view it is if it isn't theirs. Don't draft a message, even if the user asks: give "
+               "points to make. Say when the posts don't cover something.")
 REREAD = ("Before you use these: does each claim say no more than its post, say when if the post is old, and name "
           "whose view it is if it isn't theirs? " + SHORT_RULES)
 
@@ -244,12 +244,14 @@ class Assistant:
         self._estimates[code] = Estimate(store.slug, linkedin, handle, goal, most, refresh, self._clock() + ESTIMATE_SECONDS)
         what = (f"Refresh {person.name or linkedin}: only posts newer than the saved ones are added"
                 if refresh else f"Fetch the newest posts from linkedin.com/in/{linkedin} and @{handle} on X")
-        return (f"Nothing has been spent. {what}.\nMost it can cost: {most} credits ({_dollars(most)}). "
+        return (f"Nothing has been spent. {what}.\nMost it can cost: {most} credits ({_dollars(most)}) at the listed prices. "
+                "If a call costs more than listed, the fetch stops right after it, so that one call could go over. "
                 f"Credits left: {left}.\nGoal: {goal}\nTell the user the cost and wait for a clear yes. "
                 f"Then call confirm_fetch with estimate_id {code} (good for 10 minutes, once).")
 
     def confirm_fetch(self, estimate_id: str) -> str:
-        """Ask in a window, then fetch and save. Never goes past the credits in the estimate."""
+        """Ask in a window, then fetch and save. No call is made that would go past the credits in the estimate at its
+        listed price, and the fetch stops right after any call that costs more than listed."""
         if not self._spending.acquire(blocking=False):
             raise Problem("Another fetch is waiting or running. Let it finish first.")
         try:
@@ -259,7 +261,8 @@ class Assistant:
             client = self._client()
             verb = "refresh" if est.refresh else "fetch"
             if not self._ask(f"Spend up to {est.most} Social Fetch credits ({_dollars(est.most)}) to {verb} public posts from:\n\n"
-                             f"LinkedIn: {est.linkedin}\nX: @{est.x}", "Spend"):
+                             f"LinkedIn: {est.linkedin}\nX: @{est.x}\n\nIf a call costs more than its listed price, the "
+                             "fetch stops right after it, so that one call could go over.", "Spend"):
                 return "Not approved in the window, so nothing was spent. Don't try again unless the user asks."
             return self._fetch(client, est)
         finally:
@@ -268,8 +271,11 @@ class Assistant:
     def _fetch(self, client: SocialFetchClient, est: Estimate) -> str:
         store = PersonStore(self.root, est.slug)
         person = store.load_person()
-        client.budget = est.most
-        client._on_call = store.log_call
+        client.budget, client.stop_if_dearer = est.most, True
+        # Someone new gets a folder only once there are posts to save, because list_people and forget_person
+        # can't see a folder without a person in it. Until then the log waits here.
+        waiting: list[CallRecord] = []
+        client._on_call = store.log_call if store.exists() else waiting.append
         person.linkedin_handle, person.x_handle = person.linkedin_handle or est.linkedin, person.x_handle or est.x
         li_pages, x_pages = REFRESH_PAGES if est.refresh else NEW_PAGES
         lines: list[str] = []
@@ -292,13 +298,19 @@ class Assistant:
                 raw, stop = e.partial, e.cause
             except SocialFetchError as e:
                 raw, stop = [], e
-            if raw or stop is None:
+            if raw or (stop is None and store.exists()):
                 new, total = store.save_fetched(person, platform, raw)
                 lines.append(f"{label}: {new} new posts, {total} saved.")
+            elif stop is None:
+                lines.append(f"{label}: no posts found.")
             if stop is not None:
                 lines.append(f"{label} stopped early: {self._safe(stop)}")
-            if store.has_sources("linkedin") or store.has_sources("x"):  # a failed first fetch leaves no one behind
+            if store.has_sources("linkedin") or store.has_sources("x"):
                 store.save_person(person)
+                for record in waiting:
+                    store.log_call(record)
+                waiting.clear()
+                client._on_call = store.log_call
                 (store.dir / "goal.txt").write_text(est.goal + "\n", encoding="utf-8")
             if isinstance(stop, OutOfCredits):
                 break
