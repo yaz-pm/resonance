@@ -166,6 +166,30 @@ def test_a_dearer_call_still_stops_at_the_approved_credits(tmp_path, api, monkey
     a = make(tmp_path, api)
     out = a.confirm_fetch(estimate(a))
     assert "stopped early" in out and not any(r.url.path.endswith("/tweets") for r in api.requests)
+    assert len(paid(api)) == 1 and "Spent 12 credits" in out  # the lookup cost 12, not the listed 5: 12 of the 19 approved
+
+
+@pytest.mark.parametrize("price,spent", [(4, 7), (30, 33)])
+def test_a_fetch_stops_right_after_a_call_that_costs_more_than_listed(tmp_path, api, monkeypatch, price, spent):
+    """One call may go over the approved credits, because its price is only known once it's made. None may follow it
+    (owner, 2026-12-30)."""
+    ok = api._ok
+    monkeypatch.setattr(api, "_ok", lambda data, credits: ok(data, price if "activities" in data else credits))
+    a = make(tmp_path, api)
+    out = a.confirm_fetch(estimate(a))
+    assert [r.url.path.rsplit("/", 1)[1] for r in paid(api)] == ["profiles", "posts"]
+    assert f"Spent {spent} credits" in out and f"cost {price} credits, not the listed 3" in out
+    assert "LinkedIn: 100 new posts" in out  # what was paid for is kept
+    log = (tmp_path / "people/example-founder/fetch_log.jsonl").read_text().splitlines()
+    assert sum(json.loads(x)["credits"] for x in log) == spent
+
+
+def test_the_window_says_one_call_can_go_over(tmp_path, api):
+    click = Click(False)
+    a = make(tmp_path, api, click)
+    assert "listed prices" in a.estimate_fetch(URL, "@founder", "advice")
+    a.confirm_fetch(estimate(a))
+    assert "stops right after" in click.asked[0][0]
 
 
 def test_too_few_credits_stops_before_the_window(tmp_path, api):
@@ -215,6 +239,49 @@ def test_a_failed_first_fetch_leaves_no_one_behind(tmp_path, api):
     assert "No one is saved" in a.list_people()
 
 
+def test_a_first_fetch_with_no_posts_leaves_no_folder_or_log(tmp_path, api):
+    api.fail.update({"/v1/twitter": 500, "/v2/linkedin/people": 500})  # the paid lookup works, then both fail
+    a = make(tmp_path, api)
+    out = a.confirm_fetch(estimate(a))
+    assert "Spent 3 credits" in out and "No posts were saved" in out
+    assert not (tmp_path / "people/example-founder").exists()
+
+
+def test_a_first_fetch_of_empty_accounts_leaves_no_folder_or_log(tmp_path, api):
+    api.linkedin, api.tweets = [], []
+    a = make(tmp_path, api)
+    assert "No posts were saved" in a.confirm_fetch(estimate(a))
+    assert not (tmp_path / "people/example-founder").exists()
+
+
+def test_the_log_of_a_first_fetch_has_every_call(tmp_path, api):
+    api.linkedin = []  # nothing to save until X answers
+    a = make(tmp_path, api)
+    a.confirm_fetch(estimate(a))
+    log = (tmp_path / "people/example-founder/fetch_log.jsonl").read_text().splitlines()
+    assert len(log) == len(paid(api)) == 3
+
+
+def test_a_refresh_that_fails_keeps_everything_saved(tmp_path, api):
+    a = make(tmp_path, api)
+    a.confirm_fetch(estimate(a))
+    folder = tmp_path / "people/example-founder"
+    before = {p.name: p.read_text() for p in folder.rglob("*.json")}
+    api.fail.update({"/v1/twitter": 500, "/v2/linkedin": 500})
+    a.confirm_fetch(estimate(a))
+    assert {p.name: p.read_text() for p in folder.rglob("*.json")} == before
+
+
+def test_a_failed_first_fetch_never_removes_files_already_there(tmp_path, api):
+    folder = tmp_path / "people/example-founder"
+    folder.mkdir(parents=True)
+    (folder / "notes.md").write_text("mine")  # a folder with no person.json
+    api.fail.update({"/v1/twitter": 500, "/v2/linkedin/people": 500})
+    a = make(tmp_path, api)
+    a.confirm_fetch(estimate(a))
+    assert [p.name for p in folder.iterdir()] == ["notes.md"]
+
+
 @pytest.mark.parametrize("url,x", [("example-founder", "@founder"), ("https://linkedin.com/company/acme", "@founder"),
                                    ("https://evil.example/linkedin.com/in/a", "@founder"), (URL, ""), (URL, "two words")])
 def test_both_the_url_and_the_handle_are_needed(tmp_path, api, url, x):
@@ -254,6 +321,52 @@ def test_the_key_goes_only_to_social_fetch_and_is_never_shown_or_saved(tmp_path,
     assert KEY not in out and "[key]" in out
     assert {r.url.host for r in api.requests} == {"api.socialfetch.dev"}
     assert not any(KEY in p.read_text() for p in tmp_path.rglob("*") if p.is_file())
+
+
+@pytest.mark.parametrize("bad", ["sfk_FAKE\nREST", "sfk_FAKE\rREST", "sfk_FAKE\x00REST", "sfk_FAKE REST", "sfk_FAKE\u00e9REST",
+                                 'sfk_FAKE"REST', "sfk_FAKE\\REST"])
+def test_a_malformed_key_is_never_shown_or_sent(tmp_path, api, bad, caplog, capfd):
+    """httpx puts an escaped copy of a bad header in its error, which a search for the exact key misses."""
+    from mcp import Client
+
+    async def go():
+        async with Client(build(make(tmp_path, api, key=bad))) as c:
+            return (await c.call_tool("estimate_fetch", {"linkedin_url": URL, "x_handle": "@founder", "goal": "advice"})).content[0].text
+
+    with caplog.at_level("DEBUG"):
+        out = asyncio.run(go())
+    seen = out + caplog.text + "".join(capfd.readouterr())
+    assert "FAKE" not in seen and "REST" not in seen
+    assert "Nothing was spent" in out and "extension's settings" in out and not api.requests
+
+
+@pytest.mark.parametrize("bad", ["sfk_FAKE\nREST", "sfk_FAKE\u00e9REST"])
+def test_the_client_itself_never_puts_a_malformed_key_in_an_error(api, bad):
+    import traceback
+
+    from resonance.socialfetch import SocialFetchClient, SocialFetchError
+    http = httpx.Client(base_url="https://api.socialfetch.dev", transport=httpx.MockTransport(api.handler))
+    with pytest.raises(SocialFetchError) as e:
+        SocialFetchClient(bad, http).balance()
+    assert "FAKE" not in "".join(traceback.format_exception(e.value))
+
+
+def test_a_network_error_never_carries_the_key(tmp_path):
+    def broken(request):
+        raise httpx.ConnectError(f"failed with {request.headers['x-api-key']!r} and b'{KEY[:12]}'")
+
+    http = httpx.Client(base_url="https://api.socialfetch.dev", transport=httpx.MockTransport(broken))
+    with pytest.raises(Problem) as e:
+        Assistant(tmp_path, KEY, Click(), http).estimate_fetch(URL, "@founder", "advice")
+    assert "ConnectError" in str(e.value) and KEY[:12] not in str(e.value)
+
+
+def test_a_key_cut_off_by_the_error_length_is_still_hidden(tmp_path):
+    http = httpx.Client(base_url="https://api.socialfetch.dev", transport=httpx.MockTransport(
+        lambda r: httpx.Response(500, text="x" * 190 + r.headers["x-api-key"])))
+    with pytest.raises(Problem) as e:
+        Assistant(tmp_path, KEY, Click(), http).estimate_fetch(URL, "@founder", "advice")
+    assert KEY[:8] not in str(e.value)
 
 
 # --- reading --------------------------------------------------------------------------------------
@@ -417,6 +530,8 @@ def test_the_server_offers_the_tools_and_the_rules(tmp_path, api):
     for rule in ("cite the post IDs and dates", "says more than the post does", "over a year old", "belongs to someone else",
                  "third person", "say so", "Don't draft a message"):
         assert rule in RULES
+    for text in (RULES, SHORT_RULES):  # drafting isn't offered at all (owner, 2026-12-30)
+        assert "Don't draft a message, even if" in text
 
 
 def test_the_server_never_loads_the_claude_code():

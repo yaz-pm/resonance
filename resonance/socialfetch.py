@@ -5,6 +5,7 @@ Field names come from the test call recorded in plans/research_notes.md (section
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
@@ -14,6 +15,9 @@ import httpx
 from . import pricing
 
 BASE_URL = "https://api.socialfetch.dev"
+# A key with anything else in it, such as a line break from a bad paste, is never sent: the HTTP library's error
+# would show an escaped copy of it, which a search for the key itself can't find and hide (YAS-31).
+KEY = re.compile(r"[A-Za-z0-9._~+/=:-]+")
 
 
 class SocialFetchError(Exception):
@@ -30,6 +34,10 @@ class NotFound(SocialFetchError):
 
 class BudgetReached(SocialFetchError):
     """The next call would spend more credits than the owner approved."""
+
+
+class PriceRose(BudgetReached):
+    """A call cost more than its listed price, so no more calls are made."""
 
 
 class FetchFailed(SocialFetchError):
@@ -65,11 +73,16 @@ class SocialFetchClient:
     def __init__(self, api_key: str, http: httpx.Client | None = None,
                  on_call: Callable[[CallRecord], None] | None = None):
         self._http = http or httpx.Client(base_url=BASE_URL, timeout=120)
+        self._key = api_key
         self._headers = {"x-api-key": api_key}
         self._on_call = on_call
         self.calls: list[CallRecord] = []
         # Most credits this client may spend in total. None means no limit.
         self.budget: int | None = None
+        # Make no more calls once one costs more than its listed price. The price is only known after the call,
+        # so that one call may go over the budget (owner, 2026-12-30). The CLI leaves this off.
+        self.stop_if_dearer = False
+        self.price_rose: str | None = None  # what the dearer call cost, once there is one
 
     @property
     def credits_used(self) -> int:
@@ -78,19 +91,26 @@ class SocialFetchClient:
     def _get(self, route: str, params: dict | None = None, cost: int = 0) -> dict:
         """One call. `cost` is the expected credits, used to refuse a call that would
         go over the budget before it is made."""
+        if not KEY.fullmatch(self._key):
+            raise SocialFetchError("the saved key has a space, line break or other character a key can't have, "
+                                   "so it wasn't used")
+        if self.stop_if_dearer and self.price_rose:
+            raise PriceRose(f"{self.price_rose}, so no more calls were made.")
         if self.budget is not None and self.credits_used + cost > self.budget:
             raise BudgetReached(f"stopped at {self.credits_used} credits: the next call would go "
                                 f"over the approved {self.budget}.")
         try:
             resp = self._http.get(route, params=params, headers=self._headers)
         except httpx.HTTPError as e:
-            raise SocialFetchError(f"network error on {route}: {e}") from e
+            # Only the kind of error: its text can hold a copy of the key.
+            raise SocialFetchError(f"network error on {route}: {type(e).__name__}") from None
         if resp.status_code == 402:
             raise OutOfCredits("Social Fetch says the account is out of credits (HTTP 402).")
         if resp.status_code == 404:
             raise NotFound(f"not found ({route})")
         if resp.status_code >= 400:
-            raise SocialFetchError(f"HTTP {resp.status_code} on {route}: {resp.text[:200]}")
+            raise SocialFetchError(f"HTTP {resp.status_code} on {route}: "
+                                   f"{resp.text.replace(self._key, '[key]')[:200]}")  # before cutting, or half a key could stay
         body = resp.json()
         meta = body.get("meta") or {}
         data = body.get("data") or {}
@@ -98,6 +118,8 @@ class SocialFetchClient:
         record = CallRecord(route=route, request_id=meta.get("requestId"),
                             credits=int(meta.get("creditsCharged") or 0), items=items)
         self.calls.append(record)
+        if record.credits > cost:
+            self.price_rose = f"a call cost {record.credits} credits, not the listed {cost}"
         if self._on_call:
             self._on_call(record)
         if data.get("lookupStatus") == "not_found":
