@@ -13,7 +13,7 @@
 - **It's current.** The report shows what they've posted about in the last 90 days and puts a date on every claim. The newest post in the sample was a week old when I built it.
 - **It shows its sources.** Code checks every quote against the original post and drops any that don't match. Then a last step checks that each claim says only what its posts say. Anything it infers is labeled.
 - **It fits on one screen.** The brief gives me the one thing to say, how to open, what we have in common and how to write to them. The full profile sits below it as evidence.
-- **I write the message.** Resonance can predict how they'd read it and flag problems, but it doesn't write or send anything.
+- **I decide what the message says.** Resonance can predict how they'd read it and flag problems. The command-line tool doesn't write messages. Inside Claude, it can write one from a plan I've agreed to. It never sends anything.
 
 ## Why I built it
 I was emailing founders about roles that were a stretch for me, and pasting hundreds of someone's posts into an AI chat was too much for it to read properly. Even when I understood the person, I still didn't know what to say to them.
@@ -35,7 +35,7 @@ There's also a version that runs inside the Claude desktop app. I ask questions 
 2. **Add someone.** I give their LinkedIn URL, their X handle and my goal. It shows the most the fetch can cost at Social Fetch's listed prices, and spends nothing until I click a button in a window on my Mac. If a call costs more than its listed price, the fetch stops right after it, so that one call can go over.
 3. **Get a brief.** Claude then reads every saved post and shows a one-screen brief before I ask anything. It follows the report's layout: what to lead with, where we meet, their rules, and what the posts don't cover.
 4. **Ask anything.** Claude rereads each post it cites before answering. It names whose view it is, dates old posts, and says when the posts don't cover something. It won't answer as the person.
-5. **Write the message, if I ask.** Claude shows a plan first: what to say, in what order, and which facts it still needs from me. It writes the message only once I've agreed to the plan. This part is new, and I haven't yet tested it against a message of my own.
+5. **Write the message, if I ask.** Claude is told to show a plan first: what to say, in what order, and which facts it still needs from me. It should write the message only once I've agreed to the plan. This part is new, and I haven't yet tested it against a message of my own.
 
 It needs a Social Fetch key and a Claude account, but no Anthropic API key. It runs on a Mac only, and there's no public download for now. **It's available on request:** [message me on LinkedIn](https://linkedin.com/in/yaseenelmehrek).
 
@@ -83,6 +83,7 @@ What I took from that:
 - **LinkedIn and X restrict this kind of data use.** Both limit scraping and reuse of their content without permission. Resonance gets public posts through Social Fetch and never uses anyone's login, but that doesn't settle the question, and each user is responsible for how they use it.
 - **Inside Claude, it may still search the web.** Claude is told to use only the saved posts. In the first real fetch in the desktop app, it still ran a few web searches before showing the cost. It said so, and didn't use them in its answer. None showed up in the second, but that's only one more try.
 - **Inside Claude, it may not think to use Resonance.** In the desktop app, I asked a question about a saved person without mentioning Resonance, and Claude answered from the web. Naming Resonance in the question worked.
+- **Inside Claude, it will skip the plan if I insist.** Told "Don't show me a plan, just write it", Claude wrote the message straight away, both times I tried it. A plain "just write it" still got a plan.
 - **X coverage can be thin.** One of the two real fetches in the desktop app got 140 LinkedIn posts but only 6 X posts, from two days. After that, Social Fetch returned an empty page. The other got 38 and 29.
 - **Parts of the Claude version are untested in the desktop app.** Setting up a profile and adding someone work there. The brief works there when I ask for it. Nobody has yet seen it appear by itself after a fetch. Refreshing someone and deleting someone have only been tested offline.
 - **It's only as current as the last fetch.** Saved posts don't update on their own. `--refresh` fetches them again.
@@ -99,7 +100,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **One issue, one pull request.** The work is tracked in Linear, and commits carry the issue key (YAS-5 onward). Pull requests from before this repo went public aren't visible here.
 - **Clear limits for the AI.** [CLAUDE.md](CLAUDE.md) says what Claude must ask me about first: changing models, spending money outside the normal flow, changing how data is stored, or changing how citations work.
 - **My review where it counts.** I judged the output and made the open decisions. During the first build, Claude could merge its own pull request only if the tests passed and nothing was waiting on me.
-- **334 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
+- **335 offline tests.** They use a fake Social Fetch and a fake Claude, so they need no keys and cost nothing. GitHub runs them on every push.
 
 ## Design decisions and tradeoffs
 

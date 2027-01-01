@@ -191,3 +191,8 @@ def test_nothing_still_says_claude_never_writes_one(tmp_path, api):
     for text in (RULES, asst.SHORT_RULES, OUTLINE, asyncio.run(go())):
         for old in ("even if they ask", "even if the user asks", "Don't draft"):
             assert old not in text
+
+
+def test_it_never_offers_a_message_either():
+    for text in (RULES, asst.SHORT_RULES, OUTLINE):
+        assert "rite or offer" in text
