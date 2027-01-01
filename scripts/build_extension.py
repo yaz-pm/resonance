@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = ("__init__", "assistant", "checker", "config", "deadlines", "mcp_server", "models", "pricing", "socialfetch", "store")
-FILES = [f"resonance/{m}.py" for m in MODULES] + ["resonance/prompts/assistant_rules.txt", "LICENSE"]
+FILES = [f"resonance/{m}.py" for m in MODULES] + ["resonance/prompts/assistant_rules.txt", "resonance/prompts/assistant_brief.txt", "LICENSE"]
 # Exact versions, so an install months from now gets what was tested.
 PACKAGES = ("mcp==2.4.1", "httpx==0.28.1", "pydantic==2.14.3")
 
