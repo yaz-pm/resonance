@@ -55,8 +55,8 @@ RULES = (Path(__file__).parent / "prompts" / "assistant_rules.txt").read_text(en
 OUTLINE = (Path(__file__).parent / "prompts" / "assistant_brief.txt").read_text(encoding="utf-8")
 SHORT_RULES = ("How to answer with Resonance: use only the saved posts, not the web or what you already know about the person. "
                "Cite post IDs and dates. Write \"they\" unless one of their posts states their pronouns, and never answer as them. "
-               "Name whose view it is if it isn't theirs. Don't draft a message, even if the user asks: give "
-               "points to make. Say when the posts don't cover something.")
+               "Name whose view it is if it isn't theirs. Don't write a message unless the user asks, and "
+               "only once they've agreed to a plan for it. Say when the posts don't cover something.")
 REREAD = ("Before you use these: does each claim say no more than its post, say when if the post is old, and name "
           "whose view it is if it isn't theirs? " + SHORT_RULES)
 

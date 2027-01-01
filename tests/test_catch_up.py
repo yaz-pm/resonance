@@ -129,7 +129,7 @@ def test_the_outline_follows_the_report(tmp_path):
              "Lately", "Your biggest gap", "What the posts don't cover", "Ask next"]
     spots = [OUTLINE.index(f"**{h}") for h in heads]
     assert spots == sorted(spots)
-    for text in ("Would they reply?", "First two seconds", "Closer read", "Problems", "Suggested changes", "Don't draft"):
+    for text in ("Would they reply?", "First two seconds", "Closer read", "Problems", "Suggested changes"):
         assert text in OUTLINE
 
 
@@ -171,3 +171,23 @@ def test_a_question_that_doesnt_name_resonance_still_points_here(tmp_path, api):
         start = tools[name][:330]
         for words in ("any question about a person", "before any web search", "doesn't mention Resonance", "hire", "message"):
             assert words in start, (name, words)
+
+
+def test_a_message_comes_only_after_an_agreed_plan():
+    """The owner's decision of 2027-01-01: plan first, then write it if the user asks."""
+    part = OUTLINE.split("WHEN THE USER ASKS FOR A MESSAGE")[1].split("WHEN THE USER SHARES")[0]
+    assert part.index("**The plan**") < part.index("**The message**") < part.index("**How they'd likely read it**")
+    for rule in ("comes first, every time", "agreed to the plan", "At most 100 words", "ask for it", "never guess"):
+        assert rule in part
+
+
+def test_nothing_still_says_claude_never_writes_one(tmp_path, api):
+    from mcp import Client
+
+    async def go():
+        async with Client(build(make(tmp_path, api))) as c:
+            return " ".join(t.description for t in (await c.list_tools()).tools)
+
+    for text in (RULES, asst.SHORT_RULES, OUTLINE, asyncio.run(go())):
+        for old in ("even if they ask", "even if the user asks", "Don't draft"):
+            assert old not in text

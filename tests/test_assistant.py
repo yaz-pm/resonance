@@ -528,10 +528,10 @@ def test_the_server_offers_the_tools_and_the_rules(tmp_path, api):
     assert "nothing was deleted" in forget.content[0].text
     assert len(RULES) < 4096  # Claude Code cuts longer instructions
     for rule in ("cite the post IDs and dates", "says more than the post does", "over a year old", "belongs to someone else",
-                 "third person", "say so", "Don't draft a message"):
+                 "third person", "say so", "agreed to a plan"):
         assert rule in RULES
-    for text in (RULES, SHORT_RULES):  # drafting isn't offered at all (owner, 2026-12-30)
-        assert "Don't draft a message, even if" in text
+    for text in (RULES, SHORT_RULES):  # only when asked, and after a plan (owner, 2027-01-01)
+        assert "unless the user asks" in text and "agreed to a plan" in text and "even if" not in text.split("unless the user asks")[1][:200]
 
 
 def test_the_server_never_loads_the_claude_code():

@@ -51,7 +51,8 @@ spending, list it under "Not checked".
 
 ## Settled decisions: enforce, do not reopen
 
-- Resonance does not draft posts. Critiques are third-person predictions.
+- The command-line tool does not draft. The Claude extension writes a message only when the user asks for one and has
+  agreed to a plan for it (owner, 2027-01-01). Critiques are third-person predictions.
 - The final check step stays.
 - Never claim Resonance beats plain Claude.
 - The extension is Mac only and built on request. Never commit a `.mcpb` file.

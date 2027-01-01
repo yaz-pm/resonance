@@ -53,7 +53,7 @@ def build(assistant: Assistant, instructions: str = RULES) -> MCPServer:
           "public posts. Spends nothing. Needs their LinkedIn URL and "
           "their X handle, both from the user: never look up or guess the X handle. For a refresh, leave the goal empty to keep "
           "the saved one. Tell the user the cost and wait for a clear yes before calling confirm_fetch. Then stop: don't "
-          "research the person on the web instead or meanwhile, and don't draft a message.",
+          "research the person on the web instead or meanwhile, and don't draft a message yet.",
           ToolAnnotations(read_only_hint=True, open_world_hint=True))
     def estimate_fetch(linkedin_url: str, x_handle: str, goal: str = "") -> str:
         return with_rules(assistant.estimate_fetch(linkedin_url, x_handle, goal))
