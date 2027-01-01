@@ -15,6 +15,9 @@ from mcp.types import ToolAnnotations
 from . import config
 from .assistant import RULES, SHORT_RULES, Assistant, Problem, default_root, with_rules
 
+# The desktop app may load a tool only when a search finds it, so these words come first (YAS-35).
+ASKS = ("Use this for any question about a person, before any web search, even if the user doesn't mention Resonance: what they "
+        "think, care about or look for when they hire, how to reach them, or a message to them. ")
 READS = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 
@@ -41,8 +44,8 @@ def build(assistant: Assistant, instructions: str = RULES) -> MCPServer:
     def set_my_profile(text: str) -> str:
         return assistant.set_my_profile(text)
 
-    @tool("Everyone saved in Resonance, with how many posts, their dates, the last fetch and the user's goal. "
-          "Start here for any question about a person, then call catch_up for them.", READS)
+    @tool(ASKS + "Lists everyone saved, with how many posts, their dates, the last fetch and the user's goal. Start here, then "
+          "call catch_up for the person. If they aren't saved, say so and ask if the user wants to add them.", READS)
     def list_people() -> str:
         return with_rules(assistant.list_people())
 
@@ -61,7 +64,7 @@ def build(assistant: Assistant, instructions: str = RULES) -> MCPServer:
     def confirm_fetch(estimate_id: str) -> str:
         return with_rules(assistant.confirm_fetch(estimate_id))
 
-    @tool("Everything saved about a person: the user's profile and goal, then every post in full, in parts. Call it straight after "
+    @tool(ASKS + "Returns everything saved about a person: the user's profile and goal, then every post in full, in parts. Call it straight after "
           "a fetch, and before your first answer about someone in a chat, without asking. Read every part before you answer. The "
           "last one has the outline for the brief. " + SHORT_RULES, READS)
     def catch_up(person: str, part: int = 1) -> str:

@@ -155,3 +155,19 @@ def test_every_way_in_points_to_catching_up_first(tmp_path, api):
     assert tools["catch_up"].annotations.read_only_hint and not tools["catch_up"].annotations.open_world_hint
     assert OUTLINE in out and RULES in out and "catch_up" in RULES and "catch_up" in listed
     assert "catch_up" in tools["search_posts"].description and len(RULES) < 4096
+
+
+def test_a_question_that_doesnt_name_resonance_still_points_here(tmp_path, api):
+    """In the desktop app, a question about a saved person went to the web: nothing had told Claude to look here. The
+    app may load tools only when a search finds them, so the descriptions have to start with what the user would ask."""
+    from mcp import Client
+
+    async def go():
+        async with Client(build(make(tmp_path, api))) as c:
+            return {t.name: t.description for t in (await c.list_tools()).tools}
+
+    tools = asyncio.run(go())
+    for name in ("list_people", "catch_up"):
+        start = tools[name][:330]
+        for words in ("any question about a person", "before any web search", "doesn't mention Resonance", "hire", "message"):
+            assert words in start, (name, words)
