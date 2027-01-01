@@ -46,7 +46,7 @@ def test_no_part_is_long_enough_for_the_app_to_cut(tmp_path, api):
     a = make(tmp_path, api)
     a.set_my_profile("x" * asst.MAX_PROFILE_CHARS)
     for part in parts(a):
-        assert len(part) + len(RULES) < 90_000
+        assert len(part) + len(RULES) < 50_000
 
 
 def test_the_outline_comes_only_with_the_last_part(tmp_path, api):

@@ -39,7 +39,7 @@ MAX_RESULTS = 25
 SNIPPET = 500
 MAX_CHARS = 80_000  # the Claude app cuts a reply at 100,000 characters
 MAX_PROFILE_CHARS = 30_000
-PART_CHARS = 60_000  # one part of catch_up, before the outline and the rules are added
+PART_CHARS = 40_000  # one part of catch_up. Claude Code puts replies over about 50,000 characters in a file instead of showing them
 RECENT_DAYS = 90
 
 WHOSE = {
