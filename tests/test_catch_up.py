@@ -133,6 +133,12 @@ def test_the_outline_follows_the_report(tmp_path):
         assert text in OUTLINE
 
 
+@pytest.mark.parametrize("rule", ["already over", "check_quote", "tell the same story"])
+def test_the_outline_covers_what_the_first_check_missed(rule):
+    """The first brief leaned on a request that had closed, misquoted a post, and its top line and lead disagreed."""
+    assert rule in OUTLINE.split("WHEN ASKED FOR MORE")[0]
+
+
 def test_every_way_in_points_to_catching_up_first(tmp_path, api):
     from mcp import Client
 
