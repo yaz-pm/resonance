@@ -15,7 +15,7 @@ import subprocess
 import threading
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
@@ -39,6 +39,8 @@ MAX_RESULTS = 25
 SNIPPET = 500
 MAX_CHARS = 80_000  # the Claude app cuts a reply at 100,000 characters
 MAX_PROFILE_CHARS = 30_000
+PART_CHARS = 40_000  # one part of catch_up. Claude Code puts replies over about 50,000 characters in a file instead of showing them
+RECENT_DAYS = 90
 
 WHOSE = {
     "post": "their own post (it can still quote or sum up someone else)",
@@ -49,6 +51,8 @@ WHOSE = {
 # The Claude desktop app is reported not to pass a server's instructions to Claude, and in the first try there
 # (2026-12-29) Claude ignored them. So the rules also travel in tool replies and descriptions.
 RULES = (Path(__file__).parent / "prompts" / "assistant_rules.txt").read_text(encoding="utf-8")
+# What to show once every post is read, based on the report's layout (YAS-35). It comes with the last part only.
+OUTLINE = (Path(__file__).parent / "prompts" / "assistant_brief.txt").read_text(encoding="utf-8")
 SHORT_RULES = ("How to answer with Resonance: use only the saved posts, not the web or what you already know about the person. "
                "Cite post IDs and dates. Write \"they\" unless one of their posts states their pronouns, and never answer as them. "
                "Name whose view it is if it isn't theirs. Don't draft a message, even if the user asks: give "
@@ -325,6 +329,8 @@ class Assistant:
                 newest = max(own, key=lambda s: s.published_at or "")
                 lines.append(f"Newest on {label}: {newest.id}, {_day(newest.published_at)}: {_cut(newest.text, 160)}")
         lines.append("Ask the user to check that both accounts belong to the same person.")
+        lines.append(f'Next, call catch_up("{store.slug}") straight away, without asking the user. Read every part, then show the '
+                     "brief in the outline it gives you.")
         return "\n".join(lines)
 
     # --- reading posts -------------------------------------------------------------------------
@@ -338,6 +344,44 @@ class Assistant:
         except ValueError:
             age = " | NO DATE: say so"
         return f"{s.id} | {_day(s.published_at)} | {where} | {WHOSE[s.kind]}{age}" + (f" | {s.url}" if s.url else "")
+
+    def _block(self, s: Source) -> str:
+        """One post in full, marked so its text can't pass for anything else."""
+        text = s.text.strip() or "(no text: a picture, video or link)"
+        text = re.sub(r"<(?=\s*/\s*post)", "(", text, flags=re.I)
+        return f"{self._label(s)}\n<post>\n{text}\n</post>"
+
+    def catch_up(self, person: str, part: int = 1) -> str:
+        """Everything saved about someone, in parts: the user's profile and goal, then every post in full, newest
+        first. The outline for the brief comes with the last part, so nothing is written before it's all read."""
+        store = self._find(person)
+        who, today = store.load_person(), self._today()
+        posts = sorted(store.all_sources(), key=lambda s: (s.published_at or "", _number(s.id)), reverse=True)
+        fetched = f" Last fetched {_day(max(who.fetched_at.values()))}." if who.fetched_at else ""
+        headline = f"{who.headline} (saved {_day(who.headline_at)})" if who.headline else "not given"
+        head = (f"Today is {_day(today.isoformat())}. The last {RECENT_DAYS} days means since "
+                f"{_day((today - timedelta(days=RECENT_DAYS)).isoformat())}.{fetched}\n"
+                f"Name: {who.name or store.slug}. Headline: {headline}.\n"
+                f"The user's goal with them: {self._goal(store) or 'no goal saved'}\n\n"
+                f"<user_profile>\n{self.get_my_profile().strip()}\n</user_profile>")
+        parts, size = [[head]], len(head)
+        for s in posts:
+            block = self._block(s)
+            if len(block) > PART_CHARS:
+                block = block[:PART_CHARS] + "\n</post>\n(cut here: the text is too long to show whole)"
+            if size + len(block) > PART_CHARS:
+                parts.append([])
+                size = 0
+            parts[-1].append(block)
+            size += len(block) + 2
+        total = len(parts)
+        if not 1 <= part <= total:
+            raise Problem(f"There {'is 1 part' if total == 1 else f'are {total} parts'} for {store.slug}, so part {part} doesn't exist.")
+        top = f"Part {part} of {total}. All {len(posts)} saved posts are in {'this part' if total == 1 else 'these parts'}, newest first."
+        body = "\n\n".join([top, *parts[part - 1]])
+        if part < total:
+            return f"{body}\n\nDon't answer yet. Call catch_up with part={part + 1} now, without asking the user."
+        return f"{body}\n\n---\nThat's every saved post. If you skipped a part, read it before going on.\n\n{OUTLINE}"
 
     def search_posts(self, person: str, words: str = "", since: str = "", until: str = "", include_reposts: bool = True,
                      limit: int = 10, skip: int = 0) -> str:
@@ -387,8 +431,7 @@ class Assistant:
                 out.append(f"{i}: no such post is saved for {store.slug}. Don't cite it.")
                 continue
             s = by_id[i]
-            text = s.text.strip() or "(no text: a picture, video or link)"
-            block = f"{self._label(s)}\n<post>\n{text.replace('</post', '< /post')}\n</post>"
+            block = self._block(s)
             if size + len(block) > MAX_CHARS:
                 if out:
                     later.append(i)

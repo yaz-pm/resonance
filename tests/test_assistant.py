@@ -522,7 +522,7 @@ def test_the_server_offers_the_tools_and_the_rules(tmp_path, api):
 
     tools, read, bad, forget = asyncio.run(go())
     assert set(tools) == {"get_my_profile", "set_my_profile", "list_people", "estimate_fetch", "confirm_fetch",
-                          "search_posts", "get_posts", "check_quote", "forget_person"}
+                          "catch_up", "search_posts", "get_posts", "check_quote", "forget_person"}
     assert not tools["confirm_fetch"].annotations.read_only_hint and tools["forget_person"].annotations.destructive_hint
     assert "I love writing docs" in read.content[0].text and "Couldn't do that. No one saved" in bad.content[0].text
     assert "nothing was deleted" in forget.content[0].text
