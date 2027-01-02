@@ -35,7 +35,7 @@ There's also a version that runs inside the Claude desktop app. I ask questions 
 2. **Add someone.** I give their LinkedIn URL, their X handle and my goal. It shows the most the fetch can cost at Social Fetch's listed prices, and spends nothing until I click a button in a window on my Mac. If a call costs more than its listed price, the fetch stops right after it, so that one call can go over.
 3. **Get a brief.** Claude then reads every saved post and shows a one-screen brief before I ask anything. It follows the report's layout: what to lead with, where we meet, their rules, and what the posts don't cover.
 4. **Ask anything.** Claude rereads each post it cites before answering. It names whose view it is, dates old posts, and says when the posts don't cover something. It won't answer as the person.
-5. **Write the message, if I ask.** Claude is told to show a plan first: what to say, in what order, and which facts it still needs from me. It should write the message only once I've agreed to the plan. This part is new, and I haven't yet tested it against a message of my own.
+5. **Write the message, if I ask.** Claude is told to show a plan first: what to say, in what order, and which facts it still needs from me. It should write the message only once I've agreed to the plan. This works in the desktop app, but I haven't yet tested it against a message of my own.
 
 It needs a Social Fetch key and a Claude account, but no Anthropic API key. It runs on a Mac only, and there's no public download for now. **It's available on request:** [message me on LinkedIn](https://linkedin.com/in/yaseenelmehrek).
 
@@ -85,7 +85,7 @@ What I took from that:
 - **Inside Claude, it may not think to use Resonance.** In the desktop app, I asked a question about a saved person without mentioning Resonance, and Claude answered from the web. I changed how the tools describe themselves, and it then worked when I tried again. I haven't tested that much, so naming Resonance is still the safer way to ask.
 - **Inside Claude, it will skip the plan if I insist.** Told "Don't show me a plan, just write it", Claude wrote the message straight away, both times I tried it. A plain "just write it" still got a plan.
 - **X coverage can be thin.** One of the two real fetches in the desktop app got 140 LinkedIn posts but only 6 X posts, from two days. After that, Social Fetch returned an empty page. The other got 38 and 29.
-- **Parts of the Claude version are untested in the desktop app.** Setting up a profile and adding someone work there. The brief works there when I ask for it. Nobody has yet seen it appear by itself after a fetch. Refreshing someone and deleting someone have only been tested offline.
+- **Parts of the Claude version are untested in the desktop app.** Setting up a profile and adding someone work there. The brief works there when I ask for it, and so does writing a message. Nobody has yet seen it appear by itself after a fetch. Refreshing someone and deleting someone have only been tested offline.
 - **It's only as current as the last fetch.** Saved posts don't update on their own. `--refresh` fetches them again.
 - **Some claims still go too far.** The audits found a few small ones in most reports, so I check anything I plan to use against its post.
 - **The brief can pull in two directions.** I had a Claude agent write a message from the sample's first screen alone. It got a usable draft, but called the screen only partly enough: the top sentence and the lead told different stories, and one bridge point was no help. I corrected the top sentence on the sample page by hand, but the tool can still do this.
@@ -110,7 +110,7 @@ I wrote the specs with Claude and made the product decisions. Claude Code wrote 
 - **Estimate and ask before spending.** An early run used 36 credits against an estimate of 15. The estimate is now shown first, and it's a hard cap on fetching. Claude usage stops at $3 a run. *The cost: one or two extra prompts per run.*
 - **Their rules come first.** If someone's posts say how they want to be written to, those rules go in the brief. The critique flags any message that breaks one or runs past 100 words. *The cost: good details get cut.*
 - **Ask me, don't invent.** A rewrite once claimed I had visited a store. I hadn't. Now a suggestion that needs a fact I haven't given becomes a question to me. *The cost: some good suggestions wait for my answer.*
-- **No automatic drafts.** They never beat a message I'd worked on. The command-line tool doesn't write one at all, and inside Claude it takes a plan I've agreed to. *The cost: each message takes me longer.*
+- **No automatic drafts.** They never beat a message I'd worked on. The command-line tool doesn't write one at all, and inside Claude it's meant to wait for a plan I've agreed to. *The cost: each message takes me longer.*
 
 ## Privacy and responsible use
 - **Public posts only.** Resonance reads a person's public LinkedIn and X posts, plus any text I paste in.
