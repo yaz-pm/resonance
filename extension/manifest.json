@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resonance",
   "display_name": "Resonance",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ask Claude about someone's recent public posts, with every claim linked to its post.",
   "long_description": "Fetches one person's public LinkedIn and X posts through your own Social Fetch account, saves them on this Mac, and lets Claude answer questions from them. Fetching shows the most it can cost at listed prices first, and needs your click. If a call costs more than listed, the fetch stops right after it. The posts Claude reads in a chat are sent to Anthropic, like anything else in the chat.",
   "author": {"name": "Yaseen Elmehrek", "url": "https://github.com/yaz-pm"},
